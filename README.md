@@ -5,8 +5,8 @@
 - **GitHub 仓库**：<https://github.com/hjh20260630/my-blog>（`origin = git@github.com:hjh20260630/my-blog.git`）
 - **当前分支流程**：`main` 为稳定主线；基础版开发在 `feat/blog-v1` 分支（独立 worktree，由 pm 分配），由执行者按里程碑提交并推送，pm 验收后合并 `main` 并推送；给主人的 compare / PR 链接形如 `https://github.com/hjh20260630/my-blog/compare/main...feat/blog-v1`。
 
-> **当前阶段**：规划完成（2026-12-24 修订至 v1.3，已并入总管审查修正：`bots/` 口径、`AGENTS.md`、M1.5 最小上线里程碑、学习验收、pnpm 统一），待实现。里程碑：M0 规划 → M1 骨架外壳 → **M1.5 上线最小版（ECS 公网 IP，须主人确认）** → M2 完整页面与深色模式 → M3 RSS / SEO / 质量与验收 → M4 完整版发布、域名 / HTTPS / 备案（须主人确认）；每个里程碑含学习验收（`docs/plan.md` 10.2、10.2.1）。
-> 站名「我的博客」、作者「站长」、简介与个人资料目前为占位，域名用占位 `https://example.com`，详见 `docs/plan.md` 第 0 节；`bots/` 当前已随初始提交 `faeaba9` 在公开仓库中，保留与否待主人确认（决定前不改动）；部署尚未执行（须主人明确确认）。
+> **当前阶段**：规划完成（2026-12-24 修订至 v1.3，已并入总管审查修正与主人决定：`bots/` 移出仓库、`AGENTS.md`、M1.5 最小上线里程碑、学习验收、pnpm 统一），待实现。里程碑：M0 规划 → M1 骨架外壳 → **M1.5 上线最小版（ECS 公网 IP，须主人确认）** → M2 完整页面与深色模式 → M3 RSS / SEO / 质量与验收 → M4 完整版发布、域名 / HTTPS / 备案（须主人确认）；每个里程碑含学习验收（`docs/plan.md` 10.2、10.2.1）。
+> 站名「我的博客」、作者「站长」、简介与个人资料目前为占位，域名用占位 `https://example.com`，详见 `docs/plan.md` 第 0 节；`bots/` 已按主人决定移出仓库：由 `.gitignore` 忽略、仅保留在本地供 Orca 使用（历史初始提交 `faeaba9` 仍留有记录，未改写历史）；部署尚未执行（须主人明确确认）。
 
 ## 文档索引
 
@@ -16,7 +16,7 @@
 | [`docs/design.md`](docs/design.md) | 视觉与体验规范：设计方向、颜色 / 字体 / 间距 / 断点、页面与组件视觉规范、响应式、可访问性、深色模式与防闪烁 | 美术策划（designer） |
 | [`docs/design-tokens.css`](docs/design-tokens.css) | 设计 token 源文件（浅 / 深色、字体字号、间距、圆角、动效），被站点全局样式直接引入 | 美术策划（designer） |
 | [`AGENTS.md`](AGENTS.md) | 开工入口（一页）：必读文档与冲突规则、角色边界、验证命令、禁止事项、交付格式 | 策划者（architect） |
-| `bots/` | Orca Bot 角色模板（pm / architect / designer / builder），共 10 个文件；当前已随初始提交 `faeaba9` 公开在仓库中，**不属于站点代码，请勿修改、勿删除**；保留在公开仓库还是移出由主人决定（决定前保持不动，不自行改写历史） | — |
+| `bots/` | Orca Bot 角色模板（pm / architect / designer / builder，10 个文件）；已按主人决定移出仓库，由 `.gitignore` 忽略，仅保留在本地供 Orca 使用（历史提交 `faeaba9` 中仍有记录，未改写历史）；**不属于站点代码，请勿在仓库中重新跟踪或修改** | — |
 
 两份文档冲突时：页面清单、路由、数据结构、技术约束以 `docs/plan.md` 为准；纯视觉与版式细节以 `docs/design.md` 为准；无法判断时交给 pm。
 
@@ -101,8 +101,8 @@ my-blog/
 │     ├─ global.css               # 引入 docs/design-tokens.css + reset/base/.prose/代码块
 │     └─ shiki-theme.json         # Shiki 主题：scope → var(--color-code-*)
 ├─ astro.config.mjs               # site（来自 SITE.url）、trailingSlash、shiki 等
-├─ package.json / pnpm-lock.yaml / tsconfig.json / .nvmrc / .gitignore  # .gitignore 已存在（忽略 node_modules/、.pnpm-store/、dist/、.astro/、.output/、coverage/、.env*、*.log、.cache/、.turbo/、.vscode/、.idea/、.DS_Store、Thumbs.db；不含 bots/）
-├─ bots/                          # Orca Bot 模板（10 个文件），已随初始提交 faeaba9 公开在仓库中；保留与否待主人确认，决定前保持不动
+├─ package.json / pnpm-lock.yaml / tsconfig.json / .nvmrc / .gitignore  # .gitignore 忽略 node_modules/、.pnpm-store/、dist/、.astro/、.output/、coverage/、.env*、*.log、.cache/、.turbo/、.vscode/、.idea/、.DS_Store、Thumbs.db、bots/
+├─ bots/                          # 本地 Orca Bot 模板（10 个文件）；已移出仓库、由 .gitignore 忽略，仅保留本地供 Orca 使用（不进入仓库；历史提交 faeaba9 中仍有记录）
 └─ dist/                          # 构建产物（gitignore）
 ```
 
@@ -254,15 +254,15 @@ export const SITE = {
                └─ designer 视觉验收 + pm 规划验收 → pm 合并 main 并推送 → compare / PR 链接给主人 →（另行授权）部署
 ```
 
-- 执行者负责 `src/`、`public/`、`astro.config.mjs`、`package.json`、`tsconfig.json` 等实现文件；**不修改** `docs/plan.md`、`docs/design.md`、`docs/design-tokens.css`、`bots/`。发现方案或视觉需要调整 → 先回报 pm，由对应负责人改文档。
+- 执行者负责 `src/`、`public/`、`astro.config.mjs`、`package.json`、`tsconfig.json` 等实现文件；**不修改** `docs/plan.md`、`docs/design.md`、`docs/design-tokens.css` 与本地 `bots/` 模板。发现方案或视觉需要调整 → 先回报 pm，由对应负责人改文档。
 - 每个任务对照 `docs/plan.md` 第 10 节的 DoD；完成后汇报：**做了什么 / 提交与推送（分支 + 提交哈希）/ 验证命令与结果 / 偏差与待确认**。
 - 视觉问题由 designer 判定并给具体修改意见；规划 / 路由 / 字段问题由策划者判定。
 
 ### GitHub 协作流程
 
-- **仓库**：<https://github.com/hjh20260630/my-blog>，`origin = git@github.com:hjh20260630/my-blog.git`；`main` 为稳定主线，初始提交 `faeaba9` 已包含 `.gitignore`、`README.md`、`docs/`、`bots/`（`bots/` 当前已公开，保留与否待主人确认）。
+- **仓库**：<https://github.com/hjh20260630/my-blog>，`origin = git@github.com:hjh20260630/my-blog.git`；`main` 为稳定主线，初始提交 `faeaba9` 含 `.gitignore`、`README.md`、`docs/` 与 `bots/` 的历史记录（未改写历史）；`bots/` 已按主人决定移出当前仓库（`git rm -r --cached bots` + `.gitignore` 忽略 `bots/`，仅保留本地供 Orca 使用）。
 - **开发分支与 worktree**：基础版开发在 `feat/blog-v1` 分支（独立 worktree，由 pm 分配）。执行者按里程碑（M1 / M1.5 / M2 / M3 批次）完成并自检后提交，然后推送分支：`git push -u origin feat/blog-v1`。
-- **提交前自查**：`git status` 与 `git diff --staged` 核对改动范围；确认不含 `node_modules/`、`dist/`、`.astro/`、`.env`、`.env.*`、token / 密钥 / 隐私信息、日志或无关文件；`bots/` 已在版本库中，执行者不改动它。
+- **提交前自查**：`git status` 与 `git diff --staged` 核对改动范围；确认不含 `node_modules/`、`dist/`、`.astro/`、`.env`、`.env.*`、token / 密钥 / 隐私信息、日志或无关文件；`bots/` 已移出仓库并由 `.gitignore` 忽略，不纳入提交，执行者不改动本地 `bots/`。
 - **验收与合并**：执行者推送分支后，由 pm（规划）+ designer（视觉）验收。验收通过后由 **pm** 合并 `main` 并 `git push origin main`（普通推送，不 force），再把 compare / PR 链接交给主人：`https://github.com/hjh20260630/my-blog/compare/main...feat/blog-v1`。当前本机没有 `gh` CLI 且 GitHub 连接器未连接，暂不能由 CLI 建 PR，先用 compare 链接；具备条件时优先用 Pull Request。
 - **合并 ≠ 部署**：合并到 `main` 只代表代码入库；部署（M1.5 首次上线最小版与 M4 完整版发布）仍需主人明确确认后另行执行（见 `docs/plan.md` 第 11 节）。
 
@@ -283,7 +283,7 @@ export const SITE = {
   - `fix: 修复深色模式下代码块背景对比度`
   - `docs: 补充标签页路由验证记录`
 - 一次提交只做一件事，不把无关文件打包进提交；提交前用 `git status` / `git diff --staged` 复核。
-- **不要提交**：`node_modules/`、`dist/`、`.astro/`、`.output/`、`.env` / `.env.*`、日志、本地编辑器 / 系统文件；`bots/` 是 Orca Bot 模板，当前已随初始提交 `faeaba9` 公开在仓库中，保留与否待主人确认；决定前**保持原样、不要修改或删除**（如主人要求移出，由 pm 用普通提交处理）。
+- **不要提交**：`node_modules/`、`dist/`、`.astro/`、`.output/`、`.env` / `.env.*`、日志、本地编辑器 / 系统文件；`bots/` 是本地 Orca Bot 模板，已移出仓库并由 `.gitignore` 忽略，不纳入提交，也不要在仓库中重新跟踪它（历史提交 `faeaba9` 中的记录未改写，本地 `bots/` 文件保持原样）。
 - 不要提交任何密钥、密码、token、cookie 或隐私信息；示例配置用空值或占位符。
 
 ### 禁止事项
@@ -292,7 +292,7 @@ export const SITE = {
 - 提交 `.env`、密钥、密码、token 或其他隐私信息。
 - 直接操作服务器 / 域名 / DNS / 证书 / 防火墙；**部署与上线必须由主人明确确认**。
 - 未经 pm 确认引入新的运行时依赖、付费服务、外部字体 CDN、统计 / 追踪脚本。
-- 修改或删除 `bots/`，修改其他角色的 `MEMORY.md`。
+- 修改或删除本地 `bots/`（已移出仓库、由 `.gitignore` 忽略），或在仓库中重新跟踪它；修改其他角色的 `MEMORY.md`。
 
 ## 部署（暂不执行，须主人明确确认）
 

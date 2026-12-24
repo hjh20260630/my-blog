@@ -16,7 +16,7 @@
 - 策划者（architect）：只改 `docs/plan.md`、`README.md` 与本入口文件。
 - 美术策划（designer）：只改 `docs/design.md`、`docs/design-tokens.css`。
 - 执行者（builder）：只改实现文件（`src/`、`public/`、`astro.config.mjs`、`package.json`、`tsconfig.json` 等）。
-- 任何人：不改 `bots/` 下其他角色的 `MEMORY.md`；`bots/` 当前已随仓库公开、保留与否待主人确认，决定前不改动 `bots/`（`docs/plan.md` 0.1、5.2）。
+- 任何人：不改 `bots/` 下其他角色的 `MEMORY.md`；`bots/` 是本地 Orca 模板（已移出仓库、由 `.gitignore` 忽略，仅保留本地），不改动本地 `bots/`、不在仓库中重新跟踪它（`docs/plan.md` 0.1、5.2）。
 - 发现方案不可行或需改路由 / 字段 / 依赖：停手并回报 pm（`docs/plan.md` 10.1）。
 
 ## 验证与提交
@@ -31,7 +31,7 @@
 - 不部署、不操作服务器 / 域名 / DNS / 证书 / 防火墙；部署须主人明确确认（`docs/plan.md` 第 11 节、`README.md`「部署」）。
 - 不提交密钥、密码、token、`.env` / `.env.*`、隐私信息，以及 `node_modules/`、`dist/`、`.astro/`（`README.md`「Commit 规范」「禁止事项」）。
 - 未经 pm 确认不引入新的运行时依赖、付费服务、外部字体 CDN、统计脚本（`README.md`「禁止事项」）。
-- 不改动 `bots/` 下的模板文件（保留与否待主人确认，`docs/plan.md` 0.1、5.2）。
+- 不改动本地 `bots/` 下的模板文件，也不在仓库中重新跟踪 `bots/`（已移出仓库、由 `.gitignore` 忽略；`docs/plan.md` 0.1、5.2）。
 
 ## 交付格式
 
