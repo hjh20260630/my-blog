@@ -5,8 +5,8 @@
 - **GitHub 仓库**：<https://github.com/hjh20260630/my-blog>（`origin = git@github.com:hjh20260630/my-blog.git`）
 - **当前分支流程**：`main` 为稳定主线；基础版开发在 `feat/blog-v1` 分支（独立 worktree，由 pm 分配），由执行者按里程碑提交并推送，pm 验收后合并 `main` 并推送；给主人的 compare / PR 链接形如 `https://github.com/hjh20260630/my-blog/compare/main...feat/blog-v1`。
 
-> **当前阶段**：规划完成（2026-12-24 修订至 v1.3：定位、GitHub 协作流程与仓库现状；总管审查修正进行中），待实现（见 `docs/plan.md` 里程碑 M1–M3）。
-> 站名「我的博客」、作者「站长」、简介与个人资料目前为占位，域名用占位 `https://example.com`，详见 `docs/plan.md` 第 0 节；`bots/` 当前已随初始提交 `faeaba9` 在公开仓库中，保留与否待主人确认（决定前不改动）；部署尚未执行。
+> **当前阶段**：规划完成（2026-12-24 修订至 v1.3，已并入总管审查修正：`bots/` 口径、`AGENTS.md`、M1.5 最小上线里程碑、学习验收、pnpm 统一），待实现。里程碑：M0 规划 → M1 骨架外壳 → **M1.5 上线最小版（ECS 公网 IP，须主人确认）** → M2 完整页面与深色模式 → M3 RSS / SEO / 质量与验收 → M4 完整版发布、域名 / HTTPS / 备案（须主人确认）；每个里程碑含学习验收（`docs/plan.md` 10.2、10.2.1）。
+> 站名「我的博客」、作者「站长」、简介与个人资料目前为占位，域名用占位 `https://example.com`，详见 `docs/plan.md` 第 0 节；`bots/` 当前已随初始提交 `faeaba9` 在公开仓库中，保留与否待主人确认（决定前不改动）；部署尚未执行（须主人明确确认）。
 
 ## 文档索引
 
@@ -28,7 +28,7 @@
 - **客户端 JS**：仅主题切换（内联 head 初始化 + 一个极小模块脚本，目标 ≤ 2 KB gzip）；默认跟随系统，手动切换后记住选择。
 - **代码高亮**：构建期 Shiki，自定义主题映射设计 token（`src/styles/shiki-theme.json`）。
 - **RSS**：`@astrojs/rss` 静态端点 `/rss.xml`（摘要输出，`<head>` 自动发现）。
-- **包管理**：pnpm；**部署**：本地构建 + 静态文件上传 ECS（Ubuntu 24.04）+ Nginx（草案见 `docs/plan.md` 第 11 节，待主人确认，不执行）。
+- **包管理**：pnpm；**部署**：本地构建 + 静态文件上传 ECS（Ubuntu 24.04）+ Nginx（M1.5 先以公网 IP 上线最小版，完整版与域名 / HTTPS / 备案在 M4；草案见 `docs/plan.md` 第 11 节，均须主人明确确认，不执行）。
 
 ## 环境要求
 
@@ -180,7 +180,7 @@ pnpm preview
 
 ## 配置在哪里改
 
-> `src/config/site.ts` 等实现文件在 M1–M3 由执行者创建；下表的字段、默认值与职责是约定。
+> `src/config/site.ts` 等实现文件在 M1 / M1.5 / M2 / M3 由执行者创建；下表的字段、默认值与职责是约定。
 
 | 想改什么 | 改哪里 | 说明 |
 |---|---|---|
@@ -261,10 +261,10 @@ export const SITE = {
 ### GitHub 协作流程
 
 - **仓库**：<https://github.com/hjh20260630/my-blog>，`origin = git@github.com:hjh20260630/my-blog.git`；`main` 为稳定主线，初始提交 `faeaba9` 已包含 `.gitignore`、`README.md`、`docs/`、`bots/`（`bots/` 当前已公开，保留与否待主人确认）。
-- **开发分支与 worktree**：基础版开发在 `feat/blog-v1` 分支（独立 worktree，由 pm 分配）。执行者按里程碑（M1 / M2 / M3 批次）完成并自检后提交，然后推送分支：`git push -u origin feat/blog-v1`。
+- **开发分支与 worktree**：基础版开发在 `feat/blog-v1` 分支（独立 worktree，由 pm 分配）。执行者按里程碑（M1 / M1.5 / M2 / M3 批次）完成并自检后提交，然后推送分支：`git push -u origin feat/blog-v1`。
 - **提交前自查**：`git status` 与 `git diff --staged` 核对改动范围；确认不含 `node_modules/`、`dist/`、`.astro/`、`.env`、`.env.*`、token / 密钥 / 隐私信息、日志或无关文件；`bots/` 已在版本库中，执行者不改动它。
 - **验收与合并**：执行者推送分支后，由 pm（规划）+ designer（视觉）验收。验收通过后由 **pm** 合并 `main` 并 `git push origin main`（普通推送，不 force），再把 compare / PR 链接交给主人：`https://github.com/hjh20260630/my-blog/compare/main...feat/blog-v1`。当前本机没有 `gh` CLI 且 GitHub 连接器未连接，暂不能由 CLI 建 PR，先用 compare 链接；具备条件时优先用 Pull Request。
-- **合并 ≠ 部署**：合并到 `main` 只代表代码入库；部署（M4）仍需主人明确确认后另行执行（见 `docs/plan.md` 第 11 节）。
+- **合并 ≠ 部署**：合并到 `main` 只代表代码入库；部署（M1.5 首次上线最小版与 M4 完整版发布）仍需主人明确确认后另行执行（见 `docs/plan.md` 第 11 节）。
 
 ### 分支
 
@@ -294,7 +294,8 @@ export const SITE = {
 - 未经 pm 确认引入新的运行时依赖、付费服务、外部字体 CDN、统计 / 追踪脚本。
 - 修改或删除 `bots/`，修改其他角色的 `MEMORY.md`。
 
-## 部署（暂不执行）
+## 部署（暂不执行，须主人明确确认）
 
-- 方案见 `docs/plan.md` 第 11 节：本地 `pnpm build` → 产物上传到 ECS（Ubuntu 24.04，Nginx）的 release 目录 → 软链切换 → Nginx 静态服务 + 自定义 404 + 缓存 / gzip；保留最近 release 支持回滚。
-- 部署流程中的所有占位符（ECS IP、SSH 用户、域名、HTTPS 方式、备案）与执行时机均须主人明确确认后另行安排；合并或推送到 GitHub `main` 不等于上线，本阶段不执行任何部署操作。
+- 方案见 `docs/plan.md` 第 11 节：本地 `pnpm build` → 产物上传到 ECS（Ubuntu 24.04，Nginx）的 release 目录 → `current` 软链切换 → Nginx 静态服务 + 自定义 404 + 缓存 / gzip；保留最近 release 支持回滚。
+- 分两个受控时点：**M1.5 首次上线最小版**（按公网 IP `http://<ECS_IP>/` 打开首页 / 文章列表 / 一篇文章，只含最小垂直切片）与 **M4 完整版发布**（完整版更新、域名解析、HTTPS、备案）。
+- 部署流程中的所有占位符（ECS 公网 IP、SSH 用户、域名、HTTPS 方式、备案）与执行时机均须主人明确确认后另行安排；合并或推送到 GitHub `main` 不等于上线，本阶段不执行任何部署操作。
