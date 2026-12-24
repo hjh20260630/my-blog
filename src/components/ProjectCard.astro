@@ -1,0 +1,240 @@
+---
+import type { Project } from '../config/projects';
+
+interface Props {
+  project: Project;
+  index: number;
+  headingLevel?: 'h2' | 'h3';
+}
+
+const { project, index, headingLevel = 'h3' } = Astro.props;
+const Heading = headingLevel;
+const number = String(index + 1).padStart(2, '0');
+const tags = project.tags ?? [];
+const showLanguage = Boolean(project.language && !tags.includes(project.language));
+---
+
+<li class="project-item" style={`--card-index: ${index}`}>
+  <a
+    class="project-card"
+    href={project.repoUrl}
+    target="_blank"
+    rel="noopener noreferrer"
+    aria-label={`${project.name} — 在 GitHub 查看（在新标签页打开）`}
+  >
+    <span class="project-number" aria-hidden="true">{number}</span>
+    <Heading class="project-name">{project.name}</Heading>
+    {project.description && <p class="project-description">{project.description}</p>}
+    {(showLanguage || tags.length > 0) && (
+      <ul class="project-tags" aria-label="项目关键词">
+        {showLanguage && <li class="project-language">{project.language}</li>}
+        {tags.map((tag) => <li>{tag}</li>)}
+      </ul>
+    )}
+    <span class="project-cta">在 GitHub 查看 <span class="arrow" aria-hidden="true">↗</span></span>
+  </a>
+</li>
+
+<style>
+  .project-item {
+    display: flex;
+    min-width: 0;
+    list-style: none;
+  }
+
+  .project-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    padding: var(--space-4);
+    background-color: var(--color-surface);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-md);
+    color: var(--color-text);
+    text-decoration: none;
+    overflow: visible;
+    transition: transform var(--motion-normal) var(--ease-standard),
+      border-color var(--motion-normal) var(--ease-standard),
+      background-color var(--motion-normal) var(--ease-standard);
+  }
+
+  .project-card::before {
+    content: "";
+    display: block;
+    width: var(--space-12);
+    height: 2px;
+    margin-bottom: var(--space-4);
+    background-color: var(--color-accent);
+    transform-origin: left;
+    transition: transform var(--motion-line) var(--ease-enter);
+  }
+
+  .project-card:hover {
+    transform: translateY(var(--motion-card-lift));
+    border-color: var(--color-border-strong);
+  }
+
+  .project-card:active {
+    transform: translateY(0);
+  }
+
+  .project-card:focus-visible {
+    outline: var(--focus-width) solid var(--color-focus);
+    outline-offset: var(--focus-offset);
+    border-color: var(--color-accent);
+  }
+
+  .project-number {
+    position: absolute;
+    top: var(--space-3);
+    right: var(--space-4);
+    font-family: var(--font-serif);
+    font-size: var(--text-display);
+    line-height: 1;
+    color: var(--color-accent-soft);
+    pointer-events: none;
+  }
+
+  .project-name {
+    position: relative;
+    font-family: var(--font-serif);
+    font-size: var(--text-h3);
+    line-height: var(--leading-h3);
+    overflow-wrap: anywhere;
+    padding-right: var(--space-8);
+    transition: color var(--motion-normal) var(--ease-standard);
+  }
+
+  .project-card:hover .project-name,
+  .project-card:focus-visible .project-name {
+    color: var(--color-accent);
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+  }
+
+  .project-card:active .project-name {
+    color: var(--color-accent-hover);
+  }
+
+  .project-description {
+    margin-top: var(--space-3);
+    color: var(--color-text-muted);
+    font-size: var(--text-summary);
+    line-height: var(--leading-summary);
+  }
+
+  .project-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-4);
+    padding: 0;
+    list-style: none;
+  }
+
+  .project-tags li {
+    padding: var(--space-1) var(--space-3);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-surface-muted);
+    color: var(--color-text-muted);
+    font-size: var(--text-meta);
+    line-height: var(--leading-meta);
+  }
+
+  .project-language {
+    font-family: var(--font-mono);
+    color: var(--color-text) !important;
+    border-color: var(--color-border-strong) !important;
+  }
+
+  .project-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 44px;
+    margin-top: auto;
+    padding-top: var(--space-6);
+    color: var(--color-accent);
+    font-size: var(--text-ui);
+    line-height: var(--leading-ui);
+    font-weight: 500;
+    transition: color var(--motion-fast) var(--ease-standard);
+  }
+
+  .arrow {
+    display: inline-block;
+    transition: transform var(--motion-fast) var(--ease-standard);
+  }
+
+  .project-card:hover .arrow,
+  .project-card:focus-visible .arrow {
+    transform: translate(var(--motion-arrow-shift), calc(-1 * var(--motion-arrow-shift)));
+  }
+
+  .project-card:active .project-cta {
+    color: var(--color-accent-hover);
+  }
+
+  @media (min-width: 640px) {
+    .project-card {
+      padding: var(--space-6);
+    }
+
+    .project-name {
+      font-size: var(--text-h2);
+      line-height: var(--leading-h2);
+    }
+  }
+
+  @media (min-width: 1200px) {
+    .project-card {
+      padding: var(--space-8);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .project-card,
+    .project-name,
+    .project-cta,
+    .arrow,
+    .project-card::before {
+      animation: none !important;
+      transition: none !important;
+    }
+
+    .project-card:hover,
+    .project-card:active {
+      transform: none;
+    }
+
+    .project-card:hover .arrow,
+    .project-card:focus-visible .arrow {
+      transform: none;
+    }
+  }
+
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .project-item {
+        animation: card-reveal var(--motion-reveal) var(--ease-enter) both;
+        animation-delay: calc(var(--card-index) * var(--motion-stagger));
+        animation-timeline: view();
+        animation-range: entry 0% cover 30%;
+      }
+    }
+  }
+
+  @keyframes card-reveal {
+    from {
+      opacity: 0;
+      transform: translateY(var(--motion-reveal-offset));
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+</style>
