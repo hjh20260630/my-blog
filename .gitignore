@@ -30,5 +30,5 @@ pnpm-debug.log*
 Thumbs.db
 *.local
 
-# Local Orca Bot templates (not site code)
+# Local Orca bot templates (not part of the site)
 bots/

@@ -1,9 +1,9 @@
 # my-blog 方案规划（基础版）
 
-> **版本** 1.2（2026-12-24 修订；初版 1.0 同日，1.1 同日）
+> **版本** 1.3（2026-12-24 修订；初版 1.0 同日，1.1 / 1.2 同日）
 > **维护者** 策划者（architect）。执行者按文档实现，不直接改本文件；需要调整时回报 pm，由策划者更新。
 > **协作文档** 视觉与交互规范见 [`docs/design.md`](./design.md) 与 [`docs/design-tokens.css`](./design-tokens.css)（美术策划维护，已同步主人 2026-12-24 的定位更新）。
-> **状态** 已按主人 2026-12-24 的答复修订（定位为「个人主页 + 博客（一人简介）」）并经 pm 复核通过；v1.2 记录 pm 决定：`bots/` 由 `.gitignore` 忽略、不纳入站点版本库。规划完成，待主人确认其余待定项；尚未进入实现。
+> **状态** 主人 2026-12-24 定位答复已并入并经 pm 复核（v1.1）；v1.3 按总管审查意见修正：补充 GitHub 协作流程、新增根目录 `AGENTS.md` 入口、M1.5 上线最小版与学习验收；并按主人决定将 `bots/` 移出仓库（`git rm -r --cached` + `.gitignore` 忽略，仅保留在本地供 Orca 使用；历史初始提交 `faeaba9` 未改写，仍留有 `bots/` 记录）。规划完成，待主人确认其余待定项；尚未进入实现。
 
 **两份文档的分工与冲突处理**
 
@@ -25,6 +25,9 @@
 | D4 | 域名 | 暂无；先用占位 site URL `https://example.com` | canonical、OG、RSS 绝对链接 |
 | D5 | 标签 + 按年归档 | 保留。归档是导航中的独立页面（`/archive/`，按年份分组全部文章）；标签用于主题聚合（标签索引 `/tags/` + 标签页 `/tags/<tag>/`） | 内容模型、路由、导航 |
 | D6 | 联系入口策略 | 字段可配置；未配置时整块隐藏，不显示占位、不编造账号 / 假链接 | `SITE.contact`、首页 CTA、关于页、页脚 |
+| D7 | `bots/` 移出公开仓库（2026-12-24 主人决定） | `bots/` 不保留在公开仓库：执行 `git rm -r --cached bots`（只从 Git 索引移除，保留本地磁盘上的 `bots/` 供 Orca 使用）并在 `.gitignore` 追加 `bots/`；不改写历史、不 force push，初始提交 `faeaba9` 中仍留有 `bots/` 记录；当前及后续提交不再包含 `bots/` | 仓库内容、本地 Orca 模板、`.gitignore` |
+
+**仓库与协作现状（2026-12-24，以 `git ls-files` 为准）**：远程 `origin = git@github.com:hjh20260630/my-blog.git`；本地 `main` 与 `origin/main` 在初始提交 `faeaba9`（chore: initial commit - blog plan, design docs and bot templates）同步，该历史提交仍包含 `.gitignore`、`README.md`、`docs/` 与 `bots/`（未改写历史）。**`bots/` 已按主人决定移出仓库**：从 Git 索引移除（`git rm -r --cached bots`），由 `.gitignore` 忽略，仅保留在本地供 Orca 使用；当前分支及后续提交不再跟踪 `bots/`。`.gitignore` 覆盖 `node_modules/`、`.pnpm-store/`、`dist/`、`.astro/`、`.output/`、`coverage/`、`.env`、`.env.*`、`*.log`、`.cache/`、`.turbo/`、`.vscode/`、`.idea/`、`.DS_Store`、`Thumbs.db`、`bots/`。GitHub 协作流程见 10.1 与 README「协作与提交规范」。
 
 ### 0.2 仍为假设（待主人确认）
 
@@ -62,6 +65,7 @@
 
 - [ ] 主人需求逐项可演示：首页、文章列表、文章详情、关于页、404、深色模式、RSS、375px 手机可读。
 - [ ] **招聘方视角 30 秒走查**：375px 首屏不滚动即可看到「我是谁（`profile.name`）+ 一句话简介（`profile.headline`）+ 关于我入口」；关于页依次呈现一人简介、最近在做（已配置时）、写作与兴趣（已配置时）、联系入口（已配置时）；未配置联系时不出现空标签、空标题或假链接。
+- [ ] **最小版先上线（M1.5）**：主人明确确认部署后，`http://<ECS_IP>/` 可打开最小版首页、`/posts/` 与一篇文章详情；标签、归档、RSS、深色模式、SEO 完善、Lighthouse 优化不阻塞首次上线。
 - [ ] `pnpm check` 与 `pnpm build` 零错误；`dist/` 包含 9.4 节列出的全部入口。
 - [ ] Lighthouse（移动端、`pnpm preview` 本地）首页与文章页：Performance / Accessibility / Best Practices / SEO 均 ≥ 95。
 - [ ] 客户端 JS 仅主题切换脚本（≤ 2 KB gzip）；无第三方网络请求（字体、统计、CDN 均无）。
@@ -362,7 +366,7 @@ export const SITE = {
 
 ```text
 my-blog/
-├─ .gitignore                     # node_modules/、dist/、.astro/、.env*、bots/ 等
+├─ .gitignore                     # 已存在：node_modules/、.pnpm-store/、dist/、.astro/、.output/、coverage/、.env*、*.log、.cache/、.turbo/、.vscode/、.idea/、.DS_Store、Thumbs.db，以及移出仓库后追加的 bots/
 ├─ .nvmrc                         # 24
 ├─ README.md                      # 开工文档（策划者维护）
 ├─ package.json                   # scripts、依赖、packageManager、engines
@@ -373,6 +377,7 @@ my-blog/
 │  ├─ plan.md                     # 本文件（策划者维护）
 │  ├─ design.md                   # 视觉与体验规范（美术策划维护）
 │  └─ design-tokens.css           # 设计 token 源（美术策划维护；被 global.css 引入）
+├─ AGENTS.md                      # 开工入口（一页）：必读文档、角色边界、验证命令、禁止事项（策划者维护）
 ├─ public/
 │  ├─ favicon.svg                 # 站点图标（按 design 的 M 标记）
 │  ├─ og-default.png              # 可选：默认分享图 1200×630；未提供不输出 og:image
@@ -414,7 +419,7 @@ my-blog/
 │  └─ styles/
 │     ├─ global.css               # @import ../../docs/design-tokens.css + reset / base / .prose / 代码块 / 辅助类
 │     └─ shiki-theme.json         # Shiki 主题：scope → var(--color-code-*)（7.3）
-├─ bots/                          # Orca Bot 角色模板，不属于站点代码；由 .gitignore 忽略、不纳入版本库，保持不动
+├─ bots/                          # 本地 Orca Bot 角色模板（10 个文件）；已从 Git 跟踪移除并由 .gitignore 忽略，仅保留在本地供 Orca 使用（历史提交 faeaba9 中仍有记录，未改写历史）
 └─ dist/                          # 构建产物（gitignore）
 ```
 
@@ -431,7 +436,7 @@ my-blog/
 | 导入 | 相对路径，不配置额外路径别名 | `import { SITE } from '../config/site'` |
 | 语言 | 代码标识符英文；注释与文档中文；TS 严格模式，不用 `any` | — |
 
-**不可改动**：`docs/design.md`、`docs/design-tokens.css` 由美术策划维护；`bots/` 不属于站点代码（由 `.gitignore` 忽略、不纳入版本库）；`docs/plan.md` 由策划者维护。执行者需要调整时先回报 pm。
+**不可改动**：`docs/design.md`、`docs/design-tokens.css` 由美术策划维护；`bots/` 是本地 Orca Bot 模板（已移出仓库、由 `.gitignore` 忽略，仅保留在本地供 Orca 使用），不属于站点代码，执行者不改动本地 `bots/` 文件，也不在仓库中重新跟踪它；`docs/plan.md` 由策划者维护。执行者需要调整时先回报 pm。
 
 ---
 
@@ -821,22 +826,46 @@ dist/
 
 ### 10.1 角色与流程
 
-- **主人**：需求与最终确认（域名、站点信息、部署等）。
-- **pm**：统一入口；汇总待确认问题；按 DoD 验收；协调文档与任务；向主人汇报。
-- **策划者（architect）**：维护 `docs/plan.md`、`README.md`；评审实现是否偏离规划。
+- **主人**：需求与最终确认（域名、站点信息、部署等）；部署（第 11 节，含 M1.5 首次上线与 M4 完整版发布）必须由主人另行明确确认。
+- **pm**：统一入口；汇总待确认问题；按 DoD 验收（规划）+ 组织 designer 视觉验收；验收通过后合并 `main` 并推送；向主人汇报；协调文档与任务。
+- **策划者（architect）**：维护 `docs/plan.md`、`README.md`（及根目录 `AGENTS.md` 入口）；评审实现是否偏离规划。
 - **美术策划（designer）**：维护 `docs/design.md`、`docs/design-tokens.css`；实现后做视觉验收。
-- **执行者（builder）**：在独立 worktree 中按文档实现，提交分支，报告「做了什么 / 验证命令与结果 / 偏差与待确认」。
+- **执行者（builder）**：在独立 worktree 中按文档实现（当前基础版分支 `feat/blog-v1`，独立 worktree 由 pm 分配），按里程碑提交并推送分支；报告「做了什么 / 提交与推送（分支 + 提交哈希）/ 验证命令与结果 / 偏差与待确认」。
 - **变更规则**：实现中若发现方案不可行或需改路由 / 字段 / 依赖，先停手并回报 pm，由 pm 协调策划者更新本文件后再做；不擅自扩 scope。
+
+**GitHub 协作流程（2026-12-24 定，仓库现状见 0.1）**
+
+1. **仓库与主线**：`origin = git@github.com:hjh20260630/my-blog.git`；`main` 为稳定主线，初始提交 `faeaba9` 包含 `.gitignore`、`README.md`、`docs/` 与 `bots/` 的历史记录（未改写历史）；`bots/` 已按主人决定移出当前仓库（`git rm -r --cached bots` + `.gitignore` 忽略 `bots/`，仅保留本地供 Orca 使用）。**不直接推送 `main`、不 force push、不改写历史、不修改 `main` 已有提交**。
+2. **开发分支与 worktree**：builder 在 `feat/blog-v1` 分支（独立 worktree，由 pm 分配）开发；每个里程碑（M1 / M1.5 / M2 / M3 的批次）完成并自检通过后提交，提交信息用 Conventional Commits（`<type>: <中文摘要>`，见 README），并把分支推送到远程：`git push -u origin feat/blog-v1`。
+3. **提交前检查**：`git status` 与 `git diff --staged` 核对改动范围；**不提交** `node_modules/`、`dist/`、`.astro/`、`.env` / `.env.*`、token / 密钥 / 隐私信息、日志或无关文件；`bots/` 已移出仓库并由 `.gitignore` 忽略，不纳入提交，builder 不改动本地 `bots/`。
+4. **验收与合并**：builder 推送后由 pm（规划）与 designer（视觉）验收。验收通过后由 **pm** 合并 `main` 并 `git push origin main`（普通推送，不 force）；随后给主人提交 compare / PR 链接：`https://github.com/hjh20260630/my-blog/compare/main...feat/blog-v1`。当前本机无 `gh` CLI 且 GitHub 连接器未连接，暂不能由 CLI 建 PR，暂以 compare 链接交付；有条件时优先使用 Pull Request。
+5. **合并 ≠ 部署**：合并到 `main` 只代表代码入库；部署（第 11 节）仍需主人明确确认后另行执行。
 
 ### 10.2 里程碑总览
 
 | 阶段 | 目标 | 任务 | 出口条件 |
 |---|---|---|---|
-| M0 规划与视觉 | 方案、视觉、假设就绪 | T0.1–T0.3 | 两份文档评审通过；假设已确认或明确按假设推进 |
-| M1 骨架与外壳 | 工程可跑、可构建，有统一外壳与主题 | T1.1–T1.4 | `pnpm check`、`pnpm build` 通过；占位页带页眉页脚与主题切换 |
-| M2 内容与核心页面 | 所有页面按设计渲染 | T2.1–T2.7 | `pnpm build` 产出全部路由；示例内容正确渲染 |
-| M3 功能与质量 | RSS、SEO、可访问性、性能、视觉验收 | T3.1–T3.6 | 第 8 节基线通过；designer 验收通过；pm 验收通过 |
-| M4 交付与部署准备 | 确认部署参数；实际部署另行授权 | T4.1（确认）；T4.2–T4.3 待批准 | 主人确认后才进入第 11 节的实际部署 |
+| M0 规划与视觉 | 方案、视觉、假设就绪 | T0.1–T0.3 | 两份文档评审通过；假设已确认或明确按假设推进；学习验收通过（10.2.1） |
+| M1 骨架与外壳 | 工程可跑、可构建，有统一外壳 | T1.1–T1.3 | `pnpm check`、`pnpm build` 通过；占位页带页眉页脚；学习验收通过 |
+| **M1.5 上线最小版** | **第一个可公开访问的版本（ECS 公网 IP）** | T1.4–T1.6 | 首页、文章列表、一篇文章详情可访问；`http://<ECS_IP>/` 能打开（部署前须主人明确确认）；学习验收通过 |
+| M2 内容与核心页面 | 完整页面与主题：首页 / 列表 / 详情完整化、标签、归档、关于、404、深色模式 | T2.1–T2.9 | `pnpm build` 产出全部路由；完整内容与深色模式符合 `design.md`；学习验收通过 |
+| M3 功能与质量 | RSS、SEO、可访问性、性能、视觉验收、合并推送 | T3.1–T3.6 | 第 8 节基线通过；designer 验收通过；pm 验收通过；学习验收通过 |
+| M4 完整版发布与域名 | 完整版更新上线、域名、HTTPS、备案（需主人明确确认） | T4.1–T4.3 | 完整版经域名访问正常、回滚验证通过；学习验收通过 |
+
+**顺序原则**：M1.5 是第一个可公开访问的版本，只含最小垂直切片（工程初始化、站点外壳、首页、文章列表、一篇文章详情、本地构建、部署到 ECS 用公网 IP 打开）；**标签、归档、RSS、深色模式、SEO 完善、Lighthouse 优化全部在 M2 / M3 交付**，不阻塞首次上线。任何部署动作（含 M1.5 首次上线）都必须先取得主人明确确认（第 11 节）。
+
+### 10.2.1 学习验收（每个里程碑必做）
+
+每个里程碑除技术 DoD 外，还必须通过学习验收：**主人能用自己的话讲清本阶段链路，并亲手完成一个小修改**，该里程碑才算通过（由 pm 在验收时陪同确认，结果记入验收结论）。
+
+| 里程碑 | 主人应能讲清的链路 | 亲手完成的小修改（示例） |
+|---|---|---|
+| M0 | 「个人主页 + 博客（一人简介）」定位、页面清单，以及 `plan / design / README` 各管什么 | 在文档中改一处占位文案（如一句简介）并说明会影响的页面 |
+| M1 | `pnpm install → pnpm dev → pnpm check / build → dist/` 的本地链路与目录职责 | 改 `SITE.title` 或 `SITE.profile.name` 后重新 `pnpm build`，在本地看到变化 |
+| M1.5 | 「本地 Markdown → `pnpm build` → `dist/` → 上传 ECS → Nginx 用公网 IP 访问」的首次上线链路 | 改一处首页文案或示例文章标题，本地构建后在 `http://<ECS_IP>/` 看到变化（重新发布须先获主人确认） |
+| M2 | 「文章 frontmatter → 列表 / 详情 / 标签 / 归档 / 关于 / 404 的静态页面生成」链路，以及深色模式切换原理 | 新增或修改一篇带标签的文章并 `pnpm dev` / `pnpm build`，看到列表、详情、标签页与归档同步变化 |
+| M3 | RSS、SEO 元信息、深色模式、可访问性与构建产物各自来自哪里 | 改一处 `SITE` 资料或 `about.md` 内容后重新构建，核对页面、RSS 与 `<meta>` 变化；跑一次 `pnpm check`、`pnpm build` |
+| M4 | release 目录 → `current` 软链 → Nginx → 域名 / HTTPS 的上线链路与回滚方法 | 按第 11.4 节核对一次发布，或亲手执行一次软链回滚并恢复 |
 
 ### 10.3 任务清单
 
@@ -852,22 +881,33 @@ dist/
 
 | ID | 任务 | 负责人 | 依赖 | 产出与 DoD |
 |---|---|---|---|---|
-| T1.1 | Astro 7 工程初始化 | builder | T0.3 | 产出：`package.json`、`pnpm-lock.yaml`、`astro.config.mjs`、`tsconfig.json`、`.gitignore`、`.nvmrc`、`public/robots.txt`、`public/favicon.svg`。DoD：在现有仓库根目录初始化，**不覆盖 `README.md`、`docs/`、`bots/`**；`pnpm install`、`pnpm check`、`pnpm build` 通过；`pnpm dev` 可打开占位首页；`.gitignore` 忽略 `node_modules/`、`dist/`、`.astro/`、`.env*`、`*.log` 与 `bots/`（`bots/` 为本地 Orca Bot 模板，不纳入站点版本库） |
+| T1.1 | Astro 7 工程初始化 | builder | T0.3 | 产出：`package.json`、`pnpm-lock.yaml`、`astro.config.mjs`、`tsconfig.json`、`.nvmrc`、`public/robots.txt`、`public/favicon.svg`（`.gitignore` 已存在，本任务只核对并按需补充；开发在分支 `feat/blog-v1`、独立 worktree 由 pm 分配）。DoD：在现有仓库根目录初始化，**不覆盖 `README.md`、`docs/` 与本地 `bots/` 目录**；`pnpm install`、`pnpm check`、`pnpm build` 通过；`pnpm dev` 可打开占位首页；核对现有 `.gitignore` 已覆盖 `node_modules/`、`.pnpm-store/`、`dist/`、`.astro/`、`.output/`、`coverage/`、`.env`、`.env.*`、`*.log`、`.cache/`、`.turbo/`、`.vscode/`、`.idea/`、`.DS_Store`、`Thumbs.db`、`bots/`，缺项按需补充、不删除已有条目；`bots/` 为本地 Orca 模板（已移出 Git 跟踪并由 `.gitignore` 忽略），不修改本地 `bots/`、不把它重新加入 Git 跟踪 |
 | T1.2 | 站点配置与全局样式基础 | builder | T1.1、T0.2 | 产出：`src/config/site.ts`（按 4.3）、`src/styles/global.css`（引入 `docs/design-tokens.css`；reset、基础排版、`.prose`、跳转链接、`:focus-visible`、`prefers-reduced-motion` 辅助）。DoD：不重复定义 token 数值；文字 / 背景 / 链接 / 焦点均引用语义变量；`pnpm build` 通过；designer 抽查 token 引用一致 |
-| T1.3 | 全站外壳与 404 | builder | T1.1、T1.2 | 产出：`BaseLayout.astro`、`BaseHead.astro`（基础 title / description / canonical / RSS 自动发现 / color-scheme / theme-color）、`SiteHeader.astro`、`SiteFooter.astro`、`src/pages/404.astro`。DoD：页面套用外壳；主导航 4 项 + 当前项 `aria-current`；页脚版权 / RSS / 未配置联系入口不显示；「跳到正文」可见可跳转；375px 页眉与导航可用（可换行或纯 CSS 菜单，无 hover 依赖）；404 文案与两个出口正确且 `noindex`；无 JS 时导航可用 |
-| T1.4 | 深色模式与主题切换 | builder | T1.2、T1.3 | 产出：`BaseHead.astro` 内联主题脚本、`ThemeToggle.astro`。DoD：按 7.1 验收项全部通过：系统深色首帧不闪、手动切换持久化、清存储恢复跟随、无 JS 按钮隐藏且跟随系统、`aria-label` 描述切换目标、键盘可操作、`prefers-reduced-motion` 生效 |
+| T1.3 | 全站外壳与基础 Head | builder | T1.1、T1.2 | 产出：`BaseLayout.astro`、`BaseHead.astro`（基础 title / description / canonical / lang / color-scheme meta）、`SiteHeader.astro`、`SiteFooter.astro`、skip link。DoD：页面套用外壳；页眉站名与导航按 `SITE.nav` 渲染（M1.5 前只显示已上线入口：首页 / 文章，其余入口随 M2 对应页面交付后恢复）；页脚版权（`SITE.profile.name`）与已配置联系入口条件渲染（`contactAvailable()`）；「跳到正文」可见可跳转；375px 页眉与导航可用（可换行或纯 CSS 菜单，无 hover 依赖）；无 JS 时导航可用；`pnpm check`、`pnpm build` 通过 |
+
+#### M1.5 上线最小版（首个可公开访问版本，部署须主人明确确认）
+
+范围只含：工程初始化（M1 已完成）、站点外壳、首页、文章列表、一篇文章详情、本地构建通过、部署到 ECS 用公网 IP 能打开。**不含**：标签、归档、RSS、深色模式、SEO 完善、Lighthouse 优化、关于页、404。
+
+| ID | 任务 | 负责人 | 依赖 | 产出与 DoD |
+|---|---|---|---|---|
+| T1.4 | 最小内容模型与文章详情页 | builder | T1.2、T1.3 | 产出：`src/content.config.ts` 的 `posts` 最小 schema（`title`、`description?`、`pubDate`、`draft`）、1 篇示例文章 `src/content/posts/hello-world.md`、`src/pages/posts/[id].astro`（标题、日期、正文 Markdown，`.prose` 基础样式）、`src/lib/posts.ts`（最小：已发布过滤 + 倒序）；`src/pages/posts/index.astro` 由 T1.5 交付。DoD：`pnpm check`、`pnpm build` 通过；`/posts/hello-world/` 正确渲染标题、日期与正文；`draft: true` 不出现在生产构建；TOC / 上下篇 / 相关标签 / Shiki 自定义主题 / 完整 schema 延后到 M2 |
+| T1.5 | 最小首页、文章列表与导航收敛 | builder | T1.3、T1.4 | 产出：`src/pages/index.astro`、`ProfileHero.astro`、`PostCard.astro`、`src/pages/posts/index.astro`。DoD：375px 首屏不滚动即可看清 `profile.name`（我是谁）+ `profile.headline`（一句话简介）；「关于我」「联系」按钮与「按主题阅读」区块在关于页 / 标签页上线前不显示（不留死链，M2 补齐）；最近 `SITE.homeLatestCount` 篇倒序（日期 + 标题 + 摘要）；`/posts/` 平铺倒序列出全部已发布文章（本阶段无筛选胶囊）；导航只显示已上线的「首页 / 文章」入口，无死链；空状态可用；`pnpm check`、`pnpm build`、`pnpm preview` 通过 |
+| T1.6 | 首次上线到 ECS（公网 IP） | builder（需主人明确确认） | T1.5、主人确认（ECS 公网 IP、SSH 用户、安全组 80 放行与部署授权） | 产出：按第 11.2–11.3 节完成本地构建、上传 release 目录与 `current` 软链、Nginx 最小站点配置（`server_name <ECS_IP>`、`root /var/www/my-blog/current`、`try_files`；`error_page 404` 待 M2 的 404 页上线后启用）、首次上线验证记录。DoD：**主人明确确认后才执行任何服务器操作**；`http://<ECS_IP>/`、`/posts/`、`/posts/hello-world/` 返回 200 且样式正常；记录部署时间、提交哈希与 `<RELEASE_ID>`；域名 / HTTPS / 备案不在本任务内（归 M4） |
 
 #### M2 内容与核心页面
 
 | ID | 任务 | 负责人 | 依赖 | 产出与 DoD |
 |---|---|---|---|---|
-| T2.1 | 内容集合与数据工具 | builder | T1.2 | 产出：`src/content.config.ts`（posts / pages，按 4.1 / 4.2）、`src/lib/posts.ts`、`src/lib/format.ts`、示例内容（3 篇已发布 + 1 篇草稿 + `src/content/pages/about.md`）。DoD：schema 校验生效；`pnpm check` 通过；4.4 全部规则实现（倒序稳定、草稿仅 PROD 过滤、标签聚合排序、归档分组、摘要 / 阅读时长、上下篇、UTC 日期）；示例覆盖代码块、图片、多标签、跨年，便于后续验证 |
-| T2.2 | 文章详情页（正文、代码块、目录、上下篇） | builder | T1.3、T2.1 | 产出：`src/pages/posts/[id].astro`、`TableOfContents.astro`、`.prose` 完整样式、`src/styles/shiki-theme.json` + `astro.config.mjs` 的 Shiki 配置。DoD：每篇已发布文章产出 `dist/posts/<slug>/index.html`，草稿不产出；期号元信息、标题、摘要、日期、更新日期、阅读时长、标签、正文均正确；代码块按 7.3（浅 / 深 token 色、长行横向滚动）；图片响应式且有 alt；目录按 7.4（≥ 2 项才显示；≥ 900px 粘性侧栏；< 900px `<details>` 默认收起）；上下篇按 4.4；相关标签；375px 无页面横向溢出；`pnpm check`、`pnpm build` 通过 |
-| T2.3 | 首页（个人 Hero + 最近写作）与文章卡片 | builder | T1.3、T2.1、T2.2 | 产出：`src/pages/index.astro`、`ProfileHero.astro`、`PostCard.astro`、`TagList.astro`。DoD：375px 首屏不滚动即可看清「站长（`profile.name`）+ 一句话简介（`profile.headline`）+ 关于我入口」；「联系」按钮仅 `contactAvailable()` 为真时显示（默认 `contact` 为空 → 不显示）；最近 `SITE.homeLatestCount` 篇倒序（`PostCard` 为 `h3`、含年份的完整日期、可选类型、≤ 2 行摘要、最多 3 个标签）；「查看全部文章」→ `/posts/`；按主题阅读最多 `SITE.homeTopicCount` 个标签 +「全部主题」→ `/tags/`，无标签整块隐藏；0 篇文章时最近写作显示空状态且构建不报错（Hero 仍显示）；布局符合 `design.md` 首页；浅 / 深模式正常 |
-| T2.4 | 文章列表页 `/posts/` | builder | T2.3 | 产出：`src/pages/posts/index.astro`、`FilterPills.astro`。DoD：`h1`「文章」+ 副标题「最近写作」；筛选胶囊「全部」当前 + 各标签链接（当前项强调样式 + `aria-current`）；**平铺倒序列表**（不按年分组；卡片标题 `h2`、含年份的完整日期）；无标签时只有「全部」；空状态；不分页列出全部；无客户端筛选 JS；375 / 900 / 1280px 符合 `design.md` |
+| T2.1 | 内容集合与数据工具 | builder | T1.2、T1.4（在其最小 schema 上扩展） | 产出：`src/content.config.ts`（posts / pages，按 4.1 / 4.2）、`src/lib/posts.ts`、`src/lib/format.ts`、示例内容（3 篇已发布 + 1 篇草稿 + `src/content/pages/about.md`）。DoD：schema 校验生效；`pnpm check` 通过；4.4 全部规则实现（倒序稳定、草稿仅 PROD 过滤、标签聚合排序、归档分组、摘要 / 阅读时长、上下篇、UTC 日期）；示例覆盖代码块、图片、多标签、跨年，便于后续验证 |
+| T2.2 | 文章详情页完整化（正文、代码块、目录、上下篇） | builder | T1.4、T2.1 | 产出：`src/pages/posts/[id].astro`（在 T1.4 最小详情页上扩展）、`TableOfContents.astro`、`.prose` 完整样式、`src/styles/shiki-theme.json` + `astro.config.mjs` 的 Shiki 配置。DoD：每篇已发布文章产出 `dist/posts/<slug>/index.html`，草稿不产出；期号元信息、标题、摘要、日期、更新日期、阅读时长、标签、正文均正确；代码块按 7.3（浅 / 深 token 色、长行横向滚动）；图片响应式且有 alt；目录按 7.4（≥ 2 项才显示；≥ 900px 粘性侧栏；< 900px `<details>` 默认收起）；上下篇按 4.4；相关标签；375px 无页面横向溢出；`pnpm check`、`pnpm build` 通过 |
+| T2.3 | 首页完整化（个人 Hero + 最近写作 + 主题区）与文章卡片 | builder | T1.5、T2.1、T2.2 | 产出：`src/pages/index.astro`（在 T1.5 最小首页上补齐）、`ProfileHero.astro`、`PostCard.astro`、`TagList.astro`。DoD：375px 首屏不滚动即可看清「站长（`profile.name`）+ 一句话简介（`profile.headline`）+ 关于我入口」；「联系」按钮仅 `contactAvailable()` 为真时显示（默认 `contact` 为空 → 不显示）；最近 `SITE.homeLatestCount` 篇倒序（`PostCard` 为 `h3`、含年份的完整日期、可选类型、≤ 2 行摘要、最多 3 个标签）；「查看全部文章」→ `/posts/`；按主题阅读最多 `SITE.homeTopicCount` 个标签 +「全部主题」→ `/tags/`，无标签整块隐藏；0 篇文章时最近写作显示空状态且构建不报错（Hero 仍显示）；布局符合 `design.md` 首页；浅 / 深模式正常 |
+| T2.4 | 文章列表页完整化（筛选胶囊与视觉） | builder | T1.5、T2.3 | 产出：`src/pages/posts/index.astro`（在 T1.5 最小列表上补齐）、`FilterPills.astro`。DoD：`h1`「文章」+ 副标题「最近写作」；筛选胶囊「全部」当前 + 各标签链接（当前项强调样式 + `aria-current`）；**平铺倒序列表**（不按年分组；卡片标题 `h2`、含年份的完整日期）；无标签时只有「全部」；空状态；不分页列出全部；无客户端筛选 JS；375 / 900 / 1280px 符合 `design.md` |
 | T2.5 | 标签索引与标签页 | builder | T2.4 | 产出：`src/pages/tags/index.astro`、`src/pages/tags/[tag].astro`。DoD：**先完成 7.5 的中文标签 URL 验证**；`/tags/` 列出全部标签 + 篇数 + 链接，无标签显示空状态；每个标签产出 `/tags/<tag>/index.html`，标题「标签：<tag>」+ 篇数 + 复用平铺倒序列表（卡片标题 `h2`、完整日期）与筛选胶囊（当前标签高亮）；未知标签返回 404；草稿不参与聚合 |
 | T2.6 | 归档页 `/archive/` | builder | T2.1 | 产出：`src/pages/archive/index.astro`。DoD：导航独立入口；`h1`「归档」+ 副标题「按时间回看所有文章」；按年倒序分组，年份 `h2`（`2026 · 3 篇`，篇数有数据才显示）；组内倒序（短日期 `MM 月 DD 日` + 可选类型 + 标题链接 `h3` + 标签）；空状态；链接指向文章详情；布局符合 `design.md` |
 | T2.7 | 关于页 `/about/`（一人简介核心页） | builder | T2.1、T2.3（`TagList` 可选） | 产出：`src/pages/about.astro`、`DoingList.astro`、`ContactLinks.astro`、`src/content/pages/about.md`（占位文案）。DoD：页首 `h1`（`about.md` 的 `title`，默认「关于我」）+ `profile.name` + `profile.headline` + `updatedDate`（有则显示）；正文 `.prose` 渲染一人简介；「最近在做」按 `SITE.doing` 渲染（`title` + `detail`，`href` 可选，外链带 `rel="noopener noreferrer"`），空数组整块隐藏；「写作与兴趣」按 `SITE.interests` 渲染，空数组整块隐藏；「联系」（`id="contact"`）仅 `contactAvailable()` 为真时显示 `mailto:` 邮箱与社交链接，未配置整块隐藏且不留空标题，不编造账号；信息顺序为 页首 → 一人简介 → 最近在做 → 写作与兴趣 → 联系；布局符合 `design.md` |
+| T2.8 | 404 页面与导航入口恢复 | builder | T2.5、T2.6、T2.7 | 产出：`src/pages/404.astro`；导航恢复为 `SITE.nav` 4 项（首页 / 文章 / 归档 / 关于）；Nginx `error_page 404 /404.html` 在下次发布时启用。DoD：`dist/404.html` 生成；`h1`「404」、文案「这页没有找到。可能链接已移动，或地址写错了。」、回到首页 / 查看文章两个出口；`noindex`；使用全站外壳且无死链；`pnpm preview` 访问不存在路径显示 404 页；导航 4 项与当前路径 `aria-current` 正确，首页「关于我」入口可跳转 `/about/` |
+| T2.9 | 深色模式与主题切换 | builder | T1.2、T1.3 | 产出：`BaseHead.astro` 内联主题脚本、`ThemeToggle.astro`、`<meta name="color-scheme" content="light dark">`。DoD：按 7.1 验收项全部通过：系统深色首帧不闪、手动切换持久化、清存储恢复跟随、无 JS 按钮隐藏且跟随系统、`aria-label` 描述切换目标、键盘可操作、`prefers-reduced-motion` 生效；`pnpm check`、`pnpm build` 通过 |
 
 #### M3 功能与质量
 
@@ -876,45 +916,51 @@ dist/
 | T3.1 | RSS 端点与自动发现 | builder | T2.1、T1.3 | 产出：`src/pages/rss.xml.ts`、BaseHead 自动发现 link、页脚 RSS 链接。DoD：按 7.2 验收全部通过（`dist/rss.xml` 合法 XML、全部已发布文章、草稿排除、绝对链接、`language` 正确、自动发现存在、页脚可点） |
 | T3.2 | SEO 元信息完善与 robots | builder | T1.3、M2 页面、T3.1 | 产出：`BaseHead.astro` 完整 OG / Twitter / article / theme-color、`public/og-default.png`（可选占位）、`public/robots.txt`。DoD：8.1 表逐项在 `/`、`/posts/`、文章页、`/tags/`、`/archive/`、`/about/`、404 上抽查通过；绝对 URL 以 `SITE.url` 开头；404 `noindex` |
 | T3.3 | 可访问性与响应式修正 | builder | M2 全部页面、T3.1、T3.2 | 产出：修复与检查记录。DoD：8.2 表逐项通过；键盘走查全站（首页 → 列表 → 详情 → 标签 → 归档 → 关于 → 404、主题切换）；320 / 375 / 768 / 900 / 1280px 无页面级横向滚动；长标题、长标签、无空格 URL、长代码、表格不破版 |
-| T3.4 | 性能与构建产物验证 | builder | T3.1–T3.3 | 产出：验证报告（Lighthouse 分数、JS / CSS 体积、产物清单、console 与死链检查）。DoD：`pnpm check`、`pnpm build` 通过；`dist/` 含 9.4 全部入口；JS 仅主题脚本且 ≤ 2 KB gzip；无第三方请求；Lighthouse 移动端首页 + 文章页四项 ≥ 95；无 console 报错 |
+| T3.4 | 性能与构建产物验证、里程碑提交与推送 | builder | T3.1–T3.3 | 产出：验证报告（Lighthouse 分数、JS / CSS 体积、产物清单、console 与死链检查）。DoD：`pnpm check`、`pnpm build` 通过；`dist/` 含 9.4 全部入口；JS 仅主题脚本且 ≤ 2 KB gzip；无第三方请求；Lighthouse 移动端首页 + 文章页四项 ≥ 95；无 console 报错、无失效内链；代码按里程碑提交并推送到 `origin/feat/blog-v1`（提交前 `git status` / `git diff --staged` 自查，Conventional Commits，不含 `node_modules/`、`dist/`、`.astro/`、`.env*`、token / 密钥或无关文件，不改动 `bots/`，不 force push） |
 | T3.5 | 视觉验收 | designer（主导）+ builder（修复） | T3.3、T3.4 | 产出：验收结论（通过 / 问题清单）。DoD：按 `design.md` 第 11 节覆盖 375px、900px、深色模式、键盘焦点、空列表、长标题、长文目录、代码块与表格横向滚动；重点验收首页个人 Hero（375px 首屏可见我是谁 + 一句话简介 + 关于我）、关于页各区块顺序与空值隐藏、未配置联系时首页 / 关于页 / 页脚均无空标签或假链接；问题清单清零或经 pm 同意延期 |
-| T3.6 | 规划一致性与 pm 验收 | pm（主导）+ 策划者（评审）+ builder（提供分支与报告） | T3.1–T3.5 | 产出：验收结论；文档同步（本文件状态、README 如有变化）。DoD：对照 1.3 成功标准与附录 A 逐项勾选；实现与文档一致（路由 / 字段 / 命令 / 配置）；分支与提交符合 README；无密钥；`bots/` 未改动且未被提交（由 `.gitignore` 忽略）；向主人汇报 |
+| T3.6 | 规划一致性、pm 验收与合并推送 | pm（主导）+ 策划者（评审）+ builder（提供分支与报告） | T3.1–T3.5 | 产出：验收结论；GitHub 交付（合并后的 `main` + compare / PR 链接）；文档同步（本文件状态、README 如有变化）。DoD：对照 1.3 成功标准与附录 A 逐项勾选；实现与文档一致（路由 / 字段 / 命令 / 配置）；分支 `feat/blog-v1` 已推送且提交符合 README / 10.1（不 force push、无密钥 / `.env` / token、`bots/` 未被跟踪 / 未提交（已移出仓库并由 `.gitignore` 忽略，仅保留本地））；pm 验收通过后合并 `main` 并 `git push origin main`，给主人 compare / PR 链接（`https://github.com/hjh20260630/my-blog/compare/main...feat/blog-v1`）；向主人汇报；M2 / M3 完成后不自动部署，完整版重新发布与域名 / HTTPS / 备案见 M4（均需主人确认） |
 
-#### M4 交付与部署（需主人明确确认）
+#### M4 完整版发布、域名与 HTTPS（需主人明确确认）
+
+M1.5 已用公网 IP 上线最小版；本阶段在 M2 / M3 完成后把完整版更新上线，并接入域名、HTTPS 与备案。所有步骤均须主人另行明确确认。
 
 | ID | 任务 | 负责人 | 依赖 | 产出与 DoD |
 |---|---|---|---|---|
-| T4.1 | 部署前确认与参数收集 | pm / 主人 | T3.6 | 产出：第 11 节所有占位符取值（域名、ECS IP、SSH 用户、部署目录、HTTPS 方式、备案情况）与执行授权。DoD：主人明确确认部署范围与时间；**未确认前不执行任何服务器操作** |
-| T4.2 | 首次部署 | builder（需授权 / 配合） | T4.1 | 产出：ECS 上 Nginx 安装与站点配置、release 目录与软链、首次上传。DoD：第 11.4 验证清单全部通过 |
-| T4.3 | 域名、HTTPS 与备案 | 主人 + builder | T4.2 | 产出：DNS 解析、HTTPS 证书生效。DoD：`https://<domain>/` 正常、HTTP → HTTPS（如启用）、证书自动续期（如 certbot）；备案按大陆地域要求完成 |
+| T4.1 | 完整版更新发布（重新构建并更新 ECS） | builder（需主人确认） | T3.6、主人确认 | 产出：按第 11.2–11.3 节重新构建并发布新的 `<RELEASE_ID>` 到 ECS，切换 `current` 软链并保留上一版本。DoD：完整版路由（含 `/tags/`、`/archive/`、`/about/`、`/rss.xml`、404）在 `http://<ECS_IP>/` 正常；第 11.4 清单通过；完成一次软链回滚演练并恢复 |
+| T4.2 | 域名解析与切换 | 主人 + builder | T4.1、主人提供已备案域名 | 产出：DNS A 记录指向 `<ECS_IP>`；Nginx `server_name` 改为 `<DOMAIN>`（按需 `www` 301）；把 `SITE.url` 改为真实域名并重新构建发布。DoD：`http://<DOMAIN>/` 正常，canonical / OG / RSS 使用真实域名 |
+| T4.3 | HTTPS 与备案收尾 | 主人 + builder | T4.2 | 产出：HTTPS 证书生效（certbot 或阿里云证书，待主人选）、可选 80 → 443 跳转；备案按大陆地域要求完成。DoD：`https://<DOMAIN>/` 正常、证书自动续期（如 certbot）、验证记录齐全 |
 
 ### 10.4 验收总表（对应主人需求）
 
-| 需求 | 实现任务 | 验收任务 |
-|---|---|---|
-| 定位：个人主页 + 博客（一人简介） | 0.1 D2、3.3 首页 / 关于页、4.3 `SITE.profile` / `doing` / `interests` / `contact` | T2.3、T2.7 | T3.5、T3.6 |
-| 首页（我是谁 + 一句话简介 + 最近文章） | T1.3、T2.3 | T3.5、T3.6 |
-| 文章列表（平铺倒序 + 筛选胶囊） | T2.4 | T3.5、T3.6 |
-| 文章详情（Markdown 写作） | T2.1、T2.2 | T3.5、T3.6 |
-| 关于页（一人简介、最近在做、写作与兴趣、联系入口） | T2.7 | T3.5、T3.6 |
-| 标签（索引 + 标签页，主题聚合） | T2.5 | T3.6 |
-| 按年归档（导航独立页 `/archive/`） | T2.6 | T3.6 |
-| 404 | T1.3 | T3.3、T3.6 |
-| 联系入口未配置时隐藏、不编造账号 | 4.3、4.4、7.6 | T2.3、T2.7 | T3.3、T3.5 |
-| 深色模式 | T1.2、T1.4 | T3.5、T3.6 |
-| RSS | T3.1 | T3.6 |
-| 响应式（手机可读） | T1.3、M2 各页面、T3.3 | T3.5 |
-| 个人风格、不模板化 | `docs/design.md`、T1.2–T3.5 | T3.5 |
-| 静态站、可部署 | T1.1、T3.4、第 11 节 | T3.6、T4.2 |
+| 需求 | 规划位置 | 实现任务 | 验收任务 |
+|---|---|---|---|
+| 最小版上线（M1.5：首页 / 列表 / 一篇文章，ECS 公网 IP 可访问） | 10.2、10.3 M1.5、第 11 节 | T1.1–T1.6 | T1.6（须主人明确确认后部署） |
+| 定位：个人主页 + 博客（一人简介） | 0.1 D2、3.3、4.3 | T1.5、T2.3、T2.7 | T3.5、T3.6 |
+| 首页（我是谁 + 一句话简介 + 最近文章） | 3.3、4.3、`design.md` §5 | T1.3、T1.5（最小）、T2.3（完整） | T3.5、T3.6 |
+| 文章列表（平铺倒序 + 筛选胶囊） | 3.3、7.5 | T1.5（最小）、T2.4（完整） | T3.5、T3.6 |
+| 文章详情（Markdown 写作、代码块、目录、上下篇） | 3.3、4.1、7.3、7.4 | T1.4（最小）、T2.1、T2.2（完整） | T3.5、T3.6 |
+| 关于页（一人简介、最近在做、写作与兴趣、联系入口） | 3.3、4.2、4.3 | T2.7 | T3.5、T3.6 |
+| 标签（索引 + 标签页，主题聚合） | 3.3、7.5 | T2.5 | T3.6 |
+| 按年归档（导航独立页 `/archive/`） | 3.3、4.4 | T2.6 | T3.6 |
+| 404 | 3.3、7.7 | T2.8 | T3.3、T3.6 |
+| 联系入口未配置时隐藏、不编造账号 | 4.3、4.4、7.6 | T1.3、T2.3、T2.7 | T3.3、T3.5 |
+| 深色模式 | 7.1、`design.md` §9 | T1.2、T2.9 | T3.5、T3.6 |
+| RSS | 7.2 | T3.1 | T3.6 |
+| SEO / 可访问性 / 性能基线 | 第 8 节 | T3.2、T3.3、T3.4 | T3.4、T3.5 |
+| 响应式（手机可读） | `design.md` §7、3.3 | T1.3、M1.5 / M2 各页面、T3.3 | T3.5 |
+| 个人风格、不模板化 | `docs/design.md` 全文 | T1.2–T3.5 | T3.5 |
+| 静态站、完整版上线（域名 / HTTPS / 备案） | 第 11 节、10.3 M4 | T1.1、T1.6、T3.4、T4.1–T4.3 | T4.1–T4.3（须主人确认） |
+| 学习验收（每个里程碑） | 10.2.1 | 全部里程碑 | pm 逐里程碑记录主人讲清链路 + 亲手小修改 |
 
 ---
 
 ## 11. 部署流程草案（ECS + Nginx）
 
-> **状态：草案，不在本轮执行。** 任何服务器登录、软件安装、配置修改、域名解析、备案、证书申请都必须由主人明确确认后另行安排（T4.1–T4.3）。以下 `<...>` 为占位符，**确认前不得把真实值写入仓库**。
+> **状态：草案，不在本轮执行。** 任何服务器登录、软件安装、配置修改、域名解析、备案、证书申请都必须由主人明确确认后另行安排。本节 11.2–11.4 同时服务两个受控时点：**M1.5 的 T1.6 首次上线最小版（ECS 公网 IP，须主人确认）** 与 **M4 的 T4.1–T4.3 完整版发布、域名、HTTPS、备案（须主人确认）**。以下 `<...>` 为占位符，**确认前不得把真实值写入仓库**。
 
 ### 11.1 前置条件（待主人确认）
 
+- 最小版首次上线（M1.5 T1.6）只需：公网 IP `<ECS_IP>`、SSH 用户 `<DEPLOY_USER>`、安全组放行 80、部署授权；域名 / 备案 / HTTPS 可等到 M4（T4.2–T4.3）。完整版发布（M4）另需域名 `<DOMAIN>`、HTTPS 方式与备案确认。
 - 阿里云 ECS：Ubuntu 24.04；公网 IP `<ECS_IP>`；SSH 登录用户 `<DEPLOY_USER>`（建议低权限用户 + 仅站点目录写权限或 sudo；**不把密钥、密码写入仓库或文档**）。
 - 本地 Windows 具备 OpenSSH 客户端（`ssh` / `scp`，Windows 10+ 自带）；若在 Git Bash / WSL 中操作可用 `rsync`。
 - 域名 `<DOMAIN>`（可选；基础版可先用 IP 访问验证）。中国大陆地域 ECS 绑定域名对外提供 80 / 443 Web 服务通常需先完成 ICP 备案 `<是否已备案>`。
@@ -1086,9 +1132,9 @@ curl -s http://<DOMAIN_OR_ECS_IP>/ | head -n 20
 
 **已确认（2026-12-24 主人答复，详见 0.1）**：站名 / 作者 / 简介暂用占位；定位改为「个人主页 + 博客（一人简介）」，面向招聘方 / 同行，也给朋友玩；同意默认视觉方向；域名暂无、先用占位 site URL；标签 + 按年归档保留（归档为导航独立页 `/archive/`）；联系入口字段可配置、未配置隐藏、不编造账号。
 
-**pm 已决定（2026-12-24，不再待确认）**：Q9 `bots/` 是本地 Orca Bot 模板，不纳入站点版本库，由 `.gitignore` 忽略（条目写 `bots/`）；执行者不改动 `bots/`。
+**Q9（已由主人决定，2026-12-24，不再待确认）**：`bots/` 移出公开仓库——已执行 `git rm -r --cached bots`（只从 Git 索引移除，本地磁盘保留 `bots/` 10 个文件供 Orca 使用）并在 `.gitignore` 追加 `bots/`；不改写历史、不 force push，初始提交 `faeaba9` 中仍留有 `bots/` 记录；当前版本及后续提交不再包含 `bots/`。
 
-**仍待主人确认（未回复时按「默认执行方式」推进；编号保留 Q1–Q8、Q10，Q9 已定）：**
+**仍待主人确认（未回复时按「默认执行方式」推进；Q1–Q8、Q10）：**
 
 | 编号 | 问题 | 影响 | 默认执行方式 |
 |---|---|---|---|
@@ -1099,7 +1145,7 @@ curl -s http://<DOMAIN_OR_ECS_IP>/ | head -n 20
 | Q5 | 文章可选信息：阅读时长、目录（TOC）、上一篇 / 下一篇、封面图（`cover`）是否都保留？ | 详情页与字段 | 全部保留（`cover` 为可选字段） |
 | Q6 | RSS 输出摘要可以吗？还是希望输出全文？ | RSS 实现 | 摘要 |
 | Q7 | 关于页一人简介长文（`about.md`）、`doing` / `interests` 占位与示例文章，上线前由谁定稿 / 是否删除？ | 上线内容 | 先占位；上线前由主人定稿或明确按占位发布 |
-| Q8 | 部署（M4）：ECS 公网 IP、SSH 用户、域名、HTTPS 方式（certbot 或阿里云证书）、大陆 ECS 是否已备案、是否授权按第 11 节执行？ | 上线时间与方式 | 不执行，待主人确认 |
+| Q8 | 部署（两处门禁）：① M1.5 最小版首次上线——ECS 公网 IP、SSH 用户、安全组 80 放行与部署授权；② M4 完整版发布——域名、HTTPS 方式（certbot 或阿里云证书）、大陆 ECS 是否已备案与发布授权？ | 首次上线时间与完整版上线方式 | 均不执行，待主人明确确认 |
 | Q10 | 后续版本池中优先做哪些：评论、站内搜索、访问统计、多语言、列表分页、`sitemap.xml`、全文 RSS、CI/CD 自动部署、图片构建期优化、Person JSON-LD？ | 后续排期 | 全部暂缓，基础版不做 |
 
 ---
@@ -1108,20 +1154,23 @@ curl -s http://<DOMAIN_OR_ECS_IP>/ | head -n 20
 
 | 需求 / 约束 | 规划位置 | 实现任务 | 验收 |
 |---|---|---|---|
-| 定位：一人简介 / 个人主页 + 博客 | 0.1 D2、3.3、4.3、design.md §1 | T2.3、T2.7 | T3.5、T3.6 |
-| 首页（个人 Hero：我是谁 + 一句话简介 + 最近文章） | 3.3、4.3、design.md §5 | T2.3 | T3.5、T3.6 |
-| 文章列表（平铺倒序，含标签筛选胶囊） | 3.3、7.5、design.md §5 | T2.4 | T3.5、T3.6 |
-| 文章详情（Markdown、代码块、目录、上下篇） | 3.3、4.1、7.3、7.4 | T2.1、T2.2 | T3.5、T3.6 |
+| 最小版上线（M1.5：工程 + 外壳 + 首页 + 列表 + 一篇文章，ECS 公网 IP） | 10.2、10.3 M1.5、第 11 节 | T1.1–T1.6 | T1.6（须主人明确确认后部署） |
+| 定位：一人简介 / 个人主页 + 博客 | 0.1 D2、3.3、4.3、design.md §1 | T1.5、T2.3、T2.7 | T3.5、T3.6 |
+| 首页（个人 Hero：我是谁 + 一句话简介 + 最近文章） | 3.3、4.3、design.md §5 | T1.3、T1.5（最小）、T2.3（完整） | T3.5、T3.6 |
+| 文章列表（平铺倒序，含标签筛选胶囊） | 3.3、7.5、design.md §5 | T1.5（最小）、T2.4（完整） | T3.5、T3.6 |
+| 文章详情（Markdown、代码块、目录、上下篇） | 3.3、4.1、7.3、7.4 | T1.4（最小）、T2.1、T2.2（完整） | T3.5、T3.6 |
 | 关于页（一人简介、最近在做、写作与兴趣、联系入口） | 3.3、4.2、4.3 | T2.7 | T3.5、T3.6 |
-| 联系入口未配置时隐藏、不编造账号 | 0.1 D6、4.3、4.4、7.6 | T2.3、T2.7 | T3.3、T3.5 |
-| 404 | 3.3、7.7、11.3 | T1.3 | T3.3、T3.6 |
+| 联系入口未配置时隐藏、不编造账号 | 0.1 D6、4.3、4.4、7.6 | T1.3、T2.3、T2.7 | T3.3、T3.5 |
+| 404 | 3.3、7.7、11.3 | T2.8 | T3.3、T3.6 |
 | 标签索引 / 标签页（主题聚合） | 3.3、7.5 | T2.5 | T3.6 |
 | 按年归档（导航独立页） | 3.3、4.4、design.md §5 | T2.6 | T3.6 |
-| 深色模式（跟随系统 + 手动切换 + 防闪烁） | 7.1、design.md §9 | T1.2、T1.4 | T3.5、T3.6 |
+| 深色模式（跟随系统 + 手动切换 + 防闪烁） | 7.1、design.md §9 | T1.2、T2.9 | T3.5、T3.6 |
 | RSS | 7.2 | T3.1 | T3.6 |
-| 响应式（手机可读） | design.md §7、3.3 | T1.3、M2 各页、T3.3 | T3.5 |
+| SEO / 可访问性 / 性能基线 | 第 8 节 | T3.2、T3.3、T3.4 | T3.4、T3.5 |
+| 响应式（手机可读） | design.md §7、3.3 | T1.3、M1.5 / M2 各页、T3.3 | T3.5 |
 | 个人风格、不模板化 | `docs/design.md` 全文 | T1.2–T3.5 | T3.5 |
-| 静态站 + 可部署 | 6.1–6.2、第 11 节 | T1.1、T3.4、T4.x | T3.6、T4.2 |
+| 静态站 + 完整版上线（域名 / HTTPS / 备案） | 6.1–6.2、第 11 节 | T1.1、T1.6、T3.4、T4.1–T4.3 | T3.6、T4.1–T4.3 |
+| 学习验收（每个里程碑） | 10.2.1 | 全部里程碑 | pm 逐里程碑记录 |
 | 只用文档、不动业务代码 / 不部署 | — | 本文件由策划者只写文档 | pm 核对 |
 
 ## 附录 B：变更记录
@@ -1130,4 +1179,5 @@ curl -s http://<DOMAIN_OR_ECS_IP>/ | head -n 20
 |---|---|---|---|
 | 2026-12-24 | 1.0 | 初版：假设与范围、信息架构与页面清单、内容模型、目录与命名、技术选型与 ADR、深色模式 / RSS / 代码高亮 / 目录 / 标签方案、SEO / 可访问性 / 性能基线、命令、M0–M4 任务与 DoD、ECS + Nginx 部署草案、待确认问题 | 策划者 |
 | 2026-12-24 | 1.1 | 按主人 2026-12-24 答复修订：定位改为「个人主页 + 博客（一人简介）」；首页新增个人 Hero（我是谁 + 一句话简介 + 关于我 / 联系）；关于页明确为一人简介核心页并新增 `SITE.profile` / `doing` / `interests` / `contact` 字段与 `ProfileHero` / `DoingList` / `ContactLinks` 组件；`/posts/` 改为平铺倒序、跨年分组交给 `/archive/`；更新任务、验收、风险与待确认问题（Q1–Q10） | 策划者 |
-| 2026-12-24 | 1.2 | 记录 pm 决定：Q9 `bots/` 由 `.gitignore` 忽略、不纳入站点版本库（从待确认表移出，改为「pm 已决定」）；同步 5.1 目录树、5.2 不可改动说明、T1.1 `.gitignore` DoD、T3.6 验收与 README | 策划者 |
+| 2026-12-24 | 1.2 | 记录 Q9 与 `bots/` 相关表述，并同步 5.1 目录树、5.2 不可改动说明、T1.1、T3.6 与 README（其中与仓库事实不符的 `bots/` 表述已在 v1.3 更正） | 策划者 |
+| 2026-12-24 | 1.3 | 按总管审查意见、仓库事实与主人决定修正：按主人决定将 `bots/` 移出仓库（`git rm -r --cached bots` + `.gitignore` 忽略 `bots/`，本地保留；历史提交 `faeaba9` 未改写）；更正 `bots/` 口径并清除文档中的本地路径与 repo id；补充 GitHub 协作流程（`feat/blog-v1` 分支、里程碑提交推送、pm 验收后合并 `main`、compare / PR 链接、不 force push、不提交密钥）；新增根目录 `AGENTS.md` 入口；新增 M1.5 上线最小版与每个里程碑的学习验收；统一验证命令为 `pnpm check` / `pnpm build`；本地 `bots/` 模板（`builder/SOUL.md`、各角色 `MEMORY.md`、`README.md`、`SKILLS.md`）同步更新为 pnpm 与当前状态（仅保留本地，不进入仓库） | 策划者 |

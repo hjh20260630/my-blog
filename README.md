@@ -2,8 +2,11 @@
 
 个人主页 + 博客（「一人简介」小项目）：主要写进简历给招聘方 / 同行看，也可以给朋友玩。首页先回答「我是谁 + 一句话简介」，关于页是一人简介核心页（一人简介、最近在做、联系入口），文章（技术 + 生活随笔）服务于个人展示。基于 **Astro** 的纯静态站点，Markdown 写作、原生 CSS + 设计 token、默认零框架运行时 JS；本地构建后以静态文件部署到阿里云 ECS + Nginx（部署待主人确认）。
 
-> **当前阶段**：规划完成（2026-12-24 按主人答复修订并经 pm 复核，v1.2），待实现（见 `docs/plan.md` 里程碑 M1–M3）。
-> 站名「我的博客」、作者「站长」、简介与个人资料目前为占位，域名用占位 `https://example.com`，详见 `docs/plan.md` 第 0 节；`bots/` 由 `.gitignore` 忽略、不纳入站点版本库；部署尚未执行。
+- **GitHub 仓库**：<https://github.com/hjh20260630/my-blog>（`origin = git@github.com:hjh20260630/my-blog.git`）
+- **当前分支流程**：`main` 为稳定主线；基础版开发在 `feat/blog-v1` 分支（独立 worktree，由 pm 分配），由执行者按里程碑提交并推送，pm 验收后合并 `main` 并推送；给主人的 compare / PR 链接形如 `https://github.com/hjh20260630/my-blog/compare/main...feat/blog-v1`。
+
+> **当前阶段**：规划完成（2026-12-24 修订至 v1.3，已并入总管审查修正与主人决定：`bots/` 移出仓库、`AGENTS.md`、M1.5 最小上线里程碑、学习验收、pnpm 统一），待实现。里程碑：M0 规划 → M1 骨架外壳 → **M1.5 上线最小版（ECS 公网 IP，须主人确认）** → M2 完整页面与深色模式 → M3 RSS / SEO / 质量与验收 → M4 完整版发布、域名 / HTTPS / 备案（须主人确认）；每个里程碑含学习验收（`docs/plan.md` 10.2、10.2.1）。
+> 站名「我的博客」、作者「站长」、简介与个人资料目前为占位，域名用占位 `https://example.com`，详见 `docs/plan.md` 第 0 节；`bots/` 已按主人决定移出仓库：由 `.gitignore` 忽略、仅保留在本地供 Orca 使用（历史初始提交 `faeaba9` 仍留有记录，未改写历史）；部署尚未执行（须主人明确确认）。
 
 ## 文档索引
 
@@ -12,7 +15,8 @@
 | [`docs/plan.md`](docs/plan.md) | **方案规划（权威）**：目标与范围、信息架构、路由、内容模型、技术选型与 ADR、关键实现方案、质量基线、任务拆解与 DoD、部署草案、待确认问题 | 策划者（architect） |
 | [`docs/design.md`](docs/design.md) | 视觉与体验规范：设计方向、颜色 / 字体 / 间距 / 断点、页面与组件视觉规范、响应式、可访问性、深色模式与防闪烁 | 美术策划（designer） |
 | [`docs/design-tokens.css`](docs/design-tokens.css) | 设计 token 源文件（浅 / 深色、字体字号、间距、圆角、动效），被站点全局样式直接引入 | 美术策划（designer） |
-| `bots/` | Orca Bot 角色模板（pm / architect / designer / builder）；本地模板，**不属于站点代码，请勿修改**；由 `.gitignore` 忽略，不纳入版本库 | — |
+| [`AGENTS.md`](AGENTS.md) | 开工入口（一页）：必读文档与冲突规则、角色边界、验证命令、禁止事项、交付格式 | 策划者（architect） |
+| `bots/` | Orca Bot 角色模板（pm / architect / designer / builder，10 个文件）；已按主人决定移出仓库，由 `.gitignore` 忽略，仅保留在本地供 Orca 使用（历史提交 `faeaba9` 中仍有记录，未改写历史）；**不属于站点代码，请勿在仓库中重新跟踪或修改** | — |
 
 两份文档冲突时：页面清单、路由、数据结构、技术约束以 `docs/plan.md` 为准；纯视觉与版式细节以 `docs/design.md` 为准；无法判断时交给 pm。
 
@@ -24,7 +28,7 @@
 - **客户端 JS**：仅主题切换（内联 head 初始化 + 一个极小模块脚本，目标 ≤ 2 KB gzip）；默认跟随系统，手动切换后记住选择。
 - **代码高亮**：构建期 Shiki，自定义主题映射设计 token（`src/styles/shiki-theme.json`）。
 - **RSS**：`@astrojs/rss` 静态端点 `/rss.xml`（摘要输出，`<head>` 自动发现）。
-- **包管理**：pnpm；**部署**：本地构建 + 静态文件上传 ECS（Ubuntu 24.04）+ Nginx（草案见 `docs/plan.md` 第 11 节，待主人确认，不执行）。
+- **包管理**：pnpm；**部署**：本地构建 + 静态文件上传 ECS（Ubuntu 24.04）+ Nginx（M1.5 先以公网 IP 上线最小版，完整版与域名 / HTTPS / 备案在 M4；草案见 `docs/plan.md` 第 11 节，均须主人明确确认，不执行）。
 
 ## 环境要求
 
@@ -55,6 +59,7 @@ pnpm preview        # 本地预览 dist/（http://localhost:4321/），验证 40
 ```text
 my-blog/
 ├─ README.md                      # 本文件（开工文档，策划者维护）
+├─ AGENTS.md                      # 开工入口（必读文档 / 角色边界 / 验证命令 / 禁止事项）
 ├─ docs/
 │  ├─ plan.md                     # 方案规划
 │  ├─ design.md                   # 视觉与体验规范
@@ -96,8 +101,8 @@ my-blog/
 │     ├─ global.css               # 引入 docs/design-tokens.css + reset/base/.prose/代码块
 │     └─ shiki-theme.json         # Shiki 主题：scope → var(--color-code-*)
 ├─ astro.config.mjs               # site（来自 SITE.url）、trailingSlash、shiki 等
-├─ package.json / pnpm-lock.yaml / tsconfig.json / .nvmrc / .gitignore  # .gitignore 忽略 node_modules/、dist/、.astro/、.env*、bots/ 等
-├─ bots/                          # Orca Bot 模板，不属于站点代码；由 .gitignore 忽略、不纳入版本库，保持不动
+├─ package.json / pnpm-lock.yaml / tsconfig.json / .nvmrc / .gitignore  # .gitignore 忽略 node_modules/、.pnpm-store/、dist/、.astro/、.output/、coverage/、.env*、*.log、.cache/、.turbo/、.vscode/、.idea/、.DS_Store、Thumbs.db、bots/
+├─ bots/                          # 本地 Orca Bot 模板（10 个文件）；已移出仓库、由 .gitignore 忽略，仅保留本地供 Orca 使用（不进入仓库；历史提交 faeaba9 中仍有记录）
 └─ dist/                          # 构建产物（gitignore）
 ```
 
@@ -175,7 +180,7 @@ pnpm preview
 
 ## 配置在哪里改
 
-> `src/config/site.ts` 等实现文件在 M1–M3 由执行者创建；下表的字段、默认值与职责是约定。
+> `src/config/site.ts` 等实现文件在 M1 / M1.5 / M2 / M3 由执行者创建；下表的字段、默认值与职责是约定。
 
 | 想改什么 | 改哪里 | 说明 |
 |---|---|---|
@@ -242,26 +247,34 @@ export const SITE = {
 ### 角色与流程
 
 ```text
-主人 → pm（统一入口、派活、验收）
+主人 → pm（统一入口、派活、验收、合并）
          ├─ 策划者（architect）：docs/plan.md、README.md
          ├─ 美术策划（designer）：docs/design.md、docs/design-tokens.css
-         └─ 执行者（builder）：独立 worktree 实现 → 构建 / 自查 → 提交分支 → 汇报
-               └─ designer 视觉验收 + pm 规划验收 → 主人确认 → 合并 /（另行授权）部署
+         └─ 执行者（builder）：feat/blog-v1 分支 / 独立 worktree 实现 → 构建 / 自查 → 里程碑提交并推送 → 汇报
+               └─ designer 视觉验收 + pm 规划验收 → pm 合并 main 并推送 → compare / PR 链接给主人 →（另行授权）部署
 ```
 
-- 执行者负责 `src/`、`public/`、`astro.config.mjs`、`package.json`、`tsconfig.json` 等实现文件；**不修改** `docs/plan.md`、`docs/design.md`、`docs/design-tokens.css`、`bots/`。发现方案或视觉需要调整 → 先回报 pm，由对应负责人改文档。
-- 每个任务对照 `docs/plan.md` 第 10 节的 DoD；完成后汇报：**做了什么 / 验证命令与结果 / 偏差与待确认**。
+- 执行者负责 `src/`、`public/`、`astro.config.mjs`、`package.json`、`tsconfig.json` 等实现文件；**不修改** `docs/plan.md`、`docs/design.md`、`docs/design-tokens.css` 与本地 `bots/` 模板。发现方案或视觉需要调整 → 先回报 pm，由对应负责人改文档。
+- 每个任务对照 `docs/plan.md` 第 10 节的 DoD；完成后汇报：**做了什么 / 提交与推送（分支 + 提交哈希）/ 验证命令与结果 / 偏差与待确认**。
 - 视觉问题由 designer 判定并给具体修改意见；规划 / 路由 / 字段问题由策划者判定。
+
+### GitHub 协作流程
+
+- **仓库**：<https://github.com/hjh20260630/my-blog>，`origin = git@github.com:hjh20260630/my-blog.git`；`main` 为稳定主线，初始提交 `faeaba9` 含 `.gitignore`、`README.md`、`docs/` 与 `bots/` 的历史记录（未改写历史）；`bots/` 已按主人决定移出当前仓库（`git rm -r --cached bots` + `.gitignore` 忽略 `bots/`，仅保留本地供 Orca 使用）。
+- **开发分支与 worktree**：基础版开发在 `feat/blog-v1` 分支（独立 worktree，由 pm 分配）。执行者按里程碑（M1 / M1.5 / M2 / M3 批次）完成并自检后提交，然后推送分支：`git push -u origin feat/blog-v1`。
+- **提交前自查**：`git status` 与 `git diff --staged` 核对改动范围；确认不含 `node_modules/`、`dist/`、`.astro/`、`.env`、`.env.*`、token / 密钥 / 隐私信息、日志或无关文件；`bots/` 已移出仓库并由 `.gitignore` 忽略，不纳入提交，执行者不改动本地 `bots/`。
+- **验收与合并**：执行者推送分支后，由 pm（规划）+ designer（视觉）验收。验收通过后由 **pm** 合并 `main` 并 `git push origin main`（普通推送，不 force），再把 compare / PR 链接交给主人：`https://github.com/hjh20260630/my-blog/compare/main...feat/blog-v1`。当前本机没有 `gh` CLI 且 GitHub 连接器未连接，暂不能由 CLI 建 PR，先用 compare 链接；具备条件时优先用 Pull Request。
+- **合并 ≠ 部署**：合并到 `main` 只代表代码入库；部署（M1.5 首次上线最小版与 M4 完整版发布）仍需主人明确确认后另行执行（见 `docs/plan.md` 第 11 节）。
 
 ### 分支
 
-- `main` 为稳定主线：**不直接在 `main` 上开发，不改写 `main` 历史，不 force push**。
-- 从最新 `main` 建任务分支，一个任务一个分支，小写 kebab-case：
+- `main` 为稳定主线：**不直接推送 `main`（仅 pm 验收后合并推送）、不改写 `main` 历史、不 force push**。
+- 执行者的开发分支使用小写 kebab-case（当前基础版为 `feat/blog-v1`）；后续任务从最新 `main` 建分支，一个任务一个分支：
   - `feat/<topic>` 新功能（如 `feat/post-detail`）
   - `fix/<topic>` 修复
   - `docs/<topic>` 文档
   - `chore/<topic>` 工程杂项
-- 执行者在独立 worktree 中工作（由 pm 安排）；**合并到 `main` 须经 pm + 主人确认**，执行者不自行合并。
+- 执行者在独立 worktree 中工作（由 pm 分配，位于仓库外的 Orca 工作区）；**合并到 `main` 由 pm 验收确认后执行**，执行者不自行合并、不直接推送 `main`。
 
 ### Commit 规范
 
@@ -269,18 +282,20 @@ export const SITE = {
   - `feat: 完成文章详情页、目录与上一篇/下一篇`
   - `fix: 修复深色模式下代码块背景对比度`
   - `docs: 补充标签页路由验证记录`
-- 一次提交只做一件事，不把无关文件打包进提交。
-- **不要提交**：`node_modules/`、`dist/`、`.astro/`、`.env*`、日志、本地编辑器 / 系统文件；`bots/` 是本地 Orca Bot 模板，不纳入站点版本库，由 `.gitignore` 忽略（条目写 `bots/`，pm 决定 2026-12-24）。
+- 一次提交只做一件事，不把无关文件打包进提交；提交前用 `git status` / `git diff --staged` 复核。
+- **不要提交**：`node_modules/`、`dist/`、`.astro/`、`.output/`、`.env` / `.env.*`、日志、本地编辑器 / 系统文件；`bots/` 是本地 Orca Bot 模板，已移出仓库并由 `.gitignore` 忽略，不纳入提交，也不要在仓库中重新跟踪它（历史提交 `faeaba9` 中的记录未改写，本地 `bots/` 文件保持原样）。
 - 不要提交任何密钥、密码、token、cookie 或隐私信息；示例配置用空值或占位符。
 
 ### 禁止事项
 
-- `git push --force`、重写 `main` 历史、删除他人分支。
+- 直接推送 `main`（pm 验收合并除外）、`git push --force`、重写 / 改写 `main` 历史、删除他人分支。
+- 提交 `.env`、密钥、密码、token 或其他隐私信息。
 - 直接操作服务器 / 域名 / DNS / 证书 / 防火墙；**部署与上线必须由主人明确确认**。
 - 未经 pm 确认引入新的运行时依赖、付费服务、外部字体 CDN、统计 / 追踪脚本。
-- 修改 `bots/` 或其他角色的 `MEMORY.md`。
+- 修改或删除本地 `bots/`（已移出仓库、由 `.gitignore` 忽略），或在仓库中重新跟踪它；修改其他角色的 `MEMORY.md`。
 
-## 部署（暂不执行）
+## 部署（暂不执行，须主人明确确认）
 
-- 方案见 `docs/plan.md` 第 11 节：本地 `pnpm build` → 产物上传到 ECS 的 release 目录 → 软链切换 → Nginx 静态服务 + 自定义 404 + 缓存 / gzip；保留最近 release 支持回滚。
-- 任何部署、域名、HTTPS、备案操作都需主人明确确认后另行安排；本阶段不执行。
+- 方案见 `docs/plan.md` 第 11 节：本地 `pnpm build` → 产物上传到 ECS（Ubuntu 24.04，Nginx）的 release 目录 → `current` 软链切换 → Nginx 静态服务 + 自定义 404 + 缓存 / gzip；保留最近 release 支持回滚。
+- 分两个受控时点：**M1.5 首次上线最小版**（按公网 IP `http://<ECS_IP>/` 打开首页 / 文章列表 / 一篇文章，只含最小垂直切片）与 **M4 完整版发布**（完整版更新、域名解析、HTTPS、备案）。
+- 部署流程中的所有占位符（ECS 公网 IP、SSH 用户、域名、HTTPS 方式、备案）与执行时机均须主人明确确认后另行安排；合并或推送到 GitHub `main` 不等于上线，本阶段不执行任何部署操作。
