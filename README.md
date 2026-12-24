@@ -15,6 +15,7 @@
 | [`docs/plan.md`](docs/plan.md) | **方案规划（权威）**：目标与范围、信息架构、路由、内容模型、技术选型与 ADR、关键实现方案、质量基线、任务拆解与 DoD、部署草案、待确认问题 | 策划者（architect） |
 | [`docs/design.md`](docs/design.md) | 视觉与体验规范：设计方向、颜色 / 字体 / 间距 / 断点、页面与组件视觉规范、响应式、可访问性、深色模式与防闪烁 | 美术策划（designer） |
 | [`docs/design-tokens.css`](docs/design-tokens.css) | 设计 token 源文件（浅 / 深色、字体字号、间距、圆角、动效），被站点全局样式直接引入 | 美术策划（designer） |
+| [`AGENTS.md`](AGENTS.md) | 开工入口（一页）：必读文档与冲突规则、角色边界、验证命令、禁止事项、交付格式 | 策划者（architect） |
 | `bots/` | Orca Bot 角色模板（pm / architect / designer / builder），共 10 个文件；当前已随初始提交 `faeaba9` 公开在仓库中，**不属于站点代码，请勿修改、勿删除**；保留在公开仓库还是移出由主人决定（决定前保持不动，不自行改写历史） | — |
 
 两份文档冲突时：页面清单、路由、数据结构、技术约束以 `docs/plan.md` 为准；纯视觉与版式细节以 `docs/design.md` 为准；无法判断时交给 pm。
@@ -58,6 +59,7 @@ pnpm preview        # 本地预览 dist/（http://localhost:4321/），验证 40
 ```text
 my-blog/
 ├─ README.md                      # 本文件（开工文档，策划者维护）
+├─ AGENTS.md                      # 开工入口（必读文档 / 角色边界 / 验证命令 / 禁止事项）
 ├─ docs/
 │  ├─ plan.md                     # 方案规划
 │  ├─ design.md                   # 视觉与体验规范

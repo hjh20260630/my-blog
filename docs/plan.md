@@ -375,6 +375,7 @@ my-blog/
 │  ├─ plan.md                     # 本文件（策划者维护）
 │  ├─ design.md                   # 视觉与体验规范（美术策划维护）
 │  └─ design-tokens.css           # 设计 token 源（美术策划维护；被 global.css 引入）
+├─ AGENTS.md                      # 开工入口（一页）：必读文档、角色边界、验证命令、禁止事项（策划者维护）
 ├─ public/
 │  ├─ favicon.svg                 # 站点图标（按 design 的 M 标记）
 │  ├─ og-default.png              # 可选：默认分享图 1200×630；未提供不输出 og:image
