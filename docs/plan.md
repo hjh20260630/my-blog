@@ -1,0 +1,1133 @@
+# my-blog 方案规划（基础版）
+
+> **版本** 1.2（2026-12-24 修订；初版 1.0 同日，1.1 同日）
+> **维护者** 策划者（architect）。执行者按文档实现，不直接改本文件；需要调整时回报 pm，由策划者更新。
+> **协作文档** 视觉与交互规范见 [`docs/design.md`](./design.md) 与 [`docs/design-tokens.css`](./design-tokens.css)（美术策划维护，已同步主人 2026-12-24 的定位更新）。
+> **状态** 已按主人 2026-12-24 的答复修订（定位为「个人主页 + 博客（一人简介）」）并经 pm 复核通过；v1.2 记录 pm 决定：`bots/` 由 `.gitignore` 忽略、不纳入站点版本库。规划完成，待主人确认其余待定项；尚未进入实现。
+
+**两份文档的分工与冲突处理**
+
+- 本文件负责：目标与范围、信息架构、路由、内容模型、数据规则、技术选型、目录与命名、组件契约、SEO / 可访问性 / 性能基线、里程碑与验收标准（DoD）、部署草案。
+- `docs/design.md` 负责：视觉方向、设计 token、字体字号、栅格与间距、组件与页面视觉规范、响应式、交互与可访问性细节。
+- 冲突时：**页面清单、路由、数据结构、技术约束以本文件为准；纯视觉与版式细节以 `docs/design.md` 为准**；无法自行判断时升级给 pm。
+
+---
+
+## 0. 定位与待确认的假设
+
+### 0.1 主人已确认（2026-12-24）
+
+| 编号 | 决定 | 内容 | 影响面 |
+|---|---|---|---|
+| D1 | 站名 / 作者 / 简介 | 暂用占位默认：站名「我的博客」、作者「站长」、简介占位；主人暂未定稿 | `SITE.title` / `SITE.profile.name` / `SITE.description` |
+| D2 | 定位与目标读者 | **「一人简介」小项目 = 个人主页 + 博客**：主要写进简历给招聘方 / 同行看，也可以给朋友玩。首页要一眼看清「我是谁 + 一句话简介」，再展示最近文章；关于页是核心页面之一（一人简介、在做的事、联系入口）。文章保留（技术 + 生活随笔），但服务于个人展示，不是纯技术博客 | 全站文案、首页、关于页、数据模型 |
+| D3 | 视觉气质 | 同意默认方向：编辑杂志感 / 纸张质感、暖纸底 + 陶土红、暖黑深色，先出一版；视觉细节由 `docs/design.md` 负责 | 全部视觉 |
+| D4 | 域名 | 暂无；先用占位 site URL `https://example.com` | canonical、OG、RSS 绝对链接 |
+| D5 | 标签 + 按年归档 | 保留。归档是导航中的独立页面（`/archive/`，按年份分组全部文章）；标签用于主题聚合（标签索引 `/tags/` + 标签页 `/tags/<tag>/`） | 内容模型、路由、导航 |
+| D6 | 联系入口策略 | 字段可配置；未配置时整块隐藏，不显示占位、不编造账号 / 假链接 | `SITE.contact`、首页 CTA、关于页、页脚 |
+
+### 0.2 仍为假设（待主人确认）
+
+| 编号 | 假设 | 当前取值 | 影响面 |
+|---|---|---|---|
+| A1 | 站点描述（SEO / RSS） | 「简介占位：个人主页与博客，记录技术、生活与正在做的事。」 | `SITE.description`、meta description、RSS |
+| A2 | 个人资料内容 | 占位：`profile.name`「站长」、`profile.headline`「简介占位：一句话说明我是谁、关注什么。」；`doing` 1 条占位；`interests` 3 条占位 | 首页 Hero、关于页 |
+| A3 | 文章类型 | 可选 `category` 字段表达文章类型（建议「技术 / 生活」）；缺失时隐藏类型 | 内容模型、卡片与期号式元信息 |
+| A4 | 深色模式默认 | 默认跟随系统；手动切换后记住选择 | 主题脚本 |
+| A5 | 示例内容 | 开发期放 3 篇示例文章 + 1 篇草稿 + 占位关于页（`about.md`）用于验证；上线前替换或删除 | 构建验证、验收 |
+
+**主人已确认的基础版需求**：首页、文章列表、文章详情（Markdown 写作）、关于页、404；深色模式、RSS、响应式（手机可读）；有个人风格和设计感、不模板化；静态站（Astro + Nginx 方向）。
+
+---
+
+## 1. 项目目标与非目标
+
+### 1.1 目标
+
+1. **一张在线的个人名片（一人简介）**：主要给招聘方、同行看，也给朋友玩。访客打开首页 10 秒内看清「我是谁 + 一句话简介」，并能一步进入关于页（一人简介、在做的事、联系入口）；整体是「个人主页 + 博客」，不是纯技术博客。
+2. **可长期写作的个人博客**：文章（技术 + 生活随笔）是仓库里的纯 Markdown 文件，`git` 版本管理，`pnpm build` 一条命令产出可部署的静态文件 `dist/`；文章服务于个人展示，也值得单独阅读。
+3. **快、轻、可读**：纯静态 HTML；除主题切换外无框架运行时 JS；手机优先可读；浅色 / 深色都舒适；视觉有辨识度（由 `docs/design.md` 约束）；分享给招聘方 / 朋友时有可用的 OG 卡片。
+4. **依赖极少**：运行时依赖只有 `astro` 与 `@astrojs/rss`；无后端、无数据库、无付费服务、无第三方字体与追踪脚本。
+5. **内容可迁移、可验收**：纯文本 + 标准 frontmatter，将来换框架或迁移平台成本低；每个里程碑都有可检查的 DoD（命令通过、产物存在、页面表现符合设计）。
+
+### 1.2 非目标（基础版明确不做）
+
+- 评论、站内搜索、访问统计 / 分析、多语言（i18n）、用户登录、在线后台 / CMS、Newsletter。
+- 文章列表分页（文章数少时不需要；超过 30 篇再评估）、全文输出 RSS、`sitemap.xml`、JSON-LD 结构化数据。
+- 前端框架运行时（React / Vue / Svelte）、客户端路由、View Transitions 动画、SSR / 服务端渲染。
+- 搜索引擎主动提交、CDN、OSS 图床、CI/CD 自动部署、自动备份。
+- 以上均放入「后续版本池」（见 12.2 Q10），不阻塞基础版。
+
+### 1.3 成功标准
+
+- [ ] 主人需求逐项可演示：首页、文章列表、文章详情、关于页、404、深色模式、RSS、375px 手机可读。
+- [ ] **招聘方视角 30 秒走查**：375px 首屏不滚动即可看到「我是谁（`profile.name`）+ 一句话简介（`profile.headline`）+ 关于我入口」；关于页依次呈现一人简介、最近在做（已配置时）、写作与兴趣（已配置时）、联系入口（已配置时）；未配置联系时不出现空标签、空标题或假链接。
+- [ ] `pnpm check` 与 `pnpm build` 零错误；`dist/` 包含 9.4 节列出的全部入口。
+- [ ] Lighthouse（移动端、`pnpm preview` 本地）首页与文章页：Performance / Accessibility / Best Practices / SEO 均 ≥ 95。
+- [ ] 客户端 JS 仅主题切换脚本（≤ 2 KB gzip）；无第三方网络请求（字体、统计、CDN 均无）。
+- [ ] 美术策划按 `docs/design.md` 第 11 节验收通过；pm 对照本文件验收通过。
+- [ ] 理解并遵守限制：**部署不执行**，直到主人明确确认（见第 11 节）。
+
+---
+
+## 2. 用户与场景
+
+- **招聘方 / 同行（主要访客）**：从简历或社交资料点进来，停留几十秒到几分钟。先判断「这个人是谁、在做什么、是否值得继续了解」，再看关于页与代表文章；需要邮件 / 社交入口时能一眼找到（已配置时）。
+- **朋友**：来逛个人主页，看近况（最近在做、写作）与生活随笔。
+- **作者（主人）**：改 `src/config/site.ts` 更新个人资料，改 `src/content/pages/about.md` 写一人简介，在 `src/content/posts/` 写文章；`pnpm dev` 预览、`pnpm build` 产出静态文件后按部署草案手动发布。
+- **技术读者**：通过搜索、分享或 RSS 直接进入某篇文章，读正文与代码块，再点标签看同主题文章。
+
+| 场景 | 用户路径 | 涉及页面 |
+|---|---|---|
+| 招聘方 / 同行第一次打开 | 首页首屏看到「我是谁 + 一句话简介 + 关于我」→ 点「关于我」看一人简介、最近在做、联系入口（已配置时）→ 翻一两篇文章 | `/` → `/about/`（→ `/about/#contact`）→ `/posts/<slug>/` |
+| 朋友来逛 | 首页 → 最近文章 / 关于页 → 按主题浏览 | `/` → `/about/`、`/posts/`、`/tags/<tag>/` |
+| 从分享 / 搜索进入一篇文章 | 直接打开文章页 → 读正文、看目录与代码块 → 点标签看同主题文章 | `/posts/<slug>/` → `/tags/<tag>/` |
+| 看全部文章 | 首页「查看全部文章」或导航「文章」→ 平铺列表 → 顶部胶囊按标签筛选 | `/posts/`、`/tags/`、`/tags/<tag>/` |
+| 按时间回看 | 导航「归档」→ 按年份分组浏览全部文章 | `/archive/` |
+| 订阅更新 | 页脚 RSS 链接，或在阅读器里输入站点地址自动发现 `/rss.xml` | `/rss.xml` |
+| 手机 / 夜间阅读 | 375px 宽度单列阅读；默认跟随系统深色，或点按钮手动切换并记住 | 全站 |
+| 访问失效链接 | 打开不存在的地址 → 404 提示与「回到首页 / 查看文章」两个出口 | `/404.html` |
+
+**体验原则**：首页先回答「我是谁」，再展示文章；关于页是核心页面（一人简介 → 最近在做 → 联系）；联系入口与个人信息真实可查，未配置就不显示；交互不依赖 hover；无 JS 时内容与导航仍完整可用。
+
+---
+
+## 3. 信息架构与页面清单
+
+### 3.1 站点地图
+
+```text
+/                       首页
+├─ /posts/              文章列表（按时间倒序，顶部标签筛选胶囊）
+│   └─ /posts/<slug>/   文章详情
+├─ /tags/               标签索引
+│   └─ /tags/<tag>/     标签页
+├─ /archive/            按年归档
+├─ /about/              关于
+├─ /rss.xml             RSS 订阅源
+├─ /robots.txt          抓取规则
+└─ /404.html            404 页面（Nginx error_page 使用此静态文件）
+```
+
+**URL 规范**
+
+- 页面型 URL 一律以 `/` 结尾（`trailingSlash: 'always'`、`build.format: 'directory'`）；首页为 `/`。
+- 带扩展名的端点不带尾斜杠：`/rss.xml`、`/robots.txt`（Astro 6+ 规则）。
+- 站内链接统一写成规范形式（尾斜杠），文章 / 标签链接分别由 `getPostHref()`、`getTagHref()` 生成。
+- 文章 slug 为小写英文 kebab-case；标签 URL 段使用标签展示名（中文直接百分号编码，见 7.5）。
+
+### 3.2 路由与源文件对照表
+
+| 页面 | 路由（构建产物） | 源文件 | 数据来源 |
+|---|---|---|---|
+| 首页 | `/` → `dist/index.html` | `src/pages/index.astro` | `SITE.profile`、`contactAvailable()`；`getPublishedPosts()` 前 5 篇；`getAllTags()` 前 8 |
+| 文章列表 | `/posts/` → `dist/posts/index.html` | `src/pages/posts/index.astro` | `getPublishedPosts()`（平铺倒序）、`getAllTags()` |
+| 文章详情 | `/posts/<slug>/` → `dist/posts/<slug>/index.html` | `src/pages/posts/[id].astro` | `getCollection('posts')` + `render(post)`、`getAdjacentPosts()` |
+| 标签索引 | `/tags/` → `dist/tags/index.html` | `src/pages/tags/index.astro` | `getAllTags()` |
+| 标签页 | `/tags/<tag>/` → `dist/tags/<tag>/index.html` | `src/pages/tags/[tag].astro` | `getAllTags()`、`getPostsByTag()`（平铺倒序） |
+| 归档 | `/archive/` → `dist/archive/index.html` | `src/pages/archive/index.astro` | `getArchive()`（按年分组全部文章） |
+| 关于 | `/about/` → `dist/about/index.html` | `src/pages/about.astro` | `getEntry('pages', 'about')` + `render()`；`SITE.profile`、`SITE.doing`、`SITE.interests`、`SITE.contact` |
+| 404 | `/404.html` → `dist/404.html` | `src/pages/404.astro` | 静态文案 |
+| RSS | `/rss.xml` → `dist/rss.xml` | `src/pages/rss.xml.ts` | `getPublishedPosts()`、`SITE` |
+| 抓取规则 | `/robots.txt` → `dist/robots.txt` | `public/robots.txt` | 静态文件 |
+
+### 3.3 页面内容与交互
+
+**全站外壳（`BaseLayout.astro`）**
+
+- `<head>`：charset、viewport、title、description、canonical、Open Graph / Twitter（8.1）、RSS 自动发现、`<meta name="color-scheme" content="light dark">`、浅 / 深 `theme-color`、主题初始化内联脚本（7.1）、全局样式。
+- **页眉**（`SiteHeader.astro`）：站点标记（28×28 `M` 方框，按 design.md）+ 站名（链接 `/`）；主导航来自 `SITE.nav`：**首页 / 文章 / 归档 / 关于**；右侧主题切换按钮。当前栏目用 `aria-current="page"` + 非纯色提示。`/posts/*` 与 `/tags/*` 归属「文章」，`/archive/*` 归属「归档」，`/about/*` 归属「关于」，`/` 仅首页。手机端按 design.md：单行标记 + 短站名，导航可换行或使用纯 CSS 折叠菜单，不依赖 hover，全部入口可点。
+- **页脚**（`SiteFooter.astro`）：左侧 `© {startYear}–{当前年} {SITE.profile.name}`（同一年只显示一个年份）+ `footerNote`（默认「个人主页与写作」，可留空隐藏）；右侧 RSS 链接（`/rss.xml`）+ 已配置的联系入口（`SITE.contact.email` / `SITE.contact.social`，经 `ContactLinks` 渲染；未配置不渲染）。
+- **跳转链接**：「跳到正文」`href="#main"`，键盘首次 Tab 时可见并直达 `<main id="main">`。
+- 全站不使用滚动动画、视差、自动播放或全屏弹层。
+
+**首页 `/`（个人主页 + 最近写作）**
+
+- **个人 Hero**（`ProfileHero`，首屏，按 design.md 首页）：
+  - 顶部小行：站点标记 + 站名（`SITE.title`，不是 `h1`）；
+  - `h1`：`SITE.profile.name`（我是谁，占位「站长」）；
+  - 一句话简介：`SITE.profile.headline`（占位「简介占位：一句话说明我是谁、关注什么。」）；
+  - 入口按钮：主按钮「关于我」→ `/about/`；次按钮「联系」→ `/about/#contact`，**仅当 `contactAvailable()` 为真时渲染**（`SITE.contact.email` 或 `SITE.contact.social` 非空）；未配置不显示、不留空位；
+  - 不使用大图 / 头像占位 / 虚构数据；375px 下不滚动即可看到姓名、一句话简介与「关于我」。
+- **最近写作**（`h2` + 「查看全部文章 →」链接到 `/posts/`）：最近 `SITE.homeLatestCount`（默认 5）篇已发布文章，按 `pubDate` 倒序；每条为 `PostCard`（`headingLevel="h3"`）：`日期 · 类型` 元信息（含年份的完整日期；无 `category` 时只显示日期）、标题链接、摘要（优先 `description`，否则自动摘要；最多 2 行）、最多 3 个标签。
+- **按主题阅读**（`h2`，带「全部主题 →」链接到 `/tags/`）：按文章数取前 `SITE.homeTopicCount`（默认 8）个标签胶囊（描边、链接到标签页），按 design.md 排版，不做标签云；**无标签时整块隐藏**。
+- 空状态：无已发布文章时，「最近写作」列表替换为友好文案（如「还没有文章。」），隐藏主题区；构建不报错。Hero 始终显示（个人资料来自 `SITE.profile`）。
+
+**文章列表 `/posts/`**
+
+- `h1`「文章」+ 副标题（design.md 文案：「最近写作」）。
+- **筛选胶囊**（`FilterPills`）：`全部` + 全部标签，按 `getAllTags()` 排序；`全部` 当前（`aria-current="page"`，强调面样式）；标签胶囊链接到 `/tags/<tag>/`。这是**静态链接筛选**，不写客户端筛选 JS。
+- **平铺倒序列表**（按 design.md：跨年的完整分组由归档页承担）：按 `pubDate` 倒序渲染全部已发布文章，不按年份分组；每条 `PostCard`（`headingLevel="h2"`：列表页没有年份分组标题，卡片标题紧跟 `h1` 不跳级），元信息用含年份的完整日期（避免跨年歧义；归档页组内才用短日期），复用文章列表条目样式（日期、可选类型、标题、摘要、最多 3 个标签）。
+- **不分页**：列出全部已发布文章（个人博客文章数少；超过 30 篇再评估分页，见后续版本池）。
+- 空状态：「还没有文章。」；有文章但无标签时只显示「全部」胶囊。
+
+**标签索引 `/tags/`**
+
+- `h1`「标签」；全部标签以描边胶囊（或普通列表）展示，每个显示篇数并链接到 `/tags/<tag>/`，按 `getAllTags()` 排序；不做词云或字号映射。
+- 无标签时显示空状态「还没有标签。」。
+- 入口：首页主题区「全部主题 →」、文章页标签、标签页顶部胶囊；不占主导航。
+
+**标签页 `/tags/<tag>/`**
+
+- 标题 `h1`「标签：<tag>」+ 匹配文章数（如「共 3 篇」）。
+- 顶部复用 `FilterPills`（当前标签高亮）；下方复用文章列表的**平铺倒序列表**与 `PostCard`（`headingLevel="h2"`、含年份的完整日期），数据为 `getPostsByTag(posts, tag)`。
+- 只生成已发布文章中出现过的标签页；未知标签无路由，由 404 承接；空标签不生成。
+
+**归档 `/archive/`**
+
+- 导航独立入口（`SITE.nav` 第三项「归档」）；`h1`「归档」+ 副标题（design.md 文案：「按时间回看所有文章」）。
+- 按年份倒序分组：年份 `h2`（格式 `2026 · 3 篇`，篇数只在实际有数据时显示）；组内按 `pubDate` 倒序，每条复用文章列表条目的日期、标题和标签样式：短日期 `MM 月 DD 日`、可选类型、标题链接（`PostCard`，`headingLevel="h3"`）、标签。
+- 空状态：「还没有文章。」。
+
+**文章详情 `/posts/[slug]/`**
+
+- 顶部期号式元信息：`<category> · YYYY / MM`（无 `category` 时仅 `YYYY / MM`）。
+- `h1` 标题；`description` 摘要（存在才显示）。
+- 元信息行：发布日期（`<time datetime="YYYY-MM-DD">`）、更新日期（仅当 `updatedDate` 晚于 `pubDate`，显示「更新于 …」）、阅读时长（「约 N 分钟」）、标签（`TagList`，全部显示）。
+- 正文 `<article class="prose">` 渲染 `<Content />`：标题、段落、列表、引用、表格（窄屏自身横向滚动）、图片（响应式、必须有 alt）、代码块（Shiki + design token，长行横向滚动）。
+- **目录（TOC）**：取 `render(post)` 返回的 `headings` 中 `depth` 为 2 或 3 的项；**条目 ≥ 2 才显示**（否则不输出任何目录结构）；≥ 900px 时显示 220px 粘性侧栏（正文仍 ≤ 672px）；< 900px 收为原生 `<details><summary>目录</summary>…</details>` 放在正文前，默认不展开；标题设置 `scroll-margin-top` 防止锚点被粘性页眉遮挡。
+- **上一篇 / 下一篇**：按 `pubDate` 倒序列表中，「上一篇」= 发布时间更早的一篇，「下一篇」= 发布时间更晚的一篇；无对应文章时隐藏该侧。
+- 底部「相关标签」：本文全部标签（`TagList`）。
+- 草稿 `draft: true` 不生成页面；`pnpm dev` 仍可预览（7.5 / 4.4）。
+
+**关于 `/about/`（一人简介核心页面）**
+
+数据来源：`src/content/pages/about.md`（一人简介长文）+ `SITE.profile`（我是谁 + 一句话简介）+ `SITE.doing`（最近在做）+ `SITE.interests`（写作与兴趣，可选）+ `SITE.contact`（联系入口，可选）。信息顺序按 `design.md`：先自我介绍，再最近在做，再可选写作与兴趣，最后联系方式。
+
+- **页首**：`h1` 来自 `about.md` 的 `title`（默认「关于我」）；下方显示 `SITE.profile.name`（我是谁）+ `SITE.profile.headline`（一句话简介）；`updatedDate` 存在时显示。
+- **一人简介**：`about.md` 正文（`.prose`），写经历、关注方向、个人特点；由主人替换，占位文案明确标注可替换。
+- **最近在做**：`h2`「最近在做」+ `DoingList` 渲染 `SITE.doing`（每项 `title` + `detail`；有 `href` 时标题为链接，外链加 `rel="noopener noreferrer"`）；`doing` 为空数组时**整块（含标题）隐藏**。
+- **写作与兴趣（可选）**：`h2` + `SITE.interests` 列表（如「技术文章 · 生活记录 · 一点个人趣味」）；`interests` 为空数组时整块隐藏。
+- **联系**（`h2`，区块 `id="contact"`）：`ContactLinks` 渲染 `SITE.contact.email`（`mailto:` 链接）与 `SITE.contact.social`（`{ label, href }`）；两者皆空时**整块（含标题与 `#contact` 锚点）隐藏**，不显示占位邮箱、不编造账号。首页「联系」按钮与页脚联系入口使用同一判定 `contactAvailable()`。
+- 不虚构社交账号、技能进度条或大头像占位；个人照片仅在主人提供素材后加入（后续）。
+
+**404 `/404.html`**
+
+- `h1`「404」/ 大字错误编号、文案「这页没有找到。可能链接已移动，或地址写错了。」；两个出口按钮：回到首页（`/`）、查看文章（`/posts/`）。
+- `noindex`；不放假搜索框；无需 JS；使用全站外壳。
+- 本地验证：`pnpm preview` 后访问任意不存在的路径；生产由 Nginx `error_page 404 /404.html` 承接。
+
+**RSS `/rss.xml`**
+
+- 见 7.2；不是 HTML 页面；`<head>` 自动发现 + 页脚链接。
+
+### 3.4 与 `docs/design.md` 的对齐结论
+
+- **已同步**：`docs/design.md`（2026-12-24 修订）已按主人定位更新为「个人主页 + 博客」，本文件按同一口径修订；两边页面集合一致：首页、文章列表、文章详情、关于、404、标签（索引 + 单标签）、按年归档；没有新增路由。
+- **首页**：站点标记 + 站名 + `profile.name` + `profile.headline` + 「关于我 / 联系（已配置时显示）」；最近文章默认 5 篇；常用标签区；无精选 / 置顶区 → 内容模型**不设** `featured` 字段。
+- **关于页**：按 `design.md` 结构由「页首（关于我 / 站长 / 一句话简介）→ 一人简介（`about.md`）→ 最近在做（`SITE.doing`）→ 写作与兴趣（`SITE.interests`，可选）→ 联系（`SITE.contact`，可选）」组成；未配置的区块连同标题整体隐藏。
+- **文章列表 vs 归档**：`/posts/` 与标签页是平铺倒序列表（不按年分组）；跨年按年分组只在 `/archive/` 展示（`design.md` 修订后的口径）。
+- **非分组列表的日期**：`/posts/`、标签页、首页是跨年平铺列表，日期显示含年份的完整日期以避免歧义；归档页在年份分组内使用短日期 `MM 月 DD 日`（与 `design.md`「复用日期、标题样式」一致，由 designer 验收确认）。
+- 卡片与详情需要「文章类型」→ 内容模型提供**可选** `category`（建议「技术 / 生活」）；缺失时按 3.3 的退化规则显示，不阻塞写作。
+- 文章详情的目录、阅读时长、上一篇 / 下一篇、相关标签均有对应数据规则（4.4）或 `headings`，不引入额外依赖。
+- 列表页的筛选胶囊是指向标签页的静态链接，标签页复用同一列表布局；不做客户端筛选 JS，也满足「标签是链接，不混用语义」。
+- 设计 token 以 `docs/design-tokens.css` 为唯一来源，直接并入 `src/styles/global.css`（7.1）；组件只引用语义变量。
+- 断点、字号、间距、圆角、动效、焦点环、触控目标等数值一律引用 `docs/design.md` / `docs/design-tokens.css`，本文件不重复定义；两文档如有冲突按开头规则处理（信息内容与数据以本文件为准，视觉排版以 `design.md` 为准）。
+
+---
+
+## 4. 内容模型
+
+### 4.1 文章集合 `posts`
+
+- 目录：`src/content/posts/**/*.md`；loader：`glob({ pattern: '**/*.md', base: './src/content/posts' })`；`entry.id` = 相对路径去扩展名 = URL slug。
+- Schema（`src/content.config.ts`，`z` 从 `astro/zod` 导入）：
+
+```ts
+const posts = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/posts' }),
+  schema: z.object({
+    title: z.string().min(1).max(80),
+    description: z.string().max(200).optional(),
+    pubDate: z.coerce.date(),
+    updatedDate: z.coerce.date().optional(),
+    category: z.string().max(20).optional(),
+    tags: z.array(z.string()).default([]),
+    draft: z.boolean().default(false),
+    cover: z.string().optional(),
+    coverAlt: z.string().optional(),
+  }),
+});
+```
+
+| 字段 | 类型 / 格式 | 必填 | 默认 | 用途与规则 |
+|---|---|---|---|---|
+| `title` | string，1–80 字符 | 是 | — | 文章标题；卡片、详情 `h1`、`<title>`、RSS |
+| `description` | string，≤ 200 字符 | 否 | 自动摘要 | 卡片摘要、meta description、RSS description；建议 30–120 字 |
+| `pubDate` | `YYYY-MM-DD` | 是 | — | 发布日；排序、归档、期号、`<time>`、RSS `pubDate` |
+| `updatedDate` | `YYYY-MM-DD` | 否 | — | 更新日；仅晚于 `pubDate` 时显示「更新于」 |
+| `category` | string，≤ 20 字符 | 否 | — | 文章类型，建议「技术 / 生活」；用于卡片与详情页期号式元信息；缺失则不显示类型 |
+| `tags` | string[] | 否 | `[]` | 标签：展示名即 URL 段；保存时 trim、去空、去重；**禁止包含 `/`、`?`、`#`、`%` 及空白字符** |
+| `draft` | boolean | 否 | `false` | 草稿：`pnpm dev` 可见；生产构建不生成页面，不进入列表 / RSS / 标签 / 归档 |
+| `cover` | string（站内路径） | 否 | — | 封面 / 分享图，如 `/images/posts/<slug>/cover.webp` |
+| `coverAlt` | string | 否（有 `cover` 时必填） | — | 封面替代文字；约定有 `cover` 必写 `coverAlt`（builder 可在 schema 用 `refine` 强制） |
+
+### 4.2 页面集合 `pages`
+
+- 目录：`src/content/pages/about.md`；loader：`glob({ pattern: '**/*.md', base: './src/content/pages' })`。
+
+```ts
+const pages = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/pages' }),
+  schema: z.object({
+    title: z.string().min(1).max(40),
+    description: z.string().max(200).optional(),
+    updatedDate: z.coerce.date().optional(),
+  }),
+});
+```
+
+- `about.md` frontmatter 示例：`title: 关于我`（默认）、`description: 站长的一人简介`、`updatedDate: 2026-12-24`；正文是「一人简介」长文（经历、关注方向、个人特点），用标准 Markdown 与 `.prose` 渲染。
+- 「最近在做」「写作与兴趣」「联系入口」不写进 `about.md`，分别来自 `SITE.doing`、`SITE.interests`、`SITE.contact`（4.3），由关于页模板按 3.3 的顺序渲染；这样同一份资料可在页脚 / 首页复用，也能在未配置时整块隐藏。
+
+### 4.3 站点与个人资料配置 `src/config/site.ts`
+
+站点与个人资料的唯一来源（占位值对应 D1、A1、A2、D4、D6）。`astro.config.mjs` 从该文件导入 `SITE.url` 作为 `site`。
+
+```ts
+export const SITE = {
+  title: '我的博客',                         // 站名（占位）
+  description: '简介占位：个人主页与博客，记录技术、生活与正在做的事。', // 站点描述（SEO / RSS；占位）
+  url: 'https://example.com',               // 站点根地址（占位，无尾斜杠）
+  lang: 'zh-CN',
+  startYear: 2026,                          // 页脚版权起始年份
+  profile: {
+    name: '站长',                           // 我是谁（显示名；页脚版权 / 首页 Hero / 关于页）
+    headline: '简介占位：一句话说明我是谁、关注什么。', // 一句话简介（首页 Hero / 关于页）
+  },
+  doing: [                                  // 最近在做（关于页；空数组则整块隐藏）
+    { title: '正在做的事（占位）', detail: '当前项目、工作方向或正在探索的事，待主人替换。' },
+  ],
+  interests: ['技术文章', '生活记录', '一点个人趣味'], // 写作与兴趣（关于页，可选；空数组隐藏）
+  contact: {
+    email: '',                              // 留空则隐藏
+    social: [] as { label: string; href: string }[], // 为空则隐藏；只放主人确认过的链接
+  },
+  nav: [
+    { label: '首页', href: '/' },
+    { label: '文章', href: '/posts/' },
+    { label: '归档', href: '/archive/' },
+    { label: '关于', href: '/about/' },
+  ],
+  footerNote: '个人主页与写作',              // 页脚短语；留空则不显示
+  homeLatestCount: 5,                       // 首页最近文章条数（design.md）
+  homeTopicCount: 8,                        // 首页主题区最多标签数
+} as const;
+```
+
+| 字段 | 说明 |
+|---|---|
+| `title` / `description` | 站名、站点描述；用于页眉、`<title>`、meta description、RSS（占位，待主人定稿） |
+| `url` | 站点根地址（`https://` 开头、无尾斜杠）；用于 `site`、canonical、OG、RSS 绝对链接 |
+| `lang` | 页面语言与 RSS `<language>`，默认 `zh-CN` |
+| `startYear` | 页脚版权起始年份；当前年份在构建时用 `new Date().getUTCFullYear()` |
+| `profile.name` | 「我是谁」显示名；首页 Hero `h1`、关于页页首、页脚版权；占位「站长」 |
+| `profile.headline` | 一句话简介；首页 Hero 与关于页页首；占位文案待主人替换 |
+| `doing[]` | 「最近在做」列表：`{ title, detail, href? }`；关于页渲染，首页不展示；空数组时整块隐藏；当前 1 条占位 |
+| `interests[]` | 「写作与兴趣」字符串列表；关于页渲染；空数组时整块隐藏 |
+| `contact.email` / `contact.social[]` | 联系入口；任一非空时 `contactAvailable()` 为真（首页「联系」按钮、关于页联系区块、页脚联系入口才显示）；未配置时不显示、不编造；`social` 项为 `{ label, href }` |
+| `nav` | 主导航数组 `{ label, href }`，默认 4 项（首页 / 文章 / 归档 / 关于）；标签索引不占主导航 |
+| `footerNote` | 页脚短语，默认「个人主页与写作」；留空隐藏 |
+| `homeLatestCount` / `homeTopicCount` | 首页区块数量上限，默认 5 / 8 |
+
+### 4.4 派生数据规则（`src/lib/posts.ts`、`src/lib/format.ts`）
+
+| 规则 | 定义 |
+|---|---|
+| 已发布集合 | `getPublishedPosts()`：读取 `posts`；**生产构建**（`import.meta.env.PROD`）过滤 `draft !== true`，**开发模式**保留草稿预览；按 `pubDate` 降序；`pubDate` 相同按 `id` 升序，保证构建稳定 |
+| 文章链接 | `getPostHref(post)` → `` `/posts/${post.id}/` `` |
+| 标签聚合 | `getAllTags(posts)`：遍历已发布文章的 `tags`，trim、去空、去重计数；返回 `{ name, count }[]`，按 `count` 降序，再按 `name.localeCompare(name, 'zh-CN')` 升序 |
+| 标签链接 | `getTagHref(tag)` → `` `/tags/${encodeURIComponent(tag)}/` ``；模板内一律用它生成 `href`；`getStaticPaths` 的 `params.tag` 用原始展示名 |
+| 标签文章 | `getPostsByTag(posts, tag)`：已发布文章中含该标签的文章，保持倒序 |
+| 摘要 | `getExcerpt(post, maxLength = 120)`：`description` 存在则直接用；否则从 `post.body` 去掉围栏代码块、图片、链接语法、标题 / 引用标记与 HTML 标签，压缩空白后取前 `maxLength` 字符，截断时补 `…` |
+| 阅读时长 | `getReadingTime(body)`：CJK 字符数 ÷ 400 + 拉丁单词数 ÷ 200，`Math.ceil`，最小 1 分钟；显示为「约 N 分钟」 |
+| 联系入口可用性 | `contactAvailable()`：`SITE.contact.email` 去空白后非空，或 `SITE.contact.social.length > 0`，任一成立即为真；首页「联系」按钮、关于页「联系」区块（含 `#contact` 锚点）、页脚联系入口统一用该判定；为假时三处都不渲染 |
+| 归档 | `getArchive(posts)`：按 `pubDate` 的 **UTC 年份**分组；年份降序；组内 `pubDate` 降序；返回 `{ year, posts }[]` |
+| 上一篇 / 下一篇 | `getAdjacentPosts(posts, id)`：倒序列表中，`older` = 索引 +1（发布更早），`newer` = 索引 −1（发布更晚）；模板「上一篇」= `older`，「下一篇」= `newer`；不存在为 `null` |
+| 日期格式化 | 一律按 UTC 取年月日，避免时区偏移：完整日期 `YYYY 年 MM 月 DD 日`；短日期 `MM 月 DD 日`；期号 `YYYY / MM`；`<time datetime="YYYY-MM-DD">` |
+
+### 4.5 内容写作与图片约定
+
+- **文件名即 slug**：`src/content/posts/<slug>.md`；`<slug>` 匹配 `^[a-z0-9]+(?:-[a-z0-9]+)*$`，2–60 字符，全小写英文 / 数字 / 连字符（中文标题用英文或拼音）。发布后不要改名（URL、RSS、外链会失效）。
+- **图片**：放在 `public/images/posts/<slug>/`，Markdown 中用站内绝对路径引用：`![替代文字](/images/posts/<slug>/<name>.webp)`；建议宽 ≤ 1600px、单张 ≤ 300KB、优先 WebP / AVIF；**必须写 alt**；封面为同目录 `cover.webp`，配 `cover` + `coverAlt`。
+- **草稿**：`draft: true`；注意 `public/` 下文件总会复制到 `dist/`，需要保密的草稿图片先不要放进 `public/`。
+- **个人资料**：显示名、一句话简介、最近在做、写作与兴趣、联系入口一律来自 `src/config/site.ts`（4.3）；文章与 `about.md` 里不要重复写联系方式，避免两处不一致。
+- **撰写步骤、frontmatter 示例与检查命令**见 `README.md`「如何写一篇新文章」。
+
+---
+
+## 5. 目录结构与命名约定
+
+### 5.1 目录结构（目标态）
+
+```text
+my-blog/
+├─ .gitignore                     # node_modules/、dist/、.astro/、.env*、bots/ 等
+├─ .nvmrc                         # 24
+├─ README.md                      # 开工文档（策划者维护）
+├─ package.json                   # scripts、依赖、packageManager、engines
+├─ pnpm-lock.yaml
+├─ astro.config.mjs               # site 来自 SITE.url；trailingSlash、shiki、build 等
+├─ tsconfig.json                  # extends "astro/tsconfigs/strict"
+├─ docs/
+│  ├─ plan.md                     # 本文件（策划者维护）
+│  ├─ design.md                   # 视觉与体验规范（美术策划维护）
+│  └─ design-tokens.css           # 设计 token 源（美术策划维护；被 global.css 引入）
+├─ public/
+│  ├─ favicon.svg                 # 站点图标（按 design 的 M 标记）
+│  ├─ og-default.png              # 可选：默认分享图 1200×630；未提供不输出 og:image
+│  ├─ robots.txt
+│  └─ images/posts/<slug>/…       # 文章图片
+├─ src/
+│  ├─ config/site.ts              # 站点与个人资料唯一来源（4.3）
+│  ├─ content.config.ts           # posts / pages 集合 schema（4.1、4.2）
+│  ├─ content/
+│  │  ├─ posts/*.md               # 文章
+│  │  └─ pages/about.md           # 关于页一人简介正文
+│  ├─ lib/
+│  │  ├─ posts.ts                 # 查询、排序、标签、归档、相邻文章、摘要、阅读时长
+│  │  └─ format.ts                # UTC 日期格式化
+│  ├─ layouts/
+│  │  └─ BaseLayout.astro         # html/head/body、skip link、页眉、页脚
+│  ├─ components/
+│  │  ├─ BaseHead.astro           # title/description/canonical/OG/RSS/主题脚本
+│  │  ├─ SiteHeader.astro
+│  │  ├─ SiteFooter.astro
+│  │  ├─ ThemeToggle.astro        # 主题切换按钮 + 脚本（7.1）
+│  │  ├─ ProfileHero.astro        # 首页个人 Hero：我是谁 + 一句话简介 + 关于我 / 联系（3.3、4.3）
+│  │  ├─ DoingList.astro          # 关于页「最近在做」列表（SITE.doing）
+│  │  ├─ ContactLinks.astro       # 联系入口（关于页区块 / 页脚；SITE.contact）
+│  │  ├─ PostCard.astro           # 文章条目（首页 / 列表 / 标签页 / 归档复用）
+│  │  ├─ TagList.astro            # 文章标签胶囊（链接）
+│  │  ├─ FilterPills.astro        # 列表页筛选胶囊（全部 + 各标签）
+│  │  └─ TableOfContents.astro    # 文章目录（7.4）
+│  ├─ pages/
+│  │  ├─ index.astro
+│  │  ├─ posts/index.astro
+│  │  ├─ posts/[id].astro
+│  │  ├─ tags/index.astro
+│  │  ├─ tags/[tag].astro
+│  │  ├─ archive/index.astro
+│  │  ├─ about.astro
+│  │  ├─ rss.xml.ts
+│  │  └─ 404.astro
+│  └─ styles/
+│     ├─ global.css               # @import ../../docs/design-tokens.css + reset / base / .prose / 代码块 / 辅助类
+│     └─ shiki-theme.json         # Shiki 主题：scope → var(--color-code-*)（7.3）
+├─ bots/                          # Orca Bot 角色模板，不属于站点代码；由 .gitignore 忽略、不纳入版本库，保持不动
+└─ dist/                          # 构建产物（gitignore）
+```
+
+### 5.2 命名约定
+
+| 对象 | 约定 | 示例 |
+|---|---|---|
+| 页面 / 布局 / 组件 | PascalCase `.astro` | `BaseLayout.astro`、`PostCard.astro` |
+| 路由文件 | 小写 kebab；动态段用 `[id]`、`[tag]` | `src/pages/posts/[id].astro` |
+| TS 模块 | camelCase `.ts`，具名导出 | `src/lib/posts.ts`、`getPostHref` |
+| 文章文件 | 小写 kebab `.md`，即 URL slug | `astro-blog-notes.md` |
+| 图片 | 小写 kebab，按文章 slug 分目录 | `public/images/posts/astro-blog-notes/diagram.webp` |
+| CSS | 组件样式写在组件 `<style>`（scoped）；全局只有 `global.css`；颜色 / 字号 / 间距 / 圆角 / 动效一律引用设计 token，不写裸值 | `var(--color-accent)` |
+| 导入 | 相对路径，不配置额外路径别名 | `import { SITE } from '../config/site'` |
+| 语言 | 代码标识符英文；注释与文档中文；TS 严格模式，不用 `any` | — |
+
+**不可改动**：`docs/design.md`、`docs/design-tokens.css` 由美术策划维护；`bots/` 不属于站点代码（由 `.gitignore` 忽略、不纳入版本库）；`docs/plan.md` 由策划者维护。执行者需要调整时先回报 pm。
+
+---
+
+## 6. 技术选型与理由
+
+### 6.1 选型总表
+
+| 层 | 选择 | 版本（写作时，以安装时最新 7.x 稳定版为准并锁定） | 说明 |
+|---|---|---|---|
+| 框架 | Astro 静态输出 | `astro ^7.5.3`（7.5.x） | `output: 'static'`（默认），不装适配器 |
+| 内容 | Content Collections（Content Layer，`glob` loader）+ Zod | 随 Astro | `z` 来自 `astro/zod`；配置在 `src/content.config.ts` |
+| 语言 | TypeScript（strict） | `typescript ^6` | 见 6.3 的 peer 注意事项 |
+| 样式 | 原生 CSS + `docs/design-tokens.css` + 组件 scoped style | 浏览器标准 | 不用 Tailwind / CSS-in-JS / UI 组件库 |
+| 客户端 JS | 仅主题切换（head 内联初始化 + 一个极小模块脚本） | 原生 | 无框架运行时 |
+| Markdown | Astro 内置（Astro 7 默认 Sätteri） | 随 Astro | 不装 remark / rehype 插件 |
+| 代码高亮 | Shiki（构建期） | 随 Astro | 自定义变量主题映射设计 token（7.3） |
+| RSS | `@astrojs/rss` | `^4.0.20` | 静态端点 `src/pages/rss.xml.ts` |
+| 类型检查 | `@astrojs/check` | `^0.9.12` | `pnpm check` → `astro check` |
+| 包管理 | pnpm | 12.x（`packageManager: pnpm@12.5.1`） | 锁文件 `pnpm-lock.yaml` 入库 |
+| Node.js | 24 LTS（最低 22.23.4） | `.nvmrc` = `24` | Astro 7.4.2+ 要求 Node ≥ 22.23.4 |
+| 部署 | 本地构建 + 静态文件上传 ECS + Nginx | Ubuntu 24.04 | 见第 11 节（草案，不执行） |
+
+### 6.2 关键决策与备选
+
+**ADR-001 框架：Astro 7 静态输出 + 零框架运行时**
+
+- 理由：站点是「个人主页（一人简介）+ 博客」：个人资料用 `SITE` 集中配置、长文用 Markdown；Astro 的 content collections 提供 schema 校验、类型提示与按文件生成路由；默认输出纯 HTML / CSS，客户端 JS 极少（仅主题脚本），满足简历访客对加载速度与移动端的要求；RSS、代码高亮、404 都是一等能力；静态产物可直接放到 Nginx，不需要 Node 常驻。
+- 备选：
+  - **SPA（Vite + React / Vue）**：首屏要下载并执行 JS，SEO 需额外预渲染，对纯文章站没有收益 → 不选。
+  - **Next.js / Nuxt 等重型框架**：SSR / 路由 / 数据层能力用不上，依赖与构建复杂度高，Node 运行时维护成本高 → 不选。
+  - **Hugo / Hexo 等模板生成器**：Hugo 快但模板语言与前端工具链割裂；Hexo 插件生态偏旧；两者定制设计 token 与组件不如 Astro 直接 → 不选。
+  - **现成主题**：与「有个人风格、不要模板化」冲突，改造现成主题的成本高于按设计稿自建 → 不选。
+  - **纯手写 HTML + 脚本**：缺内容集合与类型校验，标签 / 归档 / RSS 都要手写 → 不选。
+
+**ADR-002 样式：原生 CSS + 设计 token + 组件 scoped style**
+
+- 理由：站点页面少、设计规范完整（`docs/design-tokens.css`），原生 CSS 变量足以表达浅 / 深主题；零额外依赖、零构建插件、CSS 体积可控；组件 scoped 样式避免命名冲突。
+- 备选：Tailwind（引入一套工具类体系与设计规范重复、样式可读性差，需额外配置）、CSS-in-JS（引入运行时或构建依赖）、UI 组件库（视觉模板化且体积大）→ 均不选。
+
+**ADR-003 内容：Markdown + Content Collections（`glob` loader）**
+
+- 理由：纯文本可在任意编辑器写、可 diff、可迁移；Zod schema 在构建期拦截 frontmatter 错误；`entry.id` 即 slug，直接生成静态路由；关于页也走 `pages` 集合，写作体验一致。
+- 备选：MDX（基础版不需要组件嵌入，且依赖更重；后续需要时再加）、无头 CMS / 数据库（引入外部服务与成本，违背纯静态优先）、手工 `import.meta.glob`（缺 schema 校验）→ 不选。
+
+**ADR-004 客户端 JS 最小化**
+
+- 理由：唯一必须的交互是主题切换与移动端菜单；主题用约 30 行原生脚本即可完成；无 JS 时文章、导航、标签、归档全部可用（CSS 跟随系统主题、移动端导航用换行或 `<details>`）。
+- 备选：引入岛屿框架（浪费体积）、View Transitions（非必需动效）、客户端标签筛选（已有静态标签页）→ 不选。
+
+**ADR-005 深色模式：跟随系统 + 手动切换持久化**
+
+- 详见 7.1。备选：纯 CSS `prefers-color-scheme` 零 JS（无法手动切换）、三态菜单（多一个控件与状态，design.md 只要求日 / 月切换按钮）→ 不选。
+
+**ADR-006 RSS：`@astrojs/rss` 静态端点，摘要输出**
+
+- 理由：官方包，几行代码即可读取同一套 `getPublishedPosts()`，自动生成合法 RSS；走 `context.site` 生成绝对链接；`trailingSlash` 默认与站点一致。
+- 备选：手写 XML（无必要）、第三方插件（多依赖）、全文 RSS（要处理图片相对路径与 HTML 清理，基础版不做，列入后续）→ 不选。
+
+**ADR-007 部署：本地构建 + release 目录 + symlink + Nginx**
+
+- 理由：只有一台 ECS、更新频率低；本地构建简单可控；release 目录 + 软链切换可原子发布并秒级回滚；Windows 上用 `scp` / `tar` 不依赖 `rsync`。
+- 备选：CI/CD 自动部署（后续版本）、Vercel / Netlify 等海外托管（访问速度与备案 / 账号成本待评估）、OSS + CDN（后续版本）、在 ECS 上直接 `git pull && build`（需在服务器装 Node 与依赖，维护成本高）→ 基础版不选。
+
+**ADR-008 图片：`public/` 直出 + 标准 Markdown 图片**
+
+- 理由：写法简单、路径稳定、零构建处理；个人博客图片量小，上传前手动压缩即可；避免 `src/assets` 与 content 相对路径带来的理解成本。
+- 备选：Astro `<Image />` + `src/assets` 构建期优化（后续流量增长后可迁移）、图床 / OSS（后续）→ 基础版不选。
+- 约束：显式尺寸 / `aspect-ratio` 防 CLS、非首屏 `loading="lazy" decoding="async"`、封面建议 ≤ 200KB。
+
+**ADR-009 URL：目录式尾斜杠 + 文件名即 slug**
+
+- 理由：静态托管最稳（每个页面一个 `index.html`），Nginx 无需 rewrite；`/posts/<slug>/` 不含日期，未来改日期不影响链接；slug 与文件名一致，写作时无需填额外字段。
+- 备选：`/YYYY/MM/slug/` 日期路径（迁移或改日期易断链）、`.html` 后缀（美观与迁移性差）→ 不选。
+
+**ADR-010 代码高亮：构建期 Shiki + 设计 token 变量主题**
+
+- 理由：零客户端 JS、首屏即有高亮、颜色随 `data-theme` 自动切换；满足 `design.md` 的语义代码色。
+- 备选：Prism（需额外样式体系）、客户端高亮库（增加 JS 与闪烁）、Expressive Code（额外依赖，功能过剩；复制按钮可在后续版本再加）→ 不选。
+
+**ADR-011 列表筛选：静态标签页链接**
+
+- 理由：`/posts/` 与 `/tags/<tag>/` 共用平铺倒序列表，胶囊即链接；无客户端筛选 JS、可被直接分享与抓取。
+- 备选：客户端 JS 隐藏/显示条目（增加脚本、不可分享筛选状态、与标签页重复）→ 不选。
+
+**ADR-012 包管理与运行时：pnpm + Node 24 LTS**
+
+- 理由：当前环境已装 pnpm 12.5.1 / Node v24.21.0；pnpm 锁文件严格、安装快；`packageManager` 固定版本，避免多人环境漂移。
+- 备选：npm（可接受但安装慢、锁文件较松）、yarn（多一套工具）→ 不选；不混用。
+
+### 6.3 依赖清单与版本注意
+
+```json
+{
+  "name": "my-blog",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.23.4" },
+  "packageManager": "pnpm@12.5.1",
+  "dependencies": {
+    "astro": "^7.5.3",
+    "@astrojs/rss": "^4.0.20"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "typescript": "^6"
+  }
+}
+```
+
+- 安装命令（builder 在 T1.1 执行，以安装时最新兼容版本为准并锁定到 `pnpm-lock.yaml`）：
+
+```bash
+pnpm add astro@^7.5.3 @astrojs/rss@^4.0.20
+pnpm add -D @astrojs/check@^0.9.12 typescript@^6
+```
+
+- **注意**：写作时 npm 上 `typescript` 最新已是 7.x，而 `@astrojs/check@0.9.x` 的 peer 只接受 `^5 || ^6`，因此固定 `typescript@^6`，不要盲目装 `typescript@latest`；安装后以 pnpm 的 peer 提示为准。
+- `@astrojs/sitemap` 暂不安装：域名确定后再纳入（后续 P2）。
+
+### 6.4 Astro 7 实现注意（避免旧教程差异）
+
+- Rust 编译器更严格：未闭合标签直接构建失败；不合法的 HTML 嵌套（如 `<p>` 内放块级元素）不再被自动修正——模板必须写合法 HTML。
+- `compressHTML` 默认 `'jsx'`：内联元素之间的空白可能被去掉；需要空格时显式写 `{" "}`。
+- 默认 Markdown 处理器是 Sätteri：不安装 `@astrojs/markdown-remark`，不写 remark / rehype 插件；基础版不需要插件。
+- 仅支持 Content Layer API：集合必须写 `loader`；旧的 `entry.slug` / `entry.render()` 已移除，使用 `entry.id` 与 `render(entry)`。
+- `src/fetch.ts` 是保留文件名（高级路由）；本项目不创建该文件。
+- 带扩展名的端点（`rss.xml`）不能带尾斜杠。
+- 以 Astro 7 官方文档为准：<https://docs.astro.build/en/guides/upgrade-to/v7/>
+
+---
+
+## 7. 关键实现方案
+
+### 7.1 深色模式与首屏防闪烁
+
+与 `docs/design.md` 第 9 节、`docs/design-tokens.css` 对齐：
+
+- **状态约定**：`<html data-theme="light">` 或 `data-theme="dark"` 表示用户手动选择；**无 `data-theme` 属性 = 跟随系统**（由 `design-tokens.css` 的 `@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]):not([data-theme="dark"]) }` 提供深色 token）。
+- **持久化**：`localStorage['theme']` 取值 `'light' | 'dark'`；无值 / 非法值 / 被清除 → 跟随系统。
+- **首屏内联脚本**（`BaseHead.astro` 中，`is:inline`，放在样式与正文之前，避免先闪浅色再变深色）：
+
+```html
+<script is:inline>
+  try {
+    const t = localStorage.getItem('theme');
+    if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+  } catch (e) {}
+</script>
+```
+
+  脚本失败或无 JS 时不写 `data-theme`，CSS 系统偏好回退仍然生效。
+
+- `<meta name="color-scheme" content="light dark">`；token 文件中 `:root` / `[data-theme="dark"]` 已声明对应的 `color-scheme`，表单控件与滚动条随主题变化。
+- **`ThemeToggle.astro`**：
+  - 标记：`<button type="button" class="theme-toggle" hidden aria-label="切换主题">` + 日 / 月 SVG 图标（图标 `aria-hidden="true"`）；视觉样式按 design.md（触控目标 ≥ 44×44px）。
+  - 脚本（Astro `<script>`，打包为一个极小模块）：
+    - 计算当前生效主题：`document.documentElement.dataset.theme ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')`；
+    - 点击：取反得到下一主题，写入 `document.documentElement.dataset.theme` 与 `localStorage.setItem('theme', next)`（try/catch），更新 `aria-label`（「切换到深色模式」/「切换到浅色模式」）、标题与图标显示状态；
+    - 初始化后移除 `hidden`；监听 `matchMedia('(prefers-color-scheme: dark)')` 的 `change` 事件：仅在无 `data-theme`（跟随系统）时更新图标与 `aria-label`；
+    - **无 JS**：无 `data-theme`，CSS 仍按系统偏好显示深 / 浅色，内容完整可用；按钮保持 `hidden`，不出现无效控件。
+- 组件只引用语义变量（`--color-bg`、`--color-text`、`--color-accent`、`--color-focus` 等）；主题切换不写两套组件样式、不写主题专属覆盖样式（除必要的 `[data-theme="dark"]` 专属装饰由 design.md 规定外）。
+- **验收**：系统深色下首次进入即深色且首帧不闪浅色；手动切换后刷新保持；清空 `localStorage` 后恢复跟随系统；无 JS 时跟随系统且无无效按钮；`prefers-reduced-motion` 下无过渡动画；键盘可聚焦并触发，`aria-label` 描述切换目标。
+
+### 7.2 RSS
+
+- 文件：`src/pages/rss.xml.ts`（构建为 `dist/rss.xml`）。
+
+```ts
+import rss from '@astrojs/rss';
+import type { APIContext } from 'astro';
+import { SITE } from '../config/site';
+import { getPublishedPosts, getExcerpt, getPostHref } from '../lib/posts';
+
+export async function GET(context: APIContext) {
+  const posts = await getPublishedPosts();
+  return rss({
+    title: SITE.title,
+    description: SITE.description,
+    site: context.site ?? SITE.url,
+    items: posts.map((post) => ({
+      title: post.data.title,
+      pubDate: post.data.pubDate,
+      description: post.data.description ?? getExcerpt(post),
+      link: getPostHref(post),
+    })),
+    customData: `<language>${SITE.lang}</language>`,
+  });
+}
+```
+
+- 链接带尾斜杠（`@astrojs/rss` 默认行为，与站点 URL 规范一致）；`site` 在 `astro.config.mjs` 中为 `SITE.url`。
+- 范围：全部已发布文章（倒序，草稿不计）；基础版输出**摘要**，不输出全文（避免相对图片 / 链接与 HTML 清理问题；全文 RSS 列入后续）。
+- `<head>` 自动发现（`BaseHead.astro` 统一输出）：
+
+```html
+<link rel="alternate" type="application/rss+xml" title={SITE.title} href={new URL('rss.xml', Astro.site)} />
+```
+
+- 站内入口：页脚 RSS 链接（`/rss.xml`）；实现顺序上 RSS 与页脚链接同批验收（T3.1），在此之前如页脚先行，需确认链接不指向不存在的地址。
+- **验收**：`pnpm build` 产出 `dist/rss.xml`；`pnpm preview` 访问 `/rss.xml` 返回合法 XML；标题、简介、`language` 正确；包含全部已发布文章，每项 `title` / `link`（绝对地址）/ `pubDate` / `description` 非空；草稿不出现；`<head>` 含自动发现标签；页脚链接可点。
+
+### 7.3 代码高亮（Shiki + 设计 token）
+
+- 目标：构建期高亮、零客户端 JS；语法色使用 `docs/design.md` 的 `--color-code*` token，浅 / 深自动切换。
+- **首选实现**：`src/styles/shiki-theme.json` 定义自定义 Shiki 主题，token 颜色直接写 CSS 变量（Shiki 支持 `var(...)` 作为颜色值），在 `astro.config.mjs` 中引入：
+
+```js
+import shikiTheme from './src/styles/shiki-theme.json';
+// defineConfig({ markdown: { shikiConfig: { theme: shikiTheme, wrap: false } } })
+```
+
+  作用域到 token 的映射建议：
+
+| TextMate scope 类别 | 颜色变量 |
+|---|---|
+| 默认文本、标点、运算符 | `var(--color-code)` |
+| 注释（comment, punctuation.definition.comment） | `var(--color-code-comment)` |
+| 关键字、存储类型、控制流、标签名（keyword, storage, entity.name.tag） | `var(--color-code-keyword)` |
+| 字符串（string, punctuation.definition.string） | `var(--color-code-string)` |
+| 数字与内置常量（constant.numeric, constant.language） | `var(--color-code-number)` |
+| 函数、方法、属性名（entity.name.function, support.function, variable.function） | `var(--color-code-function)` |
+
+- `src/styles/global.css` 中的代码块容器按 design.md：背景 `var(--color-surface-muted)`、1px `var(--color-border)`、`border-radius: var(--radius-md)`、内距 `var(--space-4)`、字体 `var(--font-mono)` / 字号 `var(--text-code)` / 行高 `var(--leading-code)`、`overflow-x: auto`；行内代码用 `var(--color-code)` + 浅表面底。
+- **备选**（若自定义变量颜色与当前 Astro 7 / Shiki 4 不兼容）：改用 Shiki 的 `css-variables` 变量主题或双主题（`github-light` / `github-dark`），在 `global.css` 中把 Shiki 输出的 CSS 变量映射到 `--color-code-*`。两种方案都以设计 token 为准；如实际效果与 `design.md` 有偏差，写入 builder 报告由 designer 验收。
+- **验收**：含 `js` / `ts` / `astro` / `bash` / `json` / `html` 代码块的文章，在浅 / 深模式下关键字、字符串、注释、数字、函数颜色来自对应 token（DevTools 核对）；长行横向滚动不撑破页面；无 JS 时文本仍清晰可读。
+
+### 7.4 目录（TOC）与标题锚点
+
+- 来源：`const { Content, headings } = await render(post)`；过滤 `headings.filter((h) => h.depth === 2 || h.depth === 3)`。
+- 阈值：**≥ 2 条才渲染**目录（不足 2 条时桌面侧栏与移动端 `<details>` 都不输出，避免空壳）。
+- 布局（design.md）：≥ 900px 时文章两栏——正文 `max-width: var(--reading-max)`（672px），右侧 220px 目录粘性定位（顶部留出页眉高度 + 间距）；< 900px 时以原生 `<details><summary>目录</summary>…</details>` 放在正文前，默认不展开。
+- 锚点：使用 Astro 为 Markdown 标题生成的 `id`，目录链接 `href="#<slug>"`；`.prose` 标题设置 `scroll-margin-top`（页眉高度 + 间距），避免锚点被粘性页眉遮挡。
+- 不引入客户端滚动高亮脚本（后续可选）。
+- **验收**：多级标题文章在 375 / 900 / 1280px 下符合 design；无 h2 / h3 或只有 1 个时无目录；`<details>` 与目录链接键盘可操作。
+
+### 7.5 标签与列表筛选（静态方案）
+
+- `/posts/` 与 `/tags/<tag>/` 共用「平铺倒序列表 + `FilterPills`」布局：胶囊 = `全部`（→ `/posts/`）+ 全部标签（→ `getTagHref(tag)`）；当前项 `aria-current="page"` + 强调面样式；不写客户端筛选 JS。
+- `/tags/[tag].astro` 的 `getStaticPaths`：从 `getAllTags(await getPublishedPosts())` 生成，param 使用原始展示名 `{ params: { tag: name } }`；页面内用 `Astro.params.tag` 查询 `getPostsByTag()`。
+- **中文标签 URL 验证（T2.5 第一步）**：确认 `pnpm build` 生成 `dist/tags/<tag>/index.html`，`pnpm preview` 下访问 `/tags/技术/` 与百分号编码形式均可用，站内链接（`getTagHref` → `/tags/%E6%8A%80%E6%9C%AF/`）可正常跳转；若 Astro 7 对非 ASCII 路由参数存在兼容问题，**停止该任务并回报 pm**（备选方案：标签增加 ASCII slug 字段，需先更新内容模型再实施）。
+- 无标签：`/tags/` 显示空状态；列表页只显示「全部」；首页主题区整块隐藏。
+- **验收**：全部标签索引 / 标签页可访问且篇数正确；草稿文章的标签不参与聚合；未知标签返回 404；空标签不生成页面。
+
+### 7.6 组件清单与接口契约
+
+| 组件 / 模块 | 职责 | Props / 接口（约定） |
+|---|---|---|
+| `src/layouts/BaseLayout.astro` | 页面骨架：`<BaseHead>`、skip link、`SiteHeader`、`<main id="main">`、`SiteFooter`、主题脚本槽位 | `title?: string`、`description?: string`、`image?: string`、`type?: 'website' \| 'article'`、`publishedTime?: Date`、`modifiedTime?: Date`、`noindex?: boolean`；默认 slot 为页面内容 |
+| `src/components/BaseHead.astro` | `<head>` 内全部元信息与主题初始化脚本 | 同 `BaseLayout` 的 head 相关 props；title / description 规则见 8.1；canonical 由 `Astro.url.pathname` + `Astro.site` 生成 |
+| `src/components/SiteHeader.astro` | 站点标记、站名、主导航、当前项高亮、主题切换 | 无 props；读 `SITE`；当前路径归属规则见 3.3 |
+| `src/components/ThemeToggle.astro` | 主题切换按钮 + 脚本 | 无 props；行为见 7.1 |
+| `src/components/SiteFooter.astro` | 版权（`profile.name`）、`footerNote`、RSS、已配置的联系入口 | 无 props；读 `SITE`，联系入口经 `ContactLinks`（`inline`）并受 `contactAvailable()` 控制 |
+| `src/components/ProfileHero.astro` | 首页个人 Hero：我是谁、一句话简介、入口按钮 | 无 props；读 `SITE.profile`、`SITE.title`、`contactAvailable()`；`h1` = `profile.name`；`headline`；「关于我 →」`/about/`；「联系」`/about/#contact` 仅 `contactAvailable()` 为真时渲染 |
+| `src/components/DoingList.astro` | 关于页「最近在做」列表 | `items?: { title: string; detail: string; href?: string }[]`（默认 `SITE.doing`）；`href` 存在时标题为链接并带 `rel="noopener noreferrer"`；空数组不输出内容（由关于页隐藏整个区块） |
+| `src/components/ContactLinks.astro` | 联系入口：邮箱 + 社交链接 | `variant?: 'full' \| 'inline'`（关于页 `full`，页脚 `inline`）；读 `SITE.contact`；`contactAvailable()` 为假时不渲染 |
+| `src/components/PostCard.astro` | 文章条目：元信息、标题链接、摘要、最多 3 个标签 | `post: CollectionEntry<'posts'>`；`headingLevel?: 'h2' \| 'h3'`（默认 `'h3'`；首页 / 归档用 `h3`（上方有 `h2` 分区），`/posts/` 与标签页用 `h2`（无分区，紧跟 `h1`））；`compact?: boolean`（归档等紧凑场景可选） |
+| `src/components/TagList.astro` | 文章标签胶囊列表（链接到标签页） | `tags: string[]`；`max?: number`（不传 = 全部） |
+| `src/components/FilterPills.astro` | 列表页筛选胶囊：全部 + 各标签 | `tags: { name: string; count: number }[]`；`current?: string`（省略 = 全部当前） |
+| `src/components/TableOfContents.astro` | 文章目录（桌面侧栏 + 移动端折叠） | `headings: { depth: number; slug: string; text: string }[]`；内部过滤 2 / 3 级并判断 ≥ 2 条 |
+| `src/styles/global.css` | 引入 `docs/design-tokens.css`；reset、基础排版、`.prose`（文章 / 关于正文）、代码块容器、跳过链接、辅助类 | `.prose` 作用于文章详情 `<Content />` 容器与关于页正文容器 |
+
+> 约定：组件内不重新定义 token 数值；`src/lib/posts.ts` 导出的函数名在 4.4 中固定，页面统一调用它们，不各自写排序 / 过滤逻辑。
+
+### 7.7 内链与 404 约定
+
+- 站内链接一律以 `/` 开头并遵守尾斜杠规范；文章 / 标签链接只用 `getPostHref()`、`getTagHref()`，不裸拼路径。
+- 外部链接（如以后配置社交入口）：由 `SITE.contact.social` 提供 `href`，渲染 `rel="noopener noreferrer"`（若新窗口打开，配 `target="_blank"`）。
+- 404 页面带 `noindex`；页眉页脚与外链照常可用。
+
+---
+
+## 8. SEO / 可访问性 / 性能基础项
+
+### 8.1 SEO
+
+| 项目 | 要求 | 验收方式 |
+|---|---|---|
+| `<title>` | 首页：`{SITE.title} — {SITE.description}`（过长则只用 `SITE.title`）；其他页面：`{页面标题} · {SITE.title}`；文章：`{post.title} · {SITE.title}`；404：`404 · {SITE.title}` | 构建后查看各页面 `<title>` |
+| meta description | 页面 `description` 优先，否则 `SITE.description`；文章用 `data.description`（缺失用自动摘要，截断 ≤ 160 字符）；关于页用 `about.md` 的 `description`，缺失时用 `profile.headline` | 同上 |
+| canonical | 每页输出绝对地址 `new URL(Astro.url.pathname, Astro.site)`；不带查询参数；404 不输出 canonical 并 `noindex` | 抽查各页 |
+| Open Graph | `og:site_name`、`og:title`、`og:description`、`og:type`（文章 `article`，其余 `website`）、`og:url`、`og:locale`（`zh_CN`）；文章加 `article:published_time`、`article:modified_time`（有 `updatedDate` 时）；`og:image`：`cover` 或 `/og-default.png`（存在时）转绝对地址 | 查看 head |
+| Twitter Card | `twitter:card` = `summary_large_image`（有图）或 `summary`；`twitter:title`、`twitter:description` | 查看 head |
+| RSS 自动发现 | `<link rel="alternate" type="application/rss+xml" title=… href=…>` | 查看 head |
+| robots | `public/robots.txt`：`User-agent: *`、`Allow: /`；域名确定后再加 `Sitemap:` 行并启用 `@astrojs/sitemap`（后续） | 访问 `/robots.txt` |
+| 语义与语言 | `<html lang="zh-CN">`；每页唯一 `h1`；`header / nav / main / footer / article / time[datetime]`；`<meta name="generator" content={Astro.generator}>` | 源码抽查 |
+| theme-color | `<meta name="theme-color" media="(prefers-color-scheme: light)" content="#F7F4ED">` 与 dark `#1F201E`（与 token 一致） | 查看 head |
+| 404 | `noindex`；不在站点地图 / 导航中出现 | 查看源码 |
+
+### 8.2 可访问性（基线 WCAG 2.1 AA）
+
+| 项目 | 要求 | 验收方式 |
+|---|---|---|
+| 对比度 | 正文对其实际背景 ≥ 4.5:1；大字与 UI 边界 ≥ 3:1；浅 / 深两套均实测（design 负责色值，builder 抽查新增组合） | 对比度工具 / DevTools |
+| 键盘 | 「跳到正文」为首个可聚焦元素；导航、标签、按钮、`<details>`、目录、上下篇均可 Tab 到达并操作；`:focus-visible` 使用 `--color-focus`、2px、偏移 3px；不出现 `outline: none` 无替代 | 纯键盘走查全站 |
+| 主题切换 | 原生 `<button>`；`aria-label` 说明切换目标；图标 `aria-hidden="true"`；无 JS 时按钮 `hidden`；状态不只靠颜色或图标 | 源码 + 键盘 + 读屏名称检查 |
+| 语义与地标 | `header / nav / main / footer`；`<nav aria-label="主导航">`；当前项 `aria-current="page"`；标题层级连贯（首页 `h1` 人名 → 分区 `h2` → 卡片 `h3`；归档 年 `h2` → 卡片 `h3`；`/posts/` 与标签页 `h1` → 卡片 `h2`；关于页 `h1` → 区块 `h2`） | 源码抽查 |
+| 触控目标 | 导航项、标签胶囊、按钮、主题切换 ≥ 44×44px（视觉不足时用外层 padding 扩展命中区） | 375px 手机模拟测量 |
+| 图片与替代文本 | 正文图片 alt 必填；封面 `coverAlt`；纯装饰图 `alt=""` | 抽查页面 |
+| 滚动区域 | 代码块、表格的横向滚动不导致整页横向滚动；必要时给滚动容器 `tabindex="0"` 与可访问名称 | 375px 实测 |
+| 动效 | `prefers-reduced-motion: reduce` 下无过渡 / 动画（tokens 已将时长归零）；无自动播放 | DevTools 模拟 |
+| 缩放与窄屏 | 文字缩放 200% 不截断；320px 宽度无页面级横向滚动（设计验证从 375px 起，额外覆盖 320px） | 浏览器缩放 / 设备模拟 |
+| 空状态与错误 | 无文章 / 无标签 / 未知标签有清楚说明；404 给两个出口；无摘要 / 无标签 / 无目录不留空壳 | 清空内容 / 删标签/标题手动验证 |
+
+### 8.3 性能
+
+| 项目 | 目标 / 要求 | 验收方式 |
+|---|---|---|
+| 渲染模式 | 全站静态预渲染，无 SSR、无边缘函数 | 产物检查 |
+| 客户端 JS | 仅主题切换（head 内联初始化 + 一个模块脚本）；目标 ≤ 2 KB gzip；无框架运行时、无统计、无第三方域名请求 | `dist/_astro/*.js` 实际大小；Network 面板 |
+| CSS | 单一入口 `global.css` + 组件 scoped 样式合并；不引入未用样式库；记录首屏 CSS 体积（目标 ≤ 30 KB gzip） | 构建产物统计 |
+| 字体 | 系统字体栈，零字体请求（design.md） | Network 面板 |
+| 图片 | 显式 `width/height` 或 `aspect-ratio` 防 CLS；非首屏 `loading="lazy" decoding="async"`；封面建议 ≤ 200KB；正文图 ≤ 1600px 宽 | 抽查 + Lighthouse |
+| 动画 | 仅颜色 / 透明度等轻量过渡，无 JS 动画库 | 源码抽查 |
+| Lighthouse | `pnpm preview` 移动端：首页与一篇文章页 Performance / Accessibility / Best Practices / SEO 均 ≥ 95 | 保存分数截图或数值到完成报告 |
+| 运行质量 | 无 console error / 404 资源；站内链接无死链 | 浏览器 console + 链接抽查 |
+
+---
+
+## 9. 本地开发、构建与命令
+
+### 9.1 环境要求
+
+- **Node.js** ≥ 22.23.4（推荐 24 LTS；当前开发机 v24.21.0）；`.nvmrc` 写 `24`。
+- **pnpm** 12.x（当前 12.5.1）；`package.json` 的 `packageManager` 固定 `pnpm@12.5.1`；不混用 npm / yarn，不提交其他 lockfile。
+- Git；无需全局安装 Astro CLI（用 `pnpm` 脚本或 `pnpm astro`）。
+- 首次工程初始化由 builder 在 T1.1 完成（见 6.3 安装命令）；之后任何人 clone 按 9.2 操作即可。
+
+### 9.2 命令表
+
+| 目的 | 命令 | 说明 |
+|---|---|---|
+| 安装依赖 | `pnpm install` | 使用 `pnpm-lock.yaml`；CI / 首次可加 `--frozen-lockfile` |
+| 开发服务器 | `pnpm dev` | `http://localhost:4321/`；热更新；草稿文章可见 |
+| 类型与内容校验 | `pnpm check` | `astro check`；校验 `.astro` / TS 与 content schema |
+| 生产构建 | `pnpm build` | `astro check && astro build`；产物在 `dist/` |
+| 预览构建产物 | `pnpm preview` | `http://localhost:4321/`；验证 404、`/rss.xml`、尾斜杠 |
+| 直接调用 Astro CLI | `pnpm astro -- <参数>` | 如 `pnpm astro sync` |
+
+### 9.3 `package.json` 脚本约定
+
+```json
+{
+  "scripts": {
+    "dev": "astro dev",
+    "check": "astro check",
+    "build": "astro check && astro build",
+    "preview": "astro preview",
+    "astro": "astro"
+  }
+}
+```
+
+（`name`、`private`、`type`、`engines`、`packageManager`、依赖见 6.3。）
+
+### 9.4 构建产物预期
+
+`dist/` 至少包含：
+
+```text
+dist/
+├─ index.html
+├─ posts/index.html
+├─ posts/<slug>/index.html        # 每篇已发布文章一个；草稿不产出
+├─ tags/index.html
+├─ tags/<tag>/index.html          # 每个已发布文章的标签一个
+├─ archive/index.html
+├─ about/index.html
+├─ 404.html
+├─ rss.xml
+├─ robots.txt
+├─ favicon.svg
+├─ images/…                       # public/ 原样复制
+└─ _astro/…                       # CSS 与极小 JS（仅主题切换）
+```
+
+### 9.5 `astro.config.mjs` 约定（要点）
+
+- `site: SITE.url`（从 `./src/config/site` 导入）；
+- `output: 'static'`（默认，可写可不写）；
+- `trailingSlash: 'always'`、`build: { format: 'directory' }`；
+- `markdown: { shikiConfig: { theme: shikiTheme, wrap: false } }`（7.3）；
+- 不配置 `base`、不装 integrations（RSS 为端点，不是 integration）。
+
+---
+
+## 10. 分阶段里程碑与任务拆解
+
+### 10.1 角色与流程
+
+- **主人**：需求与最终确认（域名、站点信息、部署等）。
+- **pm**：统一入口；汇总待确认问题；按 DoD 验收；协调文档与任务；向主人汇报。
+- **策划者（architect）**：维护 `docs/plan.md`、`README.md`；评审实现是否偏离规划。
+- **美术策划（designer）**：维护 `docs/design.md`、`docs/design-tokens.css`；实现后做视觉验收。
+- **执行者（builder）**：在独立 worktree 中按文档实现，提交分支，报告「做了什么 / 验证命令与结果 / 偏差与待确认」。
+- **变更规则**：实现中若发现方案不可行或需改路由 / 字段 / 依赖，先停手并回报 pm，由 pm 协调策划者更新本文件后再做；不擅自扩 scope。
+
+### 10.2 里程碑总览
+
+| 阶段 | 目标 | 任务 | 出口条件 |
+|---|---|---|---|
+| M0 规划与视觉 | 方案、视觉、假设就绪 | T0.1–T0.3 | 两份文档评审通过；假设已确认或明确按假设推进 |
+| M1 骨架与外壳 | 工程可跑、可构建，有统一外壳与主题 | T1.1–T1.4 | `pnpm check`、`pnpm build` 通过；占位页带页眉页脚与主题切换 |
+| M2 内容与核心页面 | 所有页面按设计渲染 | T2.1–T2.7 | `pnpm build` 产出全部路由；示例内容正确渲染 |
+| M3 功能与质量 | RSS、SEO、可访问性、性能、视觉验收 | T3.1–T3.6 | 第 8 节基线通过；designer 验收通过；pm 验收通过 |
+| M4 交付与部署准备 | 确认部署参数；实际部署另行授权 | T4.1（确认）；T4.2–T4.3 待批准 | 主人确认后才进入第 11 节的实际部署 |
+
+### 10.3 任务清单
+
+#### M0 规划与视觉
+
+| ID | 任务 | 负责人 | 依赖 | 产出与 DoD |
+|---|---|---|---|---|
+| T0.1 | 方案规划与开工文档 | 策划者 | pm 需求 | 产出 `docs/plan.md`、`README.md`。DoD：覆盖交接要求的全部章节；与 `docs/design.md` 的页面 / 字段 / 组件 / token 对齐；待确认问题列清；未改业务代码、未提交 git |
+| T0.2 | 视觉规范与设计 token | designer | pm 需求 | 产出 `docs/design.md`、`docs/design-tokens.css`。DoD：覆盖全部页面与组件、浅 / 深 token、响应式与可访问性；页面清单与路由与 plan 一致（已交付，待 pm 评审） |
+| T0.3 | 评审与假设确认 | pm | T0.1、T0.2 | 产出：评审结论 + 主人答复（2026-12-24 已答复定位等 5 项，见 0.1 / 12.2）及剩余问题的处理（按假设推进或继续确认）。DoD：决定记录并同步各角色（含 designer 同步 `design.md`、策划者同步本文件与 README）；未确认项明确标为假设；两文档口径一致 |
+
+#### M1 骨架与外壳
+
+| ID | 任务 | 负责人 | 依赖 | 产出与 DoD |
+|---|---|---|---|---|
+| T1.1 | Astro 7 工程初始化 | builder | T0.3 | 产出：`package.json`、`pnpm-lock.yaml`、`astro.config.mjs`、`tsconfig.json`、`.gitignore`、`.nvmrc`、`public/robots.txt`、`public/favicon.svg`。DoD：在现有仓库根目录初始化，**不覆盖 `README.md`、`docs/`、`bots/`**；`pnpm install`、`pnpm check`、`pnpm build` 通过；`pnpm dev` 可打开占位首页；`.gitignore` 忽略 `node_modules/`、`dist/`、`.astro/`、`.env*`、`*.log` 与 `bots/`（`bots/` 为本地 Orca Bot 模板，不纳入站点版本库） |
+| T1.2 | 站点配置与全局样式基础 | builder | T1.1、T0.2 | 产出：`src/config/site.ts`（按 4.3）、`src/styles/global.css`（引入 `docs/design-tokens.css`；reset、基础排版、`.prose`、跳转链接、`:focus-visible`、`prefers-reduced-motion` 辅助）。DoD：不重复定义 token 数值；文字 / 背景 / 链接 / 焦点均引用语义变量；`pnpm build` 通过；designer 抽查 token 引用一致 |
+| T1.3 | 全站外壳与 404 | builder | T1.1、T1.2 | 产出：`BaseLayout.astro`、`BaseHead.astro`（基础 title / description / canonical / RSS 自动发现 / color-scheme / theme-color）、`SiteHeader.astro`、`SiteFooter.astro`、`src/pages/404.astro`。DoD：页面套用外壳；主导航 4 项 + 当前项 `aria-current`；页脚版权 / RSS / 未配置联系入口不显示；「跳到正文」可见可跳转；375px 页眉与导航可用（可换行或纯 CSS 菜单，无 hover 依赖）；404 文案与两个出口正确且 `noindex`；无 JS 时导航可用 |
+| T1.4 | 深色模式与主题切换 | builder | T1.2、T1.3 | 产出：`BaseHead.astro` 内联主题脚本、`ThemeToggle.astro`。DoD：按 7.1 验收项全部通过：系统深色首帧不闪、手动切换持久化、清存储恢复跟随、无 JS 按钮隐藏且跟随系统、`aria-label` 描述切换目标、键盘可操作、`prefers-reduced-motion` 生效 |
+
+#### M2 内容与核心页面
+
+| ID | 任务 | 负责人 | 依赖 | 产出与 DoD |
+|---|---|---|---|---|
+| T2.1 | 内容集合与数据工具 | builder | T1.2 | 产出：`src/content.config.ts`（posts / pages，按 4.1 / 4.2）、`src/lib/posts.ts`、`src/lib/format.ts`、示例内容（3 篇已发布 + 1 篇草稿 + `src/content/pages/about.md`）。DoD：schema 校验生效；`pnpm check` 通过；4.4 全部规则实现（倒序稳定、草稿仅 PROD 过滤、标签聚合排序、归档分组、摘要 / 阅读时长、上下篇、UTC 日期）；示例覆盖代码块、图片、多标签、跨年，便于后续验证 |
+| T2.2 | 文章详情页（正文、代码块、目录、上下篇） | builder | T1.3、T2.1 | 产出：`src/pages/posts/[id].astro`、`TableOfContents.astro`、`.prose` 完整样式、`src/styles/shiki-theme.json` + `astro.config.mjs` 的 Shiki 配置。DoD：每篇已发布文章产出 `dist/posts/<slug>/index.html`，草稿不产出；期号元信息、标题、摘要、日期、更新日期、阅读时长、标签、正文均正确；代码块按 7.3（浅 / 深 token 色、长行横向滚动）；图片响应式且有 alt；目录按 7.4（≥ 2 项才显示；≥ 900px 粘性侧栏；< 900px `<details>` 默认收起）；上下篇按 4.4；相关标签；375px 无页面横向溢出；`pnpm check`、`pnpm build` 通过 |
+| T2.3 | 首页（个人 Hero + 最近写作）与文章卡片 | builder | T1.3、T2.1、T2.2 | 产出：`src/pages/index.astro`、`ProfileHero.astro`、`PostCard.astro`、`TagList.astro`。DoD：375px 首屏不滚动即可看清「站长（`profile.name`）+ 一句话简介（`profile.headline`）+ 关于我入口」；「联系」按钮仅 `contactAvailable()` 为真时显示（默认 `contact` 为空 → 不显示）；最近 `SITE.homeLatestCount` 篇倒序（`PostCard` 为 `h3`、含年份的完整日期、可选类型、≤ 2 行摘要、最多 3 个标签）；「查看全部文章」→ `/posts/`；按主题阅读最多 `SITE.homeTopicCount` 个标签 +「全部主题」→ `/tags/`，无标签整块隐藏；0 篇文章时最近写作显示空状态且构建不报错（Hero 仍显示）；布局符合 `design.md` 首页；浅 / 深模式正常 |
+| T2.4 | 文章列表页 `/posts/` | builder | T2.3 | 产出：`src/pages/posts/index.astro`、`FilterPills.astro`。DoD：`h1`「文章」+ 副标题「最近写作」；筛选胶囊「全部」当前 + 各标签链接（当前项强调样式 + `aria-current`）；**平铺倒序列表**（不按年分组；卡片标题 `h2`、含年份的完整日期）；无标签时只有「全部」；空状态；不分页列出全部；无客户端筛选 JS；375 / 900 / 1280px 符合 `design.md` |
+| T2.5 | 标签索引与标签页 | builder | T2.4 | 产出：`src/pages/tags/index.astro`、`src/pages/tags/[tag].astro`。DoD：**先完成 7.5 的中文标签 URL 验证**；`/tags/` 列出全部标签 + 篇数 + 链接，无标签显示空状态；每个标签产出 `/tags/<tag>/index.html`，标题「标签：<tag>」+ 篇数 + 复用平铺倒序列表（卡片标题 `h2`、完整日期）与筛选胶囊（当前标签高亮）；未知标签返回 404；草稿不参与聚合 |
+| T2.6 | 归档页 `/archive/` | builder | T2.1 | 产出：`src/pages/archive/index.astro`。DoD：导航独立入口；`h1`「归档」+ 副标题「按时间回看所有文章」；按年倒序分组，年份 `h2`（`2026 · 3 篇`，篇数有数据才显示）；组内倒序（短日期 `MM 月 DD 日` + 可选类型 + 标题链接 `h3` + 标签）；空状态；链接指向文章详情；布局符合 `design.md` |
+| T2.7 | 关于页 `/about/`（一人简介核心页） | builder | T2.1、T2.3（`TagList` 可选） | 产出：`src/pages/about.astro`、`DoingList.astro`、`ContactLinks.astro`、`src/content/pages/about.md`（占位文案）。DoD：页首 `h1`（`about.md` 的 `title`，默认「关于我」）+ `profile.name` + `profile.headline` + `updatedDate`（有则显示）；正文 `.prose` 渲染一人简介；「最近在做」按 `SITE.doing` 渲染（`title` + `detail`，`href` 可选，外链带 `rel="noopener noreferrer"`），空数组整块隐藏；「写作与兴趣」按 `SITE.interests` 渲染，空数组整块隐藏；「联系」（`id="contact"`）仅 `contactAvailable()` 为真时显示 `mailto:` 邮箱与社交链接，未配置整块隐藏且不留空标题，不编造账号；信息顺序为 页首 → 一人简介 → 最近在做 → 写作与兴趣 → 联系；布局符合 `design.md` |
+
+#### M3 功能与质量
+
+| ID | 任务 | 负责人 | 依赖 | 产出与 DoD |
+|---|---|---|---|---|
+| T3.1 | RSS 端点与自动发现 | builder | T2.1、T1.3 | 产出：`src/pages/rss.xml.ts`、BaseHead 自动发现 link、页脚 RSS 链接。DoD：按 7.2 验收全部通过（`dist/rss.xml` 合法 XML、全部已发布文章、草稿排除、绝对链接、`language` 正确、自动发现存在、页脚可点） |
+| T3.2 | SEO 元信息完善与 robots | builder | T1.3、M2 页面、T3.1 | 产出：`BaseHead.astro` 完整 OG / Twitter / article / theme-color、`public/og-default.png`（可选占位）、`public/robots.txt`。DoD：8.1 表逐项在 `/`、`/posts/`、文章页、`/tags/`、`/archive/`、`/about/`、404 上抽查通过；绝对 URL 以 `SITE.url` 开头；404 `noindex` |
+| T3.3 | 可访问性与响应式修正 | builder | M2 全部页面、T3.1、T3.2 | 产出：修复与检查记录。DoD：8.2 表逐项通过；键盘走查全站（首页 → 列表 → 详情 → 标签 → 归档 → 关于 → 404、主题切换）；320 / 375 / 768 / 900 / 1280px 无页面级横向滚动；长标题、长标签、无空格 URL、长代码、表格不破版 |
+| T3.4 | 性能与构建产物验证 | builder | T3.1–T3.3 | 产出：验证报告（Lighthouse 分数、JS / CSS 体积、产物清单、console 与死链检查）。DoD：`pnpm check`、`pnpm build` 通过；`dist/` 含 9.4 全部入口；JS 仅主题脚本且 ≤ 2 KB gzip；无第三方请求；Lighthouse 移动端首页 + 文章页四项 ≥ 95；无 console 报错 |
+| T3.5 | 视觉验收 | designer（主导）+ builder（修复） | T3.3、T3.4 | 产出：验收结论（通过 / 问题清单）。DoD：按 `design.md` 第 11 节覆盖 375px、900px、深色模式、键盘焦点、空列表、长标题、长文目录、代码块与表格横向滚动；重点验收首页个人 Hero（375px 首屏可见我是谁 + 一句话简介 + 关于我）、关于页各区块顺序与空值隐藏、未配置联系时首页 / 关于页 / 页脚均无空标签或假链接；问题清单清零或经 pm 同意延期 |
+| T3.6 | 规划一致性与 pm 验收 | pm（主导）+ 策划者（评审）+ builder（提供分支与报告） | T3.1–T3.5 | 产出：验收结论；文档同步（本文件状态、README 如有变化）。DoD：对照 1.3 成功标准与附录 A 逐项勾选；实现与文档一致（路由 / 字段 / 命令 / 配置）；分支与提交符合 README；无密钥；`bots/` 未改动且未被提交（由 `.gitignore` 忽略）；向主人汇报 |
+
+#### M4 交付与部署（需主人明确确认）
+
+| ID | 任务 | 负责人 | 依赖 | 产出与 DoD |
+|---|---|---|---|---|
+| T4.1 | 部署前确认与参数收集 | pm / 主人 | T3.6 | 产出：第 11 节所有占位符取值（域名、ECS IP、SSH 用户、部署目录、HTTPS 方式、备案情况）与执行授权。DoD：主人明确确认部署范围与时间；**未确认前不执行任何服务器操作** |
+| T4.2 | 首次部署 | builder（需授权 / 配合） | T4.1 | 产出：ECS 上 Nginx 安装与站点配置、release 目录与软链、首次上传。DoD：第 11.4 验证清单全部通过 |
+| T4.3 | 域名、HTTPS 与备案 | 主人 + builder | T4.2 | 产出：DNS 解析、HTTPS 证书生效。DoD：`https://<domain>/` 正常、HTTP → HTTPS（如启用）、证书自动续期（如 certbot）；备案按大陆地域要求完成 |
+
+### 10.4 验收总表（对应主人需求）
+
+| 需求 | 实现任务 | 验收任务 |
+|---|---|---|
+| 定位：个人主页 + 博客（一人简介） | 0.1 D2、3.3 首页 / 关于页、4.3 `SITE.profile` / `doing` / `interests` / `contact` | T2.3、T2.7 | T3.5、T3.6 |
+| 首页（我是谁 + 一句话简介 + 最近文章） | T1.3、T2.3 | T3.5、T3.6 |
+| 文章列表（平铺倒序 + 筛选胶囊） | T2.4 | T3.5、T3.6 |
+| 文章详情（Markdown 写作） | T2.1、T2.2 | T3.5、T3.6 |
+| 关于页（一人简介、最近在做、写作与兴趣、联系入口） | T2.7 | T3.5、T3.6 |
+| 标签（索引 + 标签页，主题聚合） | T2.5 | T3.6 |
+| 按年归档（导航独立页 `/archive/`） | T2.6 | T3.6 |
+| 404 | T1.3 | T3.3、T3.6 |
+| 联系入口未配置时隐藏、不编造账号 | 4.3、4.4、7.6 | T2.3、T2.7 | T3.3、T3.5 |
+| 深色模式 | T1.2、T1.4 | T3.5、T3.6 |
+| RSS | T3.1 | T3.6 |
+| 响应式（手机可读） | T1.3、M2 各页面、T3.3 | T3.5 |
+| 个人风格、不模板化 | `docs/design.md`、T1.2–T3.5 | T3.5 |
+| 静态站、可部署 | T1.1、T3.4、第 11 节 | T3.6、T4.2 |
+
+---
+
+## 11. 部署流程草案（ECS + Nginx）
+
+> **状态：草案，不在本轮执行。** 任何服务器登录、软件安装、配置修改、域名解析、备案、证书申请都必须由主人明确确认后另行安排（T4.1–T4.3）。以下 `<...>` 为占位符，**确认前不得把真实值写入仓库**。
+
+### 11.1 前置条件（待主人确认）
+
+- 阿里云 ECS：Ubuntu 24.04；公网 IP `<ECS_IP>`；SSH 登录用户 `<DEPLOY_USER>`（建议低权限用户 + 仅站点目录写权限或 sudo；**不把密钥、密码写入仓库或文档**）。
+- 本地 Windows 具备 OpenSSH 客户端（`ssh` / `scp`，Windows 10+ 自带）；若在 Git Bash / WSL 中操作可用 `rsync`。
+- 域名 `<DOMAIN>`（可选；基础版可先用 IP 访问验证）。中国大陆地域 ECS 绑定域名对外提供 80 / 443 Web 服务通常需先完成 ICP 备案 `<是否已备案>`。
+- 安全组 / 服务器防火墙放行：22（SSH）、80（HTTP）、443（HTTPS，如启用）。
+- 服务器当前无其他服务占用 80 / 443（当前状态：Nginx 未安装）。
+
+### 11.2 本地构建与打包
+
+```powershell
+pnpm install --frozen-lockfile
+pnpm build
+# 确认产物
+Get-ChildItem .\dist
+```
+
+可选打包（Windows 上比 rsync 更稳）：
+
+```powershell
+tar -czf my-blog-dist.tar.gz -C dist .
+```
+
+### 11.3 首次部署步骤（草案，确认后执行）
+
+1. **服务器初始化（一次性）**
+
+```bash
+sudo apt update && sudo apt install -y nginx
+sudo systemctl enable --now nginx
+sudo mkdir -p /var/www/my-blog/releases/<RELEASE_ID>
+```
+
+`<RELEASE_ID>` 建议用时间戳，如 `20261224-1200`。
+
+2. **上传产物到 release 目录**
+
+方式 A（直接 `scp`，本地 PowerShell）：
+
+```powershell
+scp -r .\dist\* <DEPLOY_USER>@<ECS_IP>:/var/www/my-blog/releases/<RELEASE_ID>/
+```
+
+方式 B（`tar` 上传，权限更统一）：
+
+```powershell
+scp .\my-blog-dist.tar.gz <DEPLOY_USER>@<ECS_IP>:/tmp/
+```
+
+```bash
+sudo mkdir -p /var/www/my-blog/releases/<RELEASE_ID>
+sudo tar -xzf /tmp/my-blog-dist.tar.gz -C /var/www/my-blog/releases/<RELEASE_ID>/
+sudo chown -R www-data:www-data /var/www/my-blog/releases/<RELEASE_ID>
+```
+
+3. **切换当前版本（原子，可回滚）**
+
+```bash
+sudo ln -sfn /var/www/my-blog/releases/<RELEASE_ID> /var/www/my-blog/current
+```
+
+4. **Nginx 站点配置**：新建 `/etc/nginx/sites-available/my-blog`（草案，需按实际域名 / IP 调整）：
+
+```nginx
+server {
+    listen 80;
+    listen [::]:80;
+    server_name <DOMAIN_OR_ECS_IP>;
+
+    root /var/www/my-blog/current;
+    index index.html;
+
+    # 安全响应头（location 内不另写 add_header，避免覆盖继承；如需改为 expires 以外的方式，请使用 snippet 复用这些头）
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+
+    error_page 404 /404.html;
+
+    # Astro 带哈希的构建产物：长缓存
+    location ^~ /_astro/ {
+        expires 1y;
+        try_files $uri =404;
+    }
+
+    # 其他静态资源（图片、favicon 等，文件名无哈希）：中等缓存
+    location ~* \.(?:css|js|woff2|svg|png|jpe?g|webp|avif|ico)$ {
+        expires 7d;
+        try_files $uri =404;
+    }
+
+    # HTML 与 RSS / XML：协商缓存，发布后尽快生效
+    location ~* \.(?:html|xml)$ {
+        expires -1;
+        try_files $uri =404;
+    }
+
+    gzip on;
+    gzip_comp_level 5;
+    gzip_min_length 1024;
+    gzip_types text/css application/javascript application/xml application/rss+xml image/svg+xml text/plain;
+}
+```
+
+启用并重载：
+
+```bash
+sudo ln -sfn /etc/nginx/sites-available/my-blog /etc/nginx/sites-enabled/my-blog
+sudo nginx -t && sudo systemctl reload nginx
+# 如默认站点占用 80 端口造成干扰，可在确认后移除：sudo rm /etc/nginx/sites-enabled/default
+```
+
+5. **验证**
+
+```bash
+curl -I http://<DOMAIN_OR_ECS_IP>/
+curl -I http://<DOMAIN_OR_ECS_IP>/posts/
+curl -I http://<DOMAIN_OR_ECS_IP>/rss.xml
+curl -I http://<DOMAIN_OR_ECS_IP>/not-exist   # 期望 404 且返回自定义 404 页面
+curl -s http://<DOMAIN_OR_ECS_IP>/ | head -n 20
+```
+
+浏览器检查：首页、文章详情、标签、归档、关于、`/rss.xml`、不存在地址的 404 页面、375px 手机宽度、深色模式；查看 `/var/log/nginx/access.log` 与 `error.log` 无异常。
+
+### 11.4 部署验收清单
+
+- [ ] `http://<DOMAIN_OR_ECS_IP>/` 返回 200，样式与本地 `pnpm preview` 一致。
+- [ ] `/posts/`、任意文章 `/posts/<slug>/`、`/tags/`、任意标签页、`/archive/`、`/about/` 返回 200。
+- [ ] `/rss.xml` 返回合法 XML，链接为实际域名绝对地址。
+- [ ] 不存在路径返回 404 状态码并展示自定义 404 页面。
+- [ ] 响应头：`_astro/` 长缓存、HTML 为 `no-cache`（`expires -1`）、gzip 生效（`curl -I -H 'Accept-Encoding: gzip' …` 查 `Content-Encoding`）。
+- [ ] 手机网络与深色模式下页面正常。
+- [ ] 回滚演练：把 `current` 指回上一个 release 后页面恢复（首次部署可跳过，第二次发布时验证）。
+
+### 11.5 日常更新与回滚
+
+- 更新：本地 `pnpm build` → 上传到新的 `<RELEASE_ID>` 目录 → `sudo ln -sfn ... /var/www/my-blog/current` → 抽查；保留最近 3 个 release（清理旧目录前先确认路径，如 `ls -1dt /var/www/my-blog/releases/* | tail -n +4`）。
+- 回滚：`sudo ln -sfn /var/www/my-blog/releases/<上一个RELEASE_ID> /var/www/my-blog/current`，无需重新构建。
+- 域名确定后：把 `SITE.url` 改为真实域名（如 `https://blog.example.com`）并重新构建发布（影响 canonical、OG、RSS 绝对链接）。
+
+### 11.6 域名、HTTPS 与备案（后续，需确认）
+
+- DNS：A 记录 `@` 与 `www` 指向 `<ECS_IP>`（如启用 `www`，另一域名 301 到主域名）。
+- HTTPS（二选一，待主人定）：
+  - 方案 A：`sudo apt install -y certbot python3-certbot-nginx && sudo certbot --nginx -d <DOMAIN>`（Let's Encrypt，自动续期）。
+  - 方案 B：使用阿里云 SSL 证书，配置 443 server 块并把 80 端口 301 到 HTTPS。
+- 大陆地域绑定域名需 ICP 备案；备案完成前可先用 IP 访问验证。
+- 基础版不做 CDN / OSS / 自动部署；后续版本池见 12.2 Q10。
+
+---
+
+## 12. 风险与待确认问题
+
+### 12.1 风险与应对
+
+| 风险 | 影响 | 应对 |
+|---|---|---|
+| 中文标签 URL 在 Astro 7 静态路由 / 编码上的兼容性未实测 | 标签页 404 | T2.5 第一步验证（构建产物 + preview 访问 + 编码链接）；不通过则停手回报 pm，改用 ASCII slug 方案（需先改内容模型） |
+| Astro 7 为新主版本，与网上旧教程存在差异（Sätteri、Rust 编译器、`compressHTML` 等） | 照旧教程写出错 | 以 Astro 7 官方文档为准；遵守 6.4；`pnpm check` / `pnpm build` 尽早跑通 |
+| `@astrojs/check` 与最新 TypeScript 7 的 peer 不兼容 | 安装警告或类型检查失败 | 固定 `typescript@^6`（6.3）；以 pnpm peer 提示为准 |
+| Shiki 自定义 CSS 变量主题与 Astro 7 / Shiki 4 的兼容性 | 代码块无色或颜色不是 token | 7.3 首选 + 备选；T2.2 尽早验证；偏差报 designer 验收 |
+| `global.css` 直接 `@import` `docs/design-tokens.css` | docs 改动直接影响构建 | 这是有意的单一来源；builder 不修改该文件；若跨目录引入在某工具链下不便，可复制为 `src/styles/tokens.css` 并在文件头注明来源与同步规则，同时更新 README |
+| 主人尚未提供真实个人资料（显示名 / 一句话简介 / 最近在做 / 联系方式）与域名 | 占位内容上线显得未完成或空白 | 占位全部集中在 `src/config/site.ts`、示例内容与 `about.md`；未配置的联系方式整体隐藏、不编造；通过 12.2 Q1 / Q2 / Q7 集中确认，替换只改配置与 `about.md` |
+| 服务器 / 域名 / 备案 / 证书操作风险 | 服务中断或合规问题 | 本轮不执行；部署须主人明确确认并另行排期；按第 11 节验证与回滚 |
+| 示例文章 / 占位关于页 / 占位 `doing` 上线前未替换 | 站点为空壳或误导招聘方 | A5 + Q7；T3.6 验收时检查 |
+
+### 12.2 待主人确认的问题（由 pm 汇总询问）
+
+**已确认（2026-12-24 主人答复，详见 0.1）**：站名 / 作者 / 简介暂用占位；定位改为「个人主页 + 博客（一人简介）」，面向招聘方 / 同行，也给朋友玩；同意默认视觉方向；域名暂无、先用占位 site URL；标签 + 按年归档保留（归档为导航独立页 `/archive/`）；联系入口字段可配置、未配置隐藏、不编造账号。
+
+**pm 已决定（2026-12-24，不再待确认）**：Q9 `bots/` 是本地 Orca Bot 模板，不纳入站点版本库，由 `.gitignore` 忽略（条目写 `bots/`）；执行者不改动 `bots/`。
+
+**仍待主人确认（未回复时按「默认执行方式」推进；编号保留 Q1–Q8、Q10，Q9 已定）：**
+
+| 编号 | 问题 | 影响 | 默认执行方式 |
+|---|---|---|---|
+| Q1 | 真实个人资料：显示名（`profile.name`）、一句话简介（`profile.headline`）、最近在做（`doing` 的标题 / 说明 / 链接）、写作与兴趣（`interests`）；何时提供并替换占位？ | 首页 Hero、关于页核心内容 | 先用 4.3 的占位值，集中可改 |
+| Q2 | 是否展示联系入口及具体值：邮箱、社交链接（只放主人确认过的）？ | 首页「联系」按钮、关于页联系区块、页脚 | 默认空 → 三处都不显示 |
+| Q3 | 是否保留可选 `category` 字段（建议「技术 / 生活」）？技术 / 生活是否同时作为标签参与筛选？ | 卡片「日期 · 类型」与详情期号式元信息、筛选胶囊 | 保留为可选字段，可留空；示例中把「技术」「生活」同时作为标签 |
+| Q4 | 首页是否还需要「最近在做」摘要或精选 / 置顶文章？ | 首页区块与 `featured` 字段 | 不做：首页 = 个人 Hero + 最近 5 篇 + 常用标签；「最近在做」放关于页 |
+| Q5 | 文章可选信息：阅读时长、目录（TOC）、上一篇 / 下一篇、封面图（`cover`）是否都保留？ | 详情页与字段 | 全部保留（`cover` 为可选字段） |
+| Q6 | RSS 输出摘要可以吗？还是希望输出全文？ | RSS 实现 | 摘要 |
+| Q7 | 关于页一人简介长文（`about.md`）、`doing` / `interests` 占位与示例文章，上线前由谁定稿 / 是否删除？ | 上线内容 | 先占位；上线前由主人定稿或明确按占位发布 |
+| Q8 | 部署（M4）：ECS 公网 IP、SSH 用户、域名、HTTPS 方式（certbot 或阿里云证书）、大陆 ECS 是否已备案、是否授权按第 11 节执行？ | 上线时间与方式 | 不执行，待主人确认 |
+| Q10 | 后续版本池中优先做哪些：评论、站内搜索、访问统计、多语言、列表分页、`sitemap.xml`、全文 RSS、CI/CD 自动部署、图片构建期优化、Person JSON-LD？ | 后续排期 | 全部暂缓，基础版不做 |
+
+---
+
+## 附录 A：需求 → 任务 → 验收对照
+
+| 需求 / 约束 | 规划位置 | 实现任务 | 验收 |
+|---|---|---|---|
+| 定位：一人简介 / 个人主页 + 博客 | 0.1 D2、3.3、4.3、design.md §1 | T2.3、T2.7 | T3.5、T3.6 |
+| 首页（个人 Hero：我是谁 + 一句话简介 + 最近文章） | 3.3、4.3、design.md §5 | T2.3 | T3.5、T3.6 |
+| 文章列表（平铺倒序，含标签筛选胶囊） | 3.3、7.5、design.md §5 | T2.4 | T3.5、T3.6 |
+| 文章详情（Markdown、代码块、目录、上下篇） | 3.3、4.1、7.3、7.4 | T2.1、T2.2 | T3.5、T3.6 |
+| 关于页（一人简介、最近在做、写作与兴趣、联系入口） | 3.3、4.2、4.3 | T2.7 | T3.5、T3.6 |
+| 联系入口未配置时隐藏、不编造账号 | 0.1 D6、4.3、4.4、7.6 | T2.3、T2.7 | T3.3、T3.5 |
+| 404 | 3.3、7.7、11.3 | T1.3 | T3.3、T3.6 |
+| 标签索引 / 标签页（主题聚合） | 3.3、7.5 | T2.5 | T3.6 |
+| 按年归档（导航独立页） | 3.3、4.4、design.md §5 | T2.6 | T3.6 |
+| 深色模式（跟随系统 + 手动切换 + 防闪烁） | 7.1、design.md §9 | T1.2、T1.4 | T3.5、T3.6 |
+| RSS | 7.2 | T3.1 | T3.6 |
+| 响应式（手机可读） | design.md §7、3.3 | T1.3、M2 各页、T3.3 | T3.5 |
+| 个人风格、不模板化 | `docs/design.md` 全文 | T1.2–T3.5 | T3.5 |
+| 静态站 + 可部署 | 6.1–6.2、第 11 节 | T1.1、T3.4、T4.x | T3.6、T4.2 |
+| 只用文档、不动业务代码 / 不部署 | — | 本文件由策划者只写文档 | pm 核对 |
+
+## 附录 B：变更记录
+
+| 日期 | 版本 | 变更 | 作者 |
+|---|---|---|---|
+| 2026-12-24 | 1.0 | 初版：假设与范围、信息架构与页面清单、内容模型、目录与命名、技术选型与 ADR、深色模式 / RSS / 代码高亮 / 目录 / 标签方案、SEO / 可访问性 / 性能基线、命令、M0–M4 任务与 DoD、ECS + Nginx 部署草案、待确认问题 | 策划者 |
+| 2026-12-24 | 1.1 | 按主人 2026-12-24 答复修订：定位改为「个人主页 + 博客（一人简介）」；首页新增个人 Hero（我是谁 + 一句话简介 + 关于我 / 联系）；关于页明确为一人简介核心页并新增 `SITE.profile` / `doing` / `interests` / `contact` 字段与 `ProfileHero` / `DoingList` / `ContactLinks` 组件；`/posts/` 改为平铺倒序、跨年分组交给 `/archive/`；更新任务、验收、风险与待确认问题（Q1–Q10） | 策划者 |
+| 2026-12-24 | 1.2 | 记录 pm 决定：Q9 `bots/` 由 `.gitignore` 忽略、不纳入站点版本库（从待确认表移出，改为「pm 已决定」）；同步 5.1 目录树、5.2 不可改动说明、T1.1 `.gitignore` DoD、T3.6 验收与 README | 策划者 |

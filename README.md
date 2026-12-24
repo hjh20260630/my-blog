@@ -1,0 +1,286 @@
+# my-blog
+
+个人主页 + 博客（「一人简介」小项目）：主要写进简历给招聘方 / 同行看，也可以给朋友玩。首页先回答「我是谁 + 一句话简介」，关于页是一人简介核心页（一人简介、最近在做、联系入口），文章（技术 + 生活随笔）服务于个人展示。基于 **Astro** 的纯静态站点，Markdown 写作、原生 CSS + 设计 token、默认零框架运行时 JS；本地构建后以静态文件部署到阿里云 ECS + Nginx（部署待主人确认）。
+
+> **当前阶段**：规划完成（2026-12-24 按主人答复修订并经 pm 复核，v1.2），待实现（见 `docs/plan.md` 里程碑 M1–M3）。
+> 站名「我的博客」、作者「站长」、简介与个人资料目前为占位，域名用占位 `https://example.com`，详见 `docs/plan.md` 第 0 节；`bots/` 由 `.gitignore` 忽略、不纳入站点版本库；部署尚未执行。
+
+## 文档索引
+
+| 文档 | 内容 | 维护者 |
+|---|---|---|
+| [`docs/plan.md`](docs/plan.md) | **方案规划（权威）**：目标与范围、信息架构、路由、内容模型、技术选型与 ADR、关键实现方案、质量基线、任务拆解与 DoD、部署草案、待确认问题 | 策划者（architect） |
+| [`docs/design.md`](docs/design.md) | 视觉与体验规范：设计方向、颜色 / 字体 / 间距 / 断点、页面与组件视觉规范、响应式、可访问性、深色模式与防闪烁 | 美术策划（designer） |
+| [`docs/design-tokens.css`](docs/design-tokens.css) | 设计 token 源文件（浅 / 深色、字体字号、间距、圆角、动效），被站点全局样式直接引入 | 美术策划（designer） |
+| `bots/` | Orca Bot 角色模板（pm / architect / designer / builder）；本地模板，**不属于站点代码，请勿修改**；由 `.gitignore` 忽略，不纳入版本库 | — |
+
+两份文档冲突时：页面清单、路由、数据结构、技术约束以 `docs/plan.md` 为准；纯视觉与版式细节以 `docs/design.md` 为准；无法判断时交给 pm。
+
+## 技术栈
+
+- **框架**：Astro 7 静态输出（`output: 'static'`），无适配器、无 SSR。
+- **内容**：Markdown + Content Collections（Content Layer，`glob` loader）+ Zod 校验 frontmatter；关于页 = `about.md` 一人简介 + `site.ts` 里的个人资料（`profile` / `doing` / `interests` / `contact`）。
+- **样式**：原生 CSS + `docs/design-tokens.css` 自定义属性 + 组件 scoped `<style>`；不用 Tailwind / CSS-in-JS / UI 库。
+- **客户端 JS**：仅主题切换（内联 head 初始化 + 一个极小模块脚本，目标 ≤ 2 KB gzip）；默认跟随系统，手动切换后记住选择。
+- **代码高亮**：构建期 Shiki，自定义主题映射设计 token（`src/styles/shiki-theme.json`）。
+- **RSS**：`@astrojs/rss` 静态端点 `/rss.xml`（摘要输出，`<head>` 自动发现）。
+- **包管理**：pnpm；**部署**：本地构建 + 静态文件上传 ECS（Ubuntu 24.04）+ Nginx（草案见 `docs/plan.md` 第 11 节，待主人确认，不执行）。
+
+## 环境要求
+
+| 工具 | 版本 | 说明 |
+|---|---|---|
+| Node.js | ≥ 22.23.4，推荐 24 LTS | Astro 7.4.2+ 的最低要求；`.nvmrc` 为 `24`（当前开发机 v24.21.0） |
+| pnpm | 12.x | `package.json` 的 `packageManager` 固定为 `pnpm@12.5.1`；不要与 npm / yarn 混用，不提交其他 lockfile |
+| Git | 任意较新版本 | 分支与提交规范见下文 |
+
+## 本地开发、构建与预览
+
+> 以下命令在工程初始化（M1）后可用；初始化由执行者按 `docs/plan.md` 完成。
+
+```bash
+pnpm install        # 安装依赖（使用 pnpm-lock.yaml；首次/CI 可加 --frozen-lockfile）
+pnpm dev            # 开发服务器 http://localhost:4321/（热更新；草稿文章可见）
+pnpm check          # 类型与内容校验（astro check）
+pnpm build          # 校验 + 生产构建，输出到 dist/
+pnpm preview        # 本地预览 dist/（http://localhost:4321/），验证 404、/rss.xml、尾斜杠
+```
+
+- 页面 URL 统一带尾斜杠（如 `/posts/hello-world/`）；带扩展名的端点不带尾斜杠（`/rss.xml`、`/robots.txt`）。
+- 构建产物在 `dist/`（已 gitignore）：`dist/404.html` 为 404 页面，`dist/rss.xml` 为订阅源。
+- 本机环境（写作时）：Node v24.21.0、pnpm 12.5.1。
+
+## 目录结构（目标态）
+
+```text
+my-blog/
+├─ README.md                      # 本文件（开工文档，策划者维护）
+├─ docs/
+│  ├─ plan.md                     # 方案规划
+│  ├─ design.md                   # 视觉与体验规范
+│  └─ design-tokens.css           # 设计 token 源
+├─ public/
+│  ├─ favicon.svg
+│  ├─ og-default.png              # 可选：默认分享图 1200×630
+│  ├─ robots.txt
+│  └─ images/posts/<slug>/…       # 文章图片
+├─ src/
+│  ├─ config/site.ts              # 站点与个人资料唯一来源（站名/简介/profile/doing/interests/contact/URL/导航）
+│  ├─ content.config.ts           # posts / pages 集合与 frontmatter schema
+│  ├─ content/
+│  │  ├─ posts/<slug>.md          # 文章
+│  │  └─ pages/about.md           # 关于页一人简介正文
+│  ├─ lib/
+│  │  ├─ posts.ts                 # 排序、草稿过滤、标签聚合、归档、上下篇、摘要、阅读时长
+│  │  └─ format.ts                # UTC 日期格式化
+│  ├─ layouts/BaseLayout.astro
+│  ├─ components/
+│  │  ├─ BaseHead.astro           # title/description/canonical/OG/RSS/主题脚本
+│  │  ├─ SiteHeader.astro / SiteFooter.astro / ThemeToggle.astro
+│  │  ├─ ProfileHero.astro        # 首页个人 Hero：我是谁 + 一句话简介 + 关于我 / 联系（已配置时）
+│  │  ├─ DoingList.astro          # 关于页「最近在做」列表（SITE.doing）
+│  │  ├─ ContactLinks.astro       # 联系入口（关于页 / 页脚；SITE.contact）
+│  │  ├─ PostCard.astro / TagList.astro / FilterPills.astro
+│  │  └─ TableOfContents.astro
+│  ├─ pages/
+│  │  ├─ index.astro              # /
+│  │  ├─ posts/index.astro        # /posts/
+│  │  ├─ posts/[id].astro         # /posts/<slug>/
+│  │  ├─ tags/index.astro         # /tags/
+│  │  ├─ tags/[tag].astro         # /tags/<tag>/
+│  │  ├─ archive/index.astro      # /archive/
+│  │  ├─ about.astro              # /about/
+│  │  ├─ rss.xml.ts               # /rss.xml
+│  │  └─ 404.astro                # /404.html
+│  └─ styles/
+│     ├─ global.css               # 引入 docs/design-tokens.css + reset/base/.prose/代码块
+│     └─ shiki-theme.json         # Shiki 主题：scope → var(--color-code-*)
+├─ astro.config.mjs               # site（来自 SITE.url）、trailingSlash、shiki 等
+├─ package.json / pnpm-lock.yaml / tsconfig.json / .nvmrc / .gitignore  # .gitignore 忽略 node_modules/、dist/、.astro/、.env*、bots/ 等
+├─ bots/                          # Orca Bot 模板，不属于站点代码；由 .gitignore 忽略、不纳入版本库，保持不动
+└─ dist/                          # 构建产物（gitignore）
+```
+
+更完整的职责说明、组件契约与命名约定见 `docs/plan.md` 第 5、7.6 节。
+
+## 如何写一篇新文章
+
+### 1. 新建文件并命名
+
+新建 `src/content/posts/<slug>.md`。
+
+- `<slug>` 即文章 URL，规则：`^[a-z0-9]+(?:-[a-z0-9]+)*$`（小写英文、数字、连字符，2–60 字符）；中文标题用英文或拼音，例如 `astro-blog-notes.md` → `/posts/astro-blog-notes/`。
+- **发布后不要改名**：旧链接、RSS 与外部分享会失效。
+
+### 2. 写 frontmatter 与正文
+
+```markdown
+---
+title: 用 Astro 搭一个安静的博客
+description: 记录从零搭建这个静态博客的过程与取舍。
+pubDate: 2026-12-24
+updatedDate: 2027-01-05            # 可选：晚于 pubDate 时才显示「更新于」
+category: 技术                     # 可选：建议「技术」或「生活」
+tags:
+  - 技术
+  - Astro
+draft: false                       # true 时仅 pnpm dev 可见，生产构建不产出
+# cover: /images/posts/astro-blog-notes/cover.webp   # 可选：封面 / 分享图
+# coverAlt: 桌面上的笔记本与一杯茶                    # 有 cover 时必填
+---
+
+正文从这里开始，使用标准 Markdown（标题、列表、引用、表格、代码块、图片）。
+```
+
+| 字段 | 必填 | 默认 | 说明 |
+|---|---|---|---|
+| `title` | 是 | — | 1–80 字符；卡片、详情 `h1`、`<title>`、RSS |
+| `description` | 否 | 自动摘要 | ≤ 200 字符，建议 30–120 字；卡片摘要、meta description、RSS |
+| `pubDate` | 是 | — | `YYYY-MM-DD`；排序、归档、期号、`<time>`、RSS |
+| `updatedDate` | 否 | — | `YYYY-MM-DD`；仅晚于 `pubDate` 时显示「更新于」 |
+| `category` | 否 | — | 文章类型，≤ 20 字符，建议「技术 / 生活」；缺失时元信息不显示类型 |
+| `tags` | 否 | `[]` | 标签数组；展示名即标签页 URL 段（如 `/tags/技术/`）；不要包含 `/ ? # %` 或空白字符 |
+| `draft` | 否 | `false` | 草稿：`pnpm dev` 可见；`pnpm build` 不生成页面、不进列表 / 标签 / 归档 / RSS |
+| `cover` | 否 | — | 封面 / 分享图站内路径，如 `/images/posts/<slug>/cover.webp` |
+| `coverAlt` | 有 `cover` 时必填 | — | 封面替代文字（无障碍与分享卡片） |
+
+补充约定：
+
+- 标签在保存时自动 trim、去重、去空；草稿文章的标签不参与标签聚合。
+- 新标签首次出现在已发布文章中时，自动生成对应标签页。
+- 标题为页面唯一 `h1`；正文里的小节从 `##`（`h2`）开始，最多用到 `####`（`h4`）；有 ≥ 2 个 `h2` / `h3` 时文章页会自动出现目录。
+
+### 3. 图片放哪
+
+- 放在 `public/images/posts/<slug>/`，文中用站内绝对路径引用：
+
+```markdown
+![架构示意图](/images/posts/astro-blog-notes/architecture.webp)
+```
+
+- 文件名用小写英文 / 数字 / 连字符；建议 **WebP / AVIF**、宽度 ≤ 1600px、单张 ≤ 300KB（基础版不做构建期图片压缩，上传前自行压缩）；**alt 必须写**。
+- 封面放同目录 `cover.webp`，并在 frontmatter 填 `cover` 与 `coverAlt`。
+- `public/` 下的文件总会复制到 `dist/`：草稿文章若不想让图片被提前访问，先不要放进 `public/`。
+
+### 4. 本地检查后再交付
+
+```bash
+pnpm check
+pnpm build
+pnpm preview
+```
+
+- 打开 `/posts/<slug>/` 检查标题、日期、目录、代码块、图片；打开 `/posts/`、`/tags/`、`/archive/` 确认收录；确认 `draft: true` 的文章未出现在 `dist/`。
+- 跑 `pnpm build` 时 schema 会校验 frontmatter，字段错误会直接构建失败，按报错修正即可。
+
+## 配置在哪里改
+
+> `src/config/site.ts` 等实现文件在 M1–M3 由执行者创建；下表的字段、默认值与职责是约定。
+
+| 想改什么 | 改哪里 | 说明 |
+|---|---|---|
+| 站名 / 站点描述 / 页脚短语 | `src/config/site.ts` → `title` / `description` / `footerNote` | 全站唯一来源；`footerNote` 留空则页脚不显示短语；改完重新 `pnpm build` |
+| 首页「我是谁」+ 一句话简介 | `src/config/site.ts` → `profile.name` / `profile.headline` | 首页 Hero 的 `h1` 与副标题；同时用于关于页页首与页脚版权（`profile.name`） |
+| 最近在做（关于页） | `src/config/site.ts` → `doing` | 数组，每项 `{ title, detail, href? }`；空数组 `[]` → 关于页整块隐藏 |
+| 写作与兴趣（关于页，可选） | `src/config/site.ts` → `interests` | 字符串数组；空数组 `[]` → 整块隐藏 |
+| 联系入口（邮箱 / 社交） | `src/config/site.ts` → `contact.email` / `contact.social` | 任一有值时才显示（首页「联系」按钮、关于页联系区块、页脚）；都为空则三处都隐藏；只放主人确认过的信息，不要编造账号 |
+| 站点域名（canonical / OG / RSS 绝对链接） | `src/config/site.ts` → `url` | `https://` 开头、无尾斜杠；`astro.config.mjs` 的 `site` 自动引用它；改后重新构建 |
+| 主导航 | `src/config/site.ts` → `nav` | 默认：首页 `/`、文章 `/posts/`、归档 `/archive/`、关于 `/about/`（标签索引不占主导航） |
+| 首页篇数 / 主题数 | `src/config/site.ts` → `homeLatestCount` / `homeTopicCount` | 默认 5 / 8 |
+| 关于页一人简介正文（经历 / 关注方向 / 个人特点） | `src/content/pages/about.md` | Markdown；frontmatter：`title`（默认「关于我」）/ `description?` / `updatedDate?`；「最近在做」「联系」不写这里 |
+| 文章 | `src/content/posts/<slug>.md` | 见上节 |
+| 视觉规范与 token（颜色 / 字号 / 间距 / 断点 / 动效） | 先改 `docs/design.md` + `docs/design-tokens.css`（美术策划） | 组件只引用语义变量（如 `var(--color-accent)`），不写裸值；`src/styles/global.css` 通过 `@import "../../docs/design-tokens.css"` 直接引入 |
+| 全局样式与正文排版 | `src/styles/global.css` | reset、基础排版、`.prose`、代码块容器、辅助类 |
+| 代码高亮映射 | `src/styles/shiki-theme.json` | TextMate scope → `var(--color-code-*)`（见 `docs/plan.md` 7.3） |
+| 默认分享图 | `public/og-default.png` | 可选，1200×630；未提供时不输出 `og:image` |
+| 站点图标 | `public/favicon.svg` | 按 design 的 `M` 标记 |
+| 抓取规则 | `public/robots.txt` | 域名确定后再加 `Sitemap:` 行 |
+| 构建 / 尾斜杠 / Shiki 配置 | `astro.config.mjs` | 一般不需要改；`site` 来自 `SITE.url`；`trailingSlash: 'always'`、`build.format: 'directory'` |
+
+`src/config/site.ts` 目标内容（占位值对应 `docs/plan.md` 第 0 节；真实资料由主人后续替换）：
+
+```ts
+export const SITE = {
+  title: '我的博客',                         // 站名（占位）
+  description: '简介占位：个人主页与博客，记录技术、生活与正在做的事。',
+  url: 'https://example.com',               // 无尾斜杠
+  lang: 'zh-CN',
+  startYear: 2026,
+  profile: {
+    name: '站长',                           // 我是谁（占位）
+    headline: '简介占位：一句话说明我是谁、关注什么。',
+  },
+  doing: [                                  // 最近在做；[] 则整块隐藏
+    { title: '正在做的事（占位）', detail: '当前项目、工作方向或正在探索的事，待主人替换。' },
+  ],
+  interests: ['技术文章', '生活记录', '一点个人趣味'], // 写作与兴趣；[] 则整块隐藏
+  contact: {
+    email: '',                              // 留空则隐藏
+    social: [] as { label: string; href: string }[], // 为空则隐藏
+  },
+  nav: [
+    { label: '首页', href: '/' },
+    { label: '文章', href: '/posts/' },
+    { label: '归档', href: '/archive/' },
+    { label: '关于', href: '/about/' },
+  ],
+  footerNote: '个人主页与写作',              // 留空则隐藏
+  homeLatestCount: 5,
+  homeTopicCount: 8,
+} as const;
+```
+
+### 个人资料（一人简介）怎么改
+
+- **首页 Hero**：`profile.name`（我是谁）+ `profile.headline`（一句话简介）+「关于我」按钮；「联系」按钮在 `contact` 至少配置一项后才出现。
+- **关于页**：`about.md`（一人简介长文）→「最近在做」（`SITE.doing`）→「写作与兴趣」（`SITE.interests`）→「联系」（`SITE.contact`，区块 `id="contact"`，首页「联系」按钮指向 `/about/#contact`）。
+- **隐藏规则**：`doing` / `interests` / `contact` 为空数组或空值时，对应区块连同标题整体隐藏，不会留下空壳或假链接；`contact` 未配置时首页「联系」按钮与页脚联系入口也一并隐藏。
+- 所有占位文案（`profile.headline`、`doing` 标题与说明、`interests`、`about.md` 正文）都需主人在上线前替换为真实内容。
+
+## 协作与提交规范
+
+### 角色与流程
+
+```text
+主人 → pm（统一入口、派活、验收）
+         ├─ 策划者（architect）：docs/plan.md、README.md
+         ├─ 美术策划（designer）：docs/design.md、docs/design-tokens.css
+         └─ 执行者（builder）：独立 worktree 实现 → 构建 / 自查 → 提交分支 → 汇报
+               └─ designer 视觉验收 + pm 规划验收 → 主人确认 → 合并 /（另行授权）部署
+```
+
+- 执行者负责 `src/`、`public/`、`astro.config.mjs`、`package.json`、`tsconfig.json` 等实现文件；**不修改** `docs/plan.md`、`docs/design.md`、`docs/design-tokens.css`、`bots/`。发现方案或视觉需要调整 → 先回报 pm，由对应负责人改文档。
+- 每个任务对照 `docs/plan.md` 第 10 节的 DoD；完成后汇报：**做了什么 / 验证命令与结果 / 偏差与待确认**。
+- 视觉问题由 designer 判定并给具体修改意见；规划 / 路由 / 字段问题由策划者判定。
+
+### 分支
+
+- `main` 为稳定主线：**不直接在 `main` 上开发，不改写 `main` 历史，不 force push**。
+- 从最新 `main` 建任务分支，一个任务一个分支，小写 kebab-case：
+  - `feat/<topic>` 新功能（如 `feat/post-detail`）
+  - `fix/<topic>` 修复
+  - `docs/<topic>` 文档
+  - `chore/<topic>` 工程杂项
+- 执行者在独立 worktree 中工作（由 pm 安排）；**合并到 `main` 须经 pm + 主人确认**，执行者不自行合并。
+
+### Commit 规范
+
+- 采用 Conventional Commits 风格：`<type>: <简短摘要>`；type 可用 `feat`、`fix`、`docs`、`style`、`refactor`、`chore`、`build`、`test`；摘要可用中文，例如：
+  - `feat: 完成文章详情页、目录与上一篇/下一篇`
+  - `fix: 修复深色模式下代码块背景对比度`
+  - `docs: 补充标签页路由验证记录`
+- 一次提交只做一件事，不把无关文件打包进提交。
+- **不要提交**：`node_modules/`、`dist/`、`.astro/`、`.env*`、日志、本地编辑器 / 系统文件；`bots/` 是本地 Orca Bot 模板，不纳入站点版本库，由 `.gitignore` 忽略（条目写 `bots/`，pm 决定 2026-12-24）。
+- 不要提交任何密钥、密码、token、cookie 或隐私信息；示例配置用空值或占位符。
+
+### 禁止事项
+
+- `git push --force`、重写 `main` 历史、删除他人分支。
+- 直接操作服务器 / 域名 / DNS / 证书 / 防火墙；**部署与上线必须由主人明确确认**。
+- 未经 pm 确认引入新的运行时依赖、付费服务、外部字体 CDN、统计 / 追踪脚本。
+- 修改 `bots/` 或其他角色的 `MEMORY.md`。
+
+## 部署（暂不执行）
+
+- 方案见 `docs/plan.md` 第 11 节：本地 `pnpm build` → 产物上传到 ECS 的 release 目录 → 软链切换 → Nginx 静态服务 + 自定义 404 + 缓存 / gzip；保留最近 release 支持回滚。
+- 任何部署、域名、HTTPS、备案操作都需主人明确确认后另行安排；本阶段不执行。
