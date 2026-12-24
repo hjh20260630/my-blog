@@ -1,20 +1,33 @@
 ---
-import { SITE } from '../config/site';
+import { SITE, contactAvailable, hasGithub } from '../config/site';
 ---
 
 <section class="hero" aria-labelledby="hero-name">
-  <p class="hero-kicker">
+  <p class="hero-kicker hero-enter" style="--enter-index: 0">
     <span class="hero-mark" aria-hidden="true">M</span>
     <span class="hero-rule" aria-hidden="true"></span>
     <span>{SITE.title}</span>
   </p>
-  <h1 id="hero-name">{SITE.profile.name}</h1>
-  <p class="hero-headline">{SITE.profile.headline}</p>
+  <p class="hero-identity hero-enter" style="--enter-index: 1">
+    <span class="identity-mark" aria-hidden="true"></span>
+    <span>{SITE.profile.headline}</span>
+  </p>
+  <h1 id="hero-name" class="hero-enter" style="--enter-index: 2">{SITE.profile.name}</h1>
+  <div class="hero-actions hero-enter" style="--enter-index: 3">
+    <a class="btn btn-primary" href="/about/">关于我 <span class="arrow-inline" aria-hidden="true">→</span></a>
+    {hasGithub() && (
+      <a class="btn btn-secondary" href={SITE.profile.github} target="_blank" rel="noopener noreferrer">
+        GitHub 主页 <span class="arrow" aria-hidden="true">↗</span>
+        <span class="sr-only">（在新标签页打开）</span>
+      </a>
+    )}
+    {contactAvailable() && <a class="hero-contact" href="/about/#contact">联系</a>}
+  </div>
 </section>
 
 <style>
   .hero {
-    padding-block: var(--space-8) var(--space-12);
+    padding-block: var(--space-6) var(--space-8);
     border-bottom: var(--border-width) solid var(--color-border);
   }
 
@@ -22,7 +35,6 @@ import { SITE } from '../config/site';
     display: flex;
     align-items: center;
     gap: var(--space-3);
-    margin-bottom: var(--space-6);
     color: var(--color-text-muted);
     font-size: var(--text-meta);
     line-height: var(--leading-meta);
@@ -47,32 +59,94 @@ import { SITE } from '../config/site';
     background-color: var(--color-accent);
   }
 
+  .hero-identity {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin-top: var(--space-6);
+    color: var(--color-accent);
+    font-size: var(--text-ui);
+    line-height: var(--leading-ui);
+    font-weight: 500;
+  }
+
+  .identity-mark {
+    width: 3px;
+    height: 18px;
+    background-color: var(--color-accent);
+  }
+
   h1 {
+    margin-top: var(--space-3);
     font-size: var(--text-display);
     line-height: var(--leading-display);
     letter-spacing: -0.01em;
   }
 
-  .hero-headline {
-    margin-top: var(--space-4);
-    max-width: var(--reading-max);
-    font-size: var(--text-h3);
-    line-height: var(--leading-h3);
-    color: var(--color-text-muted);
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    margin-top: var(--space-6);
+  }
+
+  .arrow {
+    display: inline-block;
+    transition: transform var(--motion-fast) var(--ease-standard);
+  }
+
+  .btn-secondary:hover .arrow,
+  .btn-secondary:focus-visible .arrow {
+    transform: translate(var(--motion-arrow-shift), calc(-1 * var(--motion-arrow-shift)));
+  }
+
+  .hero-contact {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-inline: var(--space-2);
+    font-size: var(--text-ui);
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+  }
+
+  .hero-enter {
+    animation: hero-enter var(--motion-enter) var(--ease-enter) both;
+    animation-delay: calc(var(--enter-index) * var(--motion-stagger));
+  }
+
+  @keyframes hero-enter {
+    from {
+      opacity: 0;
+      transform: translateY(var(--motion-reveal-offset));
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
   }
 
   @media (max-width: 639px) {
     .hero {
-      padding-block: var(--space-4) var(--space-8);
+      padding-block: var(--space-6);
     }
 
-    .hero-kicker {
-      margin-bottom: var(--space-4);
+    .hero-identity {
+      margin-top: var(--space-4);
     }
 
-    .hero-headline {
-      font-size: var(--text-summary);
-      line-height: var(--leading-summary);
+    .hero-actions {
+      margin-top: var(--space-4);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-enter,
+    .arrow {
+      animation: none !important;
+      transition: none !important;
+      transform: none !important;
     }
   }
 </style>

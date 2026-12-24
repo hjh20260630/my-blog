@@ -1,10 +1,14 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ProfileHero from '../components/ProfileHero.astro';
+import ProfileSummary from '../components/ProfileSummary.astro';
+import ProjectCard from '../components/ProjectCard.astro';
 import PostCard from '../components/PostCard.astro';
-import { SITE } from '../config/site';
+import { SITE, hasGithub } from '../config/site';
+import { getHomeProjects } from '../lib/projects';
 import { getPublishedPosts } from '../lib/posts';
 
+const projects = getHomeProjects();
 const posts = await getPublishedPosts();
 const latest = posts.slice(0, SITE.homeLatestCount);
 ---
@@ -12,12 +16,42 @@ const latest = posts.slice(0, SITE.homeLatestCount);
 <BaseLayout>
   <div class="container">
     <ProfileHero />
+    <ProfileSummary />
 
-    <section class="section" aria-labelledby="latest-heading">
-      <div class="section-head">
+    {projects.length > 0 && (
+      <section class="section projects-section" aria-labelledby="projects-heading">
+        <div class="section-head reveal">
+          <div class="section-head-row">
+            <h2 id="projects-heading">项目</h2>
+            <div class="section-links">
+              <a href="/projects/">查看全部项目 →</a>
+              {hasGithub() && (
+                <a
+                  class="external-link"
+                  href={SITE.profile.github}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  在 GitHub 看全部项目 <span class="arrow" aria-hidden="true">↗</span>
+                  <span class="sr-only">（在新标签页打开）</span>
+                </a>
+              )}
+            </div>
+          </div>
+        </div>
+        <ul class="projects-grid" aria-label="精选项目">
+          {projects.map((project, index) => (
+            <ProjectCard project={project} index={index} headingLevel="h3" />
+          ))}
+        </ul>
+      </section>
+    )}
+
+    <section class="section writing-section" aria-labelledby="latest-heading">
+      <div class="section-head reveal">
         <div class="section-head-row">
           <h2 id="latest-heading">最近写作</h2>
-          <a href="/posts/">查看全部文章 →</a>
+          {latest.length > 0 && <a href="/posts/">查看全部文章 →</a>}
         </div>
       </div>
       <div class="reading">
@@ -30,3 +64,51 @@ const latest = posts.slice(0, SITE.homeLatestCount);
     </section>
   </div>
 </BaseLayout>
+
+<style>
+  .section-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-6);
+  }
+
+  .external-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-height: 44px;
+  }
+
+  .arrow {
+    display: inline-block;
+    transition: transform var(--motion-fast) var(--ease-standard);
+  }
+
+  .external-link:hover .arrow,
+  .external-link:focus-visible .arrow {
+    transform: translate(var(--motion-arrow-shift), calc(-1 * var(--motion-arrow-shift)));
+  }
+
+  .writing-section {
+    padding-block: var(--space-8) var(--space-12);
+  }
+
+  .writing-section .section-head {
+    margin-bottom: var(--space-6);
+  }
+
+  .writing-section h2 {
+    font-size: var(--text-h3);
+  }
+
+  .writing-section :global(.post-card) {
+    padding-block: var(--space-6);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .arrow {
+      transition: none !important;
+      transform: none !important;
+    }
+  }
+</style>
