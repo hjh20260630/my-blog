@@ -6,15 +6,15 @@
 - **主人 GitHub**：<https://github.com/hjh20260630>（站点展示的项目来自此账号的公开仓库）
 - **当前分支流程**：`main` 为稳定主线；基础版开发在 `feat/blog-v1` 分支（独立 worktree，由 pm 分配），由执行者按里程碑提交并推送，pm 验收后合并 `main` 并推送；给主人的 compare / PR 链接形如 `https://github.com/hjh20260630/my-blog/compare/main...feat/blog-v1`。
 
-> **当前阶段（v1.5，2026-12-25）**：按主人最新指示（`docs/plan.md` D10）**暂停文章模块 / 暂时关闭文章界面**——当前站点只保留个人作品集：首页 Hero → 简介摘要 → 项目、`/projects/`、`/about/`、404、深色模式、响应式、UI 与动效；导航 3 项（首页 / 项目 / 关于），页脚无 RSS，不再生成 `/posts/`、`/posts/<slug>/`、`/tags/`、`/tags/<tag>/`、`/archive/`、`/rss.xml`；文章源文件、posts 最小 schema、`src/lib/posts.ts`、`PostCard.astro` 等保留为「待恢复资产」（详见 `docs/plan.md` 第 13 节）。**M1.5 最小版已上线**：`http://123.56.119.236/`（commit `dea325e`，线上仍是旧版含文章入口）。v1.5 改造属 M2（`docs/plan.md` 10.3 的 T2.3、T2.7–T2.11）；`docs/design.md` 当前 v1.4，v1.5 差异（首页移除「最近写作」、导航 3 项、页脚无 RSS、文章页隐藏）需 designer 同步后再由执行者实施并验收；随后 M3（SEO / 可访问性 / 性能 / 验收，无 RSS）与 M4（v1.5 完整版发布、域名 / HTTPS / 备案，须主人确认）。每个里程碑含学习验收（`docs/plan.md` 10.2、10.2.1）。
-> 显示名「站长」、简介摘要 / 关注方向 / 关于页内容目前为占位，身份 / 一句话简介为「26 届 · 数学与计算机」，域名用占位 `https://example.com`，详见 `docs/plan.md` 第 0 节；`bots/` 已移出仓库（`.gitignore` 忽略，仅保留本地）；文章源文件保留为待恢复资产、当前不生成页面；部署更新尚未执行（须主人明确确认）。
+> **当前阶段（v1.5，2026-12-25）**：按主人最新指示（`docs/plan.md` D10）**暂停文章模块 / 暂时关闭文章界面**——当前站点只保留个人作品集：首页 Hero → 简介摘要 → 项目、`/projects/`、`/about/`、404、深色模式、响应式、UI 与动效；导航 3 项（首页 / 项目 / 关于），页脚无 RSS，不再生成 `/posts/`、`/posts/<slug>/`、`/tags/`、`/tags/<tag>/`、`/archive/`、`/rss.xml`；文章源文件、posts 最小 schema、`src/lib/posts.ts`、`PostCard.astro` 等保留为「待恢复资产」（详见 `docs/plan.md` 第 13 节）。**M1.5 最小版已上线（历史旧版）**：`http://123.56.119.236/`（commit `dea325e`，旧版含文章入口，作为历史）。**v1.5 实现已部署**：`feat/blog-v1` = `a8f850a`（含 `ea369e4` 合并 main `2f2039f`；`feat: park article UI and routes; 3-item nav (v1.5)`），`RELEASE_ID=20261225-0107`；线上 `http://123.56.119.236/` 现为 v1.5（首页无「最近写作」、导航 3 项、`/posts/` 返回自定义 404 页）。`docs/design.md` v1.5 已按 `docs/plan.md` 对齐（首页三块、导航 3 项、无文章界面、文章规范暂停待恢复；2 个项目、GitHub 入口 4 处、页眉页脚无 GitHub 入口 / 无 RSS、动效与 token 不变）。合并 `main` 与正式验收（M2 / M3、T3.x）在 pm 侧进行；后续域名 / HTTPS / 备案与更新发布须主人确认（M4）。每个里程碑含学习验收（`docs/plan.md` 10.2、10.2.1）。
+> 显示名「站长」、简介摘要 / 关注方向 / 关于页内容目前为占位，身份 / 一句话简介为「26 届 · 数学与计算机」，域名用占位 `https://example.com`，详见 `docs/plan.md` 第 0 节；`bots/` 已移出仓库（`.gitignore` 忽略，仅保留本地）；文章源文件保留为待恢复资产、当前不生成页面；v1.5 已部署（`a8f850a` / `RELEASE_ID=20261225-0107`），后续域名 / HTTPS / 备案与更新发布须主人明确确认。
 
 ## 文档索引
 
 | 文档 | 内容 | 维护者 |
 |---|---|---|
 | [`docs/plan.md`](docs/plan.md) | **方案规划（权威）**：目标与范围、信息架构、路由、内容模型、技术选型与 ADR、关键实现方案、质量基线、任务拆解与 DoD、部署草案、待确认问题 | 策划者（architect） |
-| [`docs/design.md`](docs/design.md) | 视觉与体验规范：设计方向、颜色 / 字体 / 间距 / 断点、页面与组件视觉规范、响应式、可访问性、深色模式与防闪烁（当前 **v1.4**，已按 plan v1.4 对齐：首页 Hero → 简介摘要 → 项目 → 最近写作 ≤ 2；2 个项目；Hero 身份行即 `profile.headline`；导航 4 项 + 主题切换；页眉 / 页脚均无 GitHub 入口；页脚含 RSS；含 UI 与动效规范与 `prefers-reduced-motion`。**v1.5 差异尚未同步**：首页移除「最近写作」、导航 3 项（首页 / 项目 / 关于）、页脚无 RSS、文章页隐藏——待 designer 按 `docs/plan.md` v1.5 更新后由执行者实施与验收） | 美术策划（designer） |
+| [`docs/design.md`](docs/design.md) | 视觉与体验规范：设计方向、颜色 / 字体 / 间距 / 断点、页面与组件视觉规范、响应式、可访问性、深色模式与防闪烁（**v1.5 已按 plan 对齐**：首页三块 Hero → 个人简介摘要 → 项目；导航 3 项（首页 / 项目 / 关于）+ 主题切换；无文章界面，文章列表 / 详情 / 标签 / 归档 / RSS 标为暂停待恢复；2 个项目；GitHub 入口 4 处；页眉 / 页脚无 GitHub 入口、无 RSS；含 UI 与动效规范与 `prefers-reduced-motion`；动效与 token 不变） | 美术策划（designer） |
 | [`docs/design-tokens.css`](docs/design-tokens.css) | 设计 token 源文件（浅 / 深色、字体字号、间距、圆角、动效），被站点全局样式直接引入 | 美术策划（designer） |
 | [`AGENTS.md`](AGENTS.md) | 开工入口（一页）：必读文档与冲突规则、角色边界、验证命令、禁止事项、交付格式 | 策划者（architect） |
 | `bots/` | Orca Bot 角色模板（pm / architect / designer / builder，10 个文件）；已按主人决定移出仓库，由 `.gitignore` 忽略，仅保留在本地供 Orca 使用（历史提交 `faeaba9` 中仍有记录，未改写历史）；**不属于站点代码，请勿在仓库中重新跟踪或修改** | — |
@@ -27,10 +27,10 @@
 - **内容**：站点与个人资料集中在 `src/config/site.ts`（`profile` / `doing` / `interests` / `contact`；`nav` 3 项；无 `homeLatestCount`），GitHub 项目列表集中在 `src/config/projects.ts`（`PROJECTS`，默认 2 个）；关于页 = `about.md`（`pages` 集合）+ `site.ts` 里的个人资料。`src/content/posts/`、posts 最小 schema、`src/lib/posts.ts`、`PostCard` 等保留为待恢复资产，当前不生成页面、不被生效页面引用。
 - **样式**：原生 CSS + `docs/design-tokens.css` 自定义属性 + 组件 scoped `<style>`；不用 Tailwind / CSS-in-JS / UI 库。
 - **客户端 JS**：主题切换（内联 head 初始化 + 小模块脚本，≈ 1–2 KB gzip）+ 可选轻量动效脚本（原生 JS，CSS 优先；总 JS 目标 ≤ 10 KB gzip；无框架运行时）；深色默认跟随系统，手动切换后记住选择。
-- **UI 与动效**：按 `docs/design.md`（v1.5 同步后）的 UI 与动效规范；允许展示性动效与微交互，但必须尊重 `prefers-reduced-motion`、不阻塞内容、不影响可读性与性能、不自动播放音视频（边界见 `docs/plan.md` 8.2 / 8.3）。
+- **UI 与动效**：按 `docs/design.md` v1.5 的 UI 与动效规范；允许展示性动效与微交互，但必须尊重 `prefers-reduced-motion`、不阻塞内容、不影响可读性与性能、不自动播放音视频（边界见 `docs/plan.md` 8.2 / 8.3）。
 - **代码高亮【暂停 / 待恢复】**：构建期 Shiki，自定义主题映射设计 token（`src/styles/shiki-theme.json` 保留；文章暂停期间不渲染代码块）。
 - **RSS【暂停 / 待恢复】**：`@astrojs/rss` 静态端点 `/rss.xml`（保留依赖；当前不生成、无页脚 / `<head>` 入口）。
-- **包管理**：pnpm；**部署**：本地构建 + 静态文件上传 ECS（Ubuntu 24.04）+ Nginx。M1.5 最小版已于 2026-12-25 上线 `http://123.56.119.236/`（commit `dea325e`，旧版含文章）；v1.5 完整版（作品集首页、`/projects/`、`/about/`、404；文章模块暂停）更新发布与域名 / HTTPS / 备案在 M4，见 `docs/plan.md` 第 11 节，须主人明确确认。
+- **包管理**：pnpm；**部署**：本地构建 + 静态文件上传 ECS（Ubuntu 24.04）+ Nginx。M1.5 最小版已上线（历史旧版：`http://123.56.119.236/`，commit `dea325e`，旧版含文章）；**v1.5 实现已部署**：`feat/blog-v1` = `a8f850a`，`RELEASE_ID=20261225-0107`，线上 `http://123.56.119.236/` 现为 v1.5（作品集首页、`/projects/`、`/about/`、404；文章模块暂停，暂停路径由自定义 404 承接）。合并 `main` 与正式验收在 pm 侧进行；后续域名 / HTTPS / 备案在 M4，见 `docs/plan.md` 第 11 节，须主人明确确认。
 
 ## 环境要求
 
@@ -64,7 +64,7 @@ my-blog/
 ├─ AGENTS.md                      # 开工入口（必读文档 / 角色边界 / 验证命令 / 禁止事项）
 ├─ docs/
 │  ├─ plan.md                     # 方案规划（v1.5）
-│  ├─ design.md                   # 视觉与体验规范（当前 v1.4；待 designer 按 v1.5 同步：首页无文章区、导航 3 项、页脚无 RSS）
+│  ├─ design.md                   # 视觉与体验规范（v1.5 已按 plan 对齐：首页三块、导航 3 项、无文章界面、文章规范暂停待恢复）
 │  └─ design-tokens.css           # 设计 token 源
 ├─ public/
 │  ├─ favicon.svg
@@ -337,7 +337,7 @@ export const PROJECTS: Project[] = [
 
 - 执行者负责 `src/`、`public/`、`astro.config.mjs`、`package.json`、`tsconfig.json` 等实现文件；**不修改** `docs/plan.md`、`docs/design.md`、`docs/design-tokens.css` 与本地 `bots/` 模板。发现方案或视觉需要调整 → 先回报 pm，由对应负责人改文档。
 - 每个任务对照 `docs/plan.md` 第 10 节的 DoD；完成后汇报：**做了什么 / 提交与推送（分支 + 提交哈希）/ 验证命令与结果 / 偏差与待确认**。
-- **当前验收范围（v1.5）**：对照 `docs/plan.md` 1.3 成功标准与附录 A（只列作品集生效范围：首页 Hero → 简介摘要 → 项目、`/projects/`、`/about/`、404、深色模式、UI 与动效、SEO / 可访问性 / 性能）；构建产物只含 `/`、`/projects/`、`/about/`、`/404.html`（+ robots / favicon / `_astro/`），不含 `/posts/`、`/tags/`、`/archive/`、`/rss.xml`，页面无任何文章入口；暂停项（T2.1、T2.2、T2.4–T2.6、T3.1 与 Q3 / Q5 / Q6）不计入当前验收（恢复见 `docs/plan.md` 第 13 节）；`docs/design.md` 需先由 designer 按 v1.5 同步（首页无文章区、导航 3 项、页脚无 RSS、文章页隐藏）。
+- **当前验收范围（v1.5）**：对照 `docs/plan.md` 1.3 成功标准与附录 A（只列作品集生效范围：首页 Hero → 简介摘要 → 项目、`/projects/`、`/about/`、404、深色模式、UI 与动效、SEO / 可访问性 / 性能）；构建产物只含 `/`、`/projects/`、`/about/`、`/404.html`（+ robots / favicon / `_astro/`），不含 `/posts/`、`/tags/`、`/archive/`、`/rss.xml`，页面无任何文章入口；暂停项（T2.1、T2.2、T2.4–T2.6、T3.1 与 Q3 / Q5 / Q6）不计入当前验收（恢复见 `docs/plan.md` 第 13 节）；`docs/design.md` v1.5 已按 plan 对齐（首页三块、导航 3 项、无文章界面、文章规范暂停待恢复）。v1.5 实现已部署（`a8f850a`，`RELEASE_ID=20261225-0107`）；合并 `main` 与正式验收在 pm 侧进行。
 - 视觉问题由 designer 判定并给具体修改意见；规划 / 路由 / 字段问题由策划者判定。
 
 ### GitHub 协作流程
@@ -346,7 +346,7 @@ export const PROJECTS: Project[] = [
 - **开发分支与 worktree**：基础版开发在 `feat/blog-v1` 分支（独立 worktree，由 pm 分配）。执行者按里程碑（M1 / M1.5 / M2 / M3 批次）完成并自检后提交，然后推送分支：`git push -u origin feat/blog-v1`。
 - **提交前自查**：`git status` 与 `git diff --staged` 核对改动范围；确认不含 `node_modules/`、`dist/`、`.astro/`、`.env`、`.env.*`、token / 密钥 / 隐私信息、日志或无关文件；`bots/` 已移出仓库并由 `.gitignore` 忽略，不纳入提交，执行者不改动本地 `bots/`。
 - **验收与合并**：执行者推送分支后，由 pm（规划）+ designer（视觉）验收。验收通过后由 **pm** 合并 `main` 并 `git push origin main`（普通推送，不 force），再把 compare / PR 链接交给主人：`https://github.com/hjh20260630/my-blog/compare/main...feat/blog-v1`。当前本机没有 `gh` CLI 且 GitHub 连接器未连接，暂不能由 CLI 建 PR，先用 compare 链接；具备条件时优先用 Pull Request。
-- **合并 ≠ 部署**：合并到 `main` 只代表代码入库；M1.5 最小版已于 2026-12-25 上线（`http://123.56.119.236/`，commit `dea325e`）；后续 v1.5 完整版（作品集首页、`/projects/`、`/about/`、404；文章模块暂停）更新发布与域名 / HTTPS / 备案（M4）仍需主人明确确认后按 `docs/plan.md` 第 11 节执行。
+- **合并 ≠ 部署**：合并到 `main` 只代表代码入库；M1.5 最小版已于 2026-12-25 上线（历史旧版，`http://123.56.119.236/`，commit `dea325e`）；**v1.5 实现已部署**（`feat/blog-v1` = `a8f850a`，`RELEASE_ID=20261225-0107`，线上现为 v1.5：作品集首页、`/projects/`、`/about/`、404，文章模块暂停、暂停路径由自定义 404 承接）；合并 `main` 与正式验收在 pm 侧进行；后续域名 / HTTPS / 备案（M4）仍需主人明确确认后按 `docs/plan.md` 第 11 节执行。
 
 ### 分支
 
@@ -376,9 +376,9 @@ export const PROJECTS: Project[] = [
 - 未经 pm 确认引入新的运行时依赖、付费服务、外部字体 CDN、统计 / 追踪脚本。
 - 修改或删除本地 `bots/`（已移出仓库、由 `.gitignore` 忽略），或在仓库中重新跟踪它；修改其他角色的 `MEMORY.md`。
 
-## 部署（M1.5 已上线；后续发布须主人明确确认）
+## 部署（M1.5 旧版已上线；v1.5 已部署；后续发布须主人明确确认）
 
 - 方案见 `docs/plan.md` 第 11 节：本地 `pnpm build` → 产物上传到 ECS（Ubuntu 24.04，Nginx）的 release 目录 → `current` 软链切换 → Nginx 静态服务 + 自定义 404 + 缓存 / gzip；保留最近 release 支持回滚。
-- **现状**：M1.5 最小版已于 2026-12-25 上线 `http://123.56.119.236/`（`<ECS_IP>` = `123.56.119.236`，commit `dea325e`；线上为旧版：首页「站长 + 简介 + 最近写作」、`/posts/` 与 `/posts/hello-world/`）。
-- **待发布（v1.5）**：个人作品集首页（Hero → 简介摘要 → 项目，无「最近写作」）、`/projects/`、`/about/`、404、导航 3 项、页脚无 RSS、深色模式与 UI / 动效在 M2 完成（T2.3、T2.7–T2.11）、M3 验收（T3.2–T3.6），由主人确认后再按第 11.5 节更新发布（M4 T4.1）；发布后 `/posts/`、`/tags/`、`/archive/`、`/rss.xml` 等暂停路径由自定义 404 承接。域名解析、HTTPS 与备案（M4 T4.2–T4.3）同样须主人提供参数并明确确认。
-- 部署 / 更新发布涉及的所有占位符（ECS 公网 IP、SSH 用户、域名、HTTPS 方式、备案）与执行时机均须主人明确确认后另行安排；合并或推送到 GitHub `main` 不等于上线；线上 M1.5 旧版含文章入口，v1.5 发布前不自动改变。
+- **现状（历史旧版 + v1.5 已部署）**：M1.5 最小版已于 2026-12-25 上线 `http://123.56.119.236/`（`<ECS_IP>` = `123.56.119.236`，commit `dea325e`，旧版为首页「站长 + 简介 + 最近写作」、`/posts/`、`/posts/hello-world/`，作为历史）。**v1.5 实现已部署**：`feat/blog-v1` = `a8f850a`（含 `ea369e4` 合并 main `2f2039f`），`RELEASE_ID=20261225-0107`；线上 `http://123.56.119.236/` 现为 v1.5：首页无「最近写作」、导航 3 项、`/posts/`、`/tags/`、`/archive/`、`/rss.xml` 返回自定义 404 页；合并 `main` 与正式验收在 pm 侧进行。
+- **后续（域名 / HTTPS / 备案等）**：v1.5 已部署；合并 `main` 与正式验收（M2 / M3、T3.x）在 pm 侧进行；域名解析、HTTPS 与备案（M4 T4.2–T4.3）及后续更新发布须主人提供参数并明确确认；发布后仍只保留 `/`、`/projects/`、`/about/`、`/404.html`，文章相关路径由自定义 404 承接。
+- 部署 / 更新发布涉及的所有占位符（ECS 公网 IP、SSH 用户、域名、HTTPS 方式、备案）与执行时机均须主人明确确认后另行安排；合并或推送到 GitHub `main` 不等于上线；线上现为 v1.5（文章模块暂停、暂停路径返回自定义 404），后续变更不自动执行。
