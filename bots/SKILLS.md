@@ -1,6 +1,6 @@
 # Bot Skills 安装清单
 
-安装位置：`C:\Users\hjh\.orca\bots\<bot文件夹>\skills\<skill名>\SKILL.md`
+安装位置：各 Bot 主目录下的 `skills/<skill名>/SKILL.md`（Bot 主目录位于 Orca 数据目录下，具体位置以 Orca 界面显示为准）
 （Bot 目录下的 `.claude/skills` 和 `.agents/skills` 已指向 `skills`，Agent 会自动发现）
 
 ## 各 Bot 已安装

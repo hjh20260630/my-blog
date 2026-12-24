@@ -13,7 +13,7 @@
 
 1. 在 Orca 里新建对应 Bot（文件夹、Agent、模型按上表配置）。
 2. 把对应目录里的 `SOUL.md` 内容贴到 Bot 的 `SOUL.md`，`MEMORY.md` 贴到 Bot 的 `MEMORY.md`。
-   - Orca Bot 文件位置：`C:\Users\hjh\.orca\bots\<bot文件夹>\`
+   - Orca Bot 文件位置：Orca 数据目录下的 Bot 主文件夹（`<Orca 数据目录>/bots/<Bot 文件夹>/`，具体位置以 Orca 界面显示为准）
    - 也可以直接编辑 Orca 里 Bot 的 `SOUL.md` / `MEMORY.md` 文件。
 3. `MEMORY.md` 按“一行一条事实”维护：日期开头，长内容放到 `memory/<topic>.md`。
 4. 产出文档约定：
