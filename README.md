@@ -1,20 +1,20 @@
 # my-blog
 
-**个人作品集展示网页（portfolio showcase）**：介绍自己（显示名占位「站长」、身份 / 一句话简介「26 届 · 数学与计算机」）+ 展示 GitHub 项目（默认 `cpp-snake-game`、`my-blog` 两个，点击卡片直达 GitHub 仓库），配上喜欢的 UI 与动效；文章保留但更次要。基于 **Astro** 的纯静态站点，原生 CSS + 设计 token、无框架运行时 JS；本地构建后以静态文件部署到阿里云 ECS + Nginx（更新发布须主人确认）。
+**个人作品集展示网页（portfolio showcase）**：介绍自己（显示名占位「站长」、身份 / 一句话简介「26 届 · 数学与计算机」）+ 展示 GitHub 项目（默认 `cpp-snake-game`、`my-blog` 两个，点击卡片直达 GitHub 仓库），配上喜欢的 UI 与动效。**文章模块自 v1.5（2026-12-25）起暂停（待主人构思）**：当前站点不显示任何文章界面、不生成文章路由，文章源文件与组件保留为待恢复资产。基于 **Astro** 的纯静态站点，原生 CSS + 设计 token、无框架运行时 JS；本地构建后以静态文件部署到阿里云 ECS + Nginx（更新发布须主人确认）。
 
 - **GitHub 仓库**：<https://github.com/hjh20260630/my-blog>（`origin = git@github.com:hjh20260630/my-blog.git`）
 - **主人 GitHub**：<https://github.com/hjh20260630>（站点展示的项目来自此账号的公开仓库）
 - **当前分支流程**：`main` 为稳定主线；基础版开发在 `feat/blog-v1` 分支（独立 worktree，由 pm 分配），由执行者按里程碑提交并推送，pm 验收后合并 `main` 并推送；给主人的 compare / PR 链接形如 `https://github.com/hjh20260630/my-blog/compare/main...feat/blog-v1`。
 
-> **当前阶段（v1.4，2026-12-25）**：定位已按主人两轮指示调整为「个人作品集展示网页（portfolio showcase）」（`docs/plan.md` D8 / D9）：介绍自己 + 展示 2 个 GitHub 项目（`cpp-snake-game`、`my-blog`；不放 StudyHub），配上喜欢的 UI 与动效，文章更次要（首页「最近写作」最多 2 篇）。**M1.5 最小版已上线**：`http://123.56.119.236/`（commit `dea325e`，线上为旧版首页「站长 + 简介 + 最近写作」/ 文章列表 / 一篇文章）。v1.4 的首页重构（Hero「站长 / 26 届 · 数学与计算机」→ 简介摘要 → 项目 → 最近写作 ≤ 2）、`/projects/` 项目页、UI 与动效属 M2；`docs/design.md` v1.4（含 UI 与动效规范、首页顺序、2 个项目、导航 4 项、页眉页脚无 GitHub 入口等）已按 `docs/plan.md` 对齐，待执行者实施；随后 M3（RSS / SEO / 质量 / 验收）与 M4（完整版发布、域名 / HTTPS / 备案，须主人确认）。每个里程碑含学习验收（`docs/plan.md` 10.2、10.2.1）。
-> 显示名「站长」、简介摘要 / 关注方向 / 关于页内容目前为占位，身份 / 一句话简介为「26 届 · 数学与计算机」，域名用占位 `https://example.com`，详见 `docs/plan.md` 第 0 节；`bots/` 已移出仓库（`.gitignore` 忽略，仅保留本地）；部署更新尚未执行（须主人明确确认）。
+> **当前阶段（v1.5，2026-12-25）**：按主人最新指示（`docs/plan.md` D10）**暂停文章模块 / 暂时关闭文章界面**——当前站点只保留个人作品集：首页 Hero → 简介摘要 → 项目、`/projects/`、`/about/`、404、深色模式、响应式、UI 与动效；导航 3 项（首页 / 项目 / 关于），页脚无 RSS，不再生成 `/posts/`、`/posts/<slug>/`、`/tags/`、`/tags/<tag>/`、`/archive/`、`/rss.xml`；文章源文件、posts 最小 schema、`src/lib/posts.ts`、`PostCard.astro` 等保留为「待恢复资产」（详见 `docs/plan.md` 第 13 节）。**M1.5 最小版已上线**：`http://123.56.119.236/`（commit `dea325e`，线上仍是旧版含文章入口）。v1.5 改造属 M2（`docs/plan.md` 10.3 的 T2.3、T2.7–T2.11）；`docs/design.md` 当前 v1.4，v1.5 差异（首页移除「最近写作」、导航 3 项、页脚无 RSS、文章页隐藏）需 designer 同步后再由执行者实施并验收；随后 M3（SEO / 可访问性 / 性能 / 验收，无 RSS）与 M4（v1.5 完整版发布、域名 / HTTPS / 备案，须主人确认）。每个里程碑含学习验收（`docs/plan.md` 10.2、10.2.1）。
+> 显示名「站长」、简介摘要 / 关注方向 / 关于页内容目前为占位，身份 / 一句话简介为「26 届 · 数学与计算机」，域名用占位 `https://example.com`，详见 `docs/plan.md` 第 0 节；`bots/` 已移出仓库（`.gitignore` 忽略，仅保留本地）；文章源文件保留为待恢复资产、当前不生成页面；部署更新尚未执行（须主人明确确认）。
 
 ## 文档索引
 
 | 文档 | 内容 | 维护者 |
 |---|---|---|
 | [`docs/plan.md`](docs/plan.md) | **方案规划（权威）**：目标与范围、信息架构、路由、内容模型、技术选型与 ADR、关键实现方案、质量基线、任务拆解与 DoD、部署草案、待确认问题 | 策划者（architect） |
-| [`docs/design.md`](docs/design.md) | 视觉与体验规范：设计方向、颜色 / 字体 / 间距 / 断点、页面与组件视觉规范、响应式、可访问性、深色模式与防闪烁（**v1.4 已按 plan 对齐**：首页 Hero → 简介摘要 → 项目 → 最近写作 ≤ 2；项目只 2 个；Hero 身份行即 `profile.headline`；导航 4 项 + 主题切换；**页眉 / 页脚均无 GitHub 入口**，GitHub 入口在 Hero / 首页项目区 / `/projects/` / 关于页页首；页脚仅版权 + `footerNote` + RSS + 已配置联系；含 UI 与动效规范与 `prefers-reduced-motion`） | 美术策划（designer） |
+| [`docs/design.md`](docs/design.md) | 视觉与体验规范：设计方向、颜色 / 字体 / 间距 / 断点、页面与组件视觉规范、响应式、可访问性、深色模式与防闪烁（当前 **v1.4**，已按 plan v1.4 对齐：首页 Hero → 简介摘要 → 项目 → 最近写作 ≤ 2；2 个项目；Hero 身份行即 `profile.headline`；导航 4 项 + 主题切换；页眉 / 页脚均无 GitHub 入口；页脚含 RSS；含 UI 与动效规范与 `prefers-reduced-motion`。**v1.5 差异尚未同步**：首页移除「最近写作」、导航 3 项（首页 / 项目 / 关于）、页脚无 RSS、文章页隐藏——待 designer 按 `docs/plan.md` v1.5 更新后由执行者实施与验收） | 美术策划（designer） |
 | [`docs/design-tokens.css`](docs/design-tokens.css) | 设计 token 源文件（浅 / 深色、字体字号、间距、圆角、动效），被站点全局样式直接引入 | 美术策划（designer） |
 | [`AGENTS.md`](AGENTS.md) | 开工入口（一页）：必读文档与冲突规则、角色边界、验证命令、禁止事项、交付格式 | 策划者（architect） |
 | `bots/` | Orca Bot 角色模板（pm / architect / designer / builder，10 个文件）；已按主人决定移出仓库，由 `.gitignore` 忽略，仅保留在本地供 Orca 使用（历史提交 `faeaba9` 中仍有记录，未改写历史）；**不属于站点代码，请勿在仓库中重新跟踪或修改** | — |
@@ -24,13 +24,13 @@
 ## 技术栈
 
 - **框架**：Astro 7 静态输出（`output: 'static'`），无适配器、无 SSR。
-- **内容**：站点与个人资料集中在 `src/config/site.ts`（`profile` / `doing` / `interests` / `contact`），GitHub 项目列表集中在 `src/config/projects.ts`（`PROJECTS`）；文章用 Markdown + Content Collections（`glob` loader）+ Zod 校验 frontmatter；关于页 = `about.md` 一人简介 + `site.ts` 里的个人资料。
+- **内容**：站点与个人资料集中在 `src/config/site.ts`（`profile` / `doing` / `interests` / `contact`；`nav` 3 项；无 `homeLatestCount`），GitHub 项目列表集中在 `src/config/projects.ts`（`PROJECTS`，默认 2 个）；关于页 = `about.md`（`pages` 集合）+ `site.ts` 里的个人资料。`src/content/posts/`、posts 最小 schema、`src/lib/posts.ts`、`PostCard` 等保留为待恢复资产，当前不生成页面、不被生效页面引用。
 - **样式**：原生 CSS + `docs/design-tokens.css` 自定义属性 + 组件 scoped `<style>`；不用 Tailwind / CSS-in-JS / UI 库。
 - **客户端 JS**：主题切换（内联 head 初始化 + 小模块脚本，≈ 1–2 KB gzip）+ 可选轻量动效脚本（原生 JS，CSS 优先；总 JS 目标 ≤ 10 KB gzip；无框架运行时）；深色默认跟随系统，手动切换后记住选择。
-- **UI 与动效**：按 `docs/design.md` v1.4 的 UI 与动效规范；允许展示性动效与微交互，但必须尊重 `prefers-reduced-motion`、不阻塞内容、不影响可读性与性能、不自动播放音视频（边界见 `docs/plan.md` 8.2 / 8.3）。
-- **代码高亮**：构建期 Shiki，自定义主题映射设计 token（`src/styles/shiki-theme.json`）。
-- **RSS**：`@astrojs/rss` 静态端点 `/rss.xml`（摘要输出，`<head>` 自动发现）。
-- **包管理**：pnpm；**部署**：本地构建 + 静态文件上传 ECS（Ubuntu 24.04）+ Nginx。M1.5 最小版已于 2026-12-25 上线 `http://123.56.119.236/`（commit `dea325e`）；完整版（含 v1.4 首页与 `/projects/`）更新发布与域名 / HTTPS / 备案在 M4，见 `docs/plan.md` 第 11 节，须主人明确确认。
+- **UI 与动效**：按 `docs/design.md`（v1.5 同步后）的 UI 与动效规范；允许展示性动效与微交互，但必须尊重 `prefers-reduced-motion`、不阻塞内容、不影响可读性与性能、不自动播放音视频（边界见 `docs/plan.md` 8.2 / 8.3）。
+- **代码高亮【暂停 / 待恢复】**：构建期 Shiki，自定义主题映射设计 token（`src/styles/shiki-theme.json` 保留；文章暂停期间不渲染代码块）。
+- **RSS【暂停 / 待恢复】**：`@astrojs/rss` 静态端点 `/rss.xml`（保留依赖；当前不生成、无页脚 / `<head>` 入口）。
+- **包管理**：pnpm；**部署**：本地构建 + 静态文件上传 ECS（Ubuntu 24.04）+ Nginx。M1.5 最小版已于 2026-12-25 上线 `http://123.56.119.236/`（commit `dea325e`，旧版含文章）；v1.5 完整版（作品集首页、`/projects/`、`/about/`、404；文章模块暂停）更新发布与域名 / HTTPS / 备案在 M4，见 `docs/plan.md` 第 11 节，须主人明确确认。
 
 ## 环境要求
 
@@ -46,14 +46,14 @@
 
 ```bash
 pnpm install        # 安装依赖（使用 pnpm-lock.yaml；首次/CI 可加 --frozen-lockfile）
-pnpm dev            # 开发服务器 http://localhost:4321/（热更新；草稿文章可见）
+pnpm dev            # 开发服务器 http://localhost:4321/（热更新；当前预览 /、/projects/、/about/、404）
 pnpm check          # 类型与内容校验（astro check）
 pnpm build          # 校验 + 生产构建，输出到 dist/
-pnpm preview        # 本地预览 dist/（http://localhost:4321/），验证 404、/rss.xml、尾斜杠
+pnpm preview        # 本地预览 dist/（http://localhost:4321/），验证当前页面、404、尾斜杠
 ```
 
-- 页面 URL 统一带尾斜杠（如 `/posts/hello-world/`）；带扩展名的端点不带尾斜杠（`/rss.xml`、`/robots.txt`）。
-- 构建产物在 `dist/`（已 gitignore）：`dist/404.html` 为 404 页面，`dist/rss.xml` 为订阅源。
+- 页面 URL 统一带尾斜杠（如 `/projects/`、`/about/`、`/about/#contact`）；`/robots.txt` 带扩展名不带尾斜杠；文章路由 `/posts/` 等随文章模块暂停不生成（恢复时 `/posts/<slug>/` 沿用尾斜杠，`/rss.xml` 不带尾斜杠）。
+- 构建产物在 `dist/`（已 gitignore）：当前只含 `/`、`/projects/`、`/about/`、`/404.html`（+ `robots.txt`、`favicon.svg`、`_astro/`、可选 `images/`）；**不含** `/posts/`、`/tags/`、`/archive/`、`/rss.xml`。`dist/404.html` 为自定义 404 页面（Nginx `error_page` 承接旧文章地址与失效路径）。
 - 本机环境（写作时）：Node v24.21.0、pnpm 12.5.1。
 
 ## 目录结构（目标态）
@@ -63,71 +63,75 @@ my-blog/
 ├─ README.md                      # 本文件（开工文档，策划者维护）
 ├─ AGENTS.md                      # 开工入口（必读文档 / 角色边界 / 验证命令 / 禁止事项）
 ├─ docs/
-│  ├─ plan.md                     # 方案规划
-│  ├─ design.md                   # 视觉与体验规范
+│  ├─ plan.md                     # 方案规划（v1.5）
+│  ├─ design.md                   # 视觉与体验规范（当前 v1.4；待 designer 按 v1.5 同步：首页无文章区、导航 3 项、页脚无 RSS）
 │  └─ design-tokens.css           # 设计 token 源
 ├─ public/
 │  ├─ favicon.svg
 │  ├─ og-default.png              # 可选：默认分享图 1200×630
 │  ├─ robots.txt
-│  └─ images/posts/<slug>/…       # 文章图片
+│  └─ images/posts/<slug>/…       # 【暂停 / 待恢复】文章图片
 ├─ src/
 │  ├─ config/
-│  │  ├─ site.ts                  # 站点与个人资料唯一来源（profile.bio/focus/github、doing/interests/contact、导航、首页数量）
+│  │  ├─ site.ts                  # 站点与个人资料唯一来源（profile.bio/focus/github、doing/interests/contact、nav 3 项、homeProjectCount；无 homeLatestCount）
 │  │  └─ projects.ts              # GitHub 项目列表（name / description / repoUrl / language? / tags?；数组顺序即展示顺序）
-│  ├─ content.config.ts           # posts / pages 集合与 frontmatter schema
+│  ├─ content.config.ts           # pages 集合（生效）+ posts 最小 schema（待恢复资产）
 │  ├─ content/
-│  │  ├─ posts/<slug>.md          # 文章
+│  │  ├─ posts/<slug>.md          # 【暂停 / 待恢复资产】文章（如 hello-world.md；不生成页面）
 │  │  └─ pages/about.md           # 关于页一人简介正文
 │  ├─ lib/
-│  │  ├─ posts.ts                 # 排序、草稿过滤、标签聚合、归档、上下篇、摘要、阅读时长
+│  │  ├─ posts.ts                 # 【暂停 / 待恢复资产】排序、草稿过滤、标签聚合、归档、上下篇、摘要、阅读时长
 │  │  ├─ projects.ts              # 项目数据读取与校验（getAllProjects / getHomeProjects）
-│  │  └─ format.ts                # UTC 日期格式化
+│  │  └─ format.ts                # 【暂停 / 待恢复资产】UTC 日期格式化
 │  ├─ layouts/BaseLayout.astro
 │  ├─ components/
-│  │  ├─ BaseHead.astro           # title/description/canonical/OG/RSS/主题脚本
-│  │  ├─ SiteHeader.astro / SiteFooter.astro / ThemeToggle.astro
+│  │  ├─ BaseHead.astro           # title/description/canonical/OG/主题脚本（无 RSS 自动发现）
+│  │  ├─ SiteHeader.astro / SiteFooter.astro / ThemeToggle.astro  # 导航 3 项（首页 / 项目 / 关于）；页脚无 RSS
 │  │  ├─ ProfileHero.astro        # 首页个人 Hero：我是谁 + 一句话简介 + 关于我 / GitHub 主页 / 联系（按配置显示）
 │  │  ├─ ProfileSummary.astro     # 首页个人简介摘要：profile.bio 段落 + profile.focus 标签
 │  │  ├─ ProjectCard.astro        # 项目卡片：整卡外链新标签打开 GitHub 仓库
 │  │  ├─ DoingList.astro          # 关于页「最近在做」列表（SITE.doing）
 │  │  ├─ ContactLinks.astro       # 联系入口（关于页 / 页脚；SITE.contact）
-│  │  ├─ PostCard.astro / TagList.astro / FilterPills.astro
-│  │  └─ TableOfContents.astro
+│  │  ├─ PostCard.astro / TagList.astro / FilterPills.astro / TableOfContents.astro  # 【暂停 / 待恢复资产】文章组件（不被引用）
 │  ├─ pages/
-│  │  ├─ index.astro              # /（Hero → 简介摘要 → 项目 → 最近写作 ≤ 2）
+│  │  ├─ index.astro              # /（Hero → 简介摘要 → 项目；无「最近写作」）
 │  │  ├─ projects/index.astro     # /projects/ 全部项目 + GitHub 主页入口
-│  │  ├─ posts/index.astro        # /posts/（页头有「按年归档 →」「全部标签 →」）
-│  │  ├─ posts/[id].astro         # /posts/<slug>/
-│  │  ├─ tags/index.astro         # /tags/
-│  │  ├─ tags/[tag].astro         # /tags/<tag>/
-│  │  ├─ archive/index.astro      # /archive/
 │  │  ├─ about.astro              # /about/
-│  │  ├─ rss.xml.ts               # /rss.xml
-│  │  └─ 404.astro                # /404.html
+│  │  └─ 404.astro                # /404.html（出口：回到首页 / 查看项目）
+│  ├─ parked/                     # 【暂停 / 待恢复】从 src/pages/ 移出的文章路由源文件（不参与路由；目录名由执行者定）
+│  │  ├─ posts/index.astro / posts/[id].astro
+│  │  ├─ tags/index.astro / tags/[tag].astro
+│  │  ├─ archive/index.astro
+│  │  └─ rss.xml.ts
 │  └─ styles/
 │     ├─ global.css               # 引入 docs/design-tokens.css + reset/base/.prose/代码块
-│     └─ shiki-theme.json         # Shiki 主题：scope → var(--color-code-*)
+│     └─ shiki-theme.json         # 【暂停 / 待恢复】Shiki 主题：scope → var(--color-code-*)
 ├─ astro.config.mjs               # site（来自 SITE.url）、trailingSlash、shiki 等
 ├─ package.json / pnpm-lock.yaml / tsconfig.json / .nvmrc / .gitignore  # .gitignore 忽略 node_modules/、.pnpm-store/、dist/、.astro/、.output/、coverage/、.env*、*.log、.cache/、.turbo/、.vscode/、.idea/、.DS_Store、Thumbs.db、bots/
 ├─ bots/                          # 本地 Orca Bot 模板（10 个文件）；已移出仓库、由 .gitignore 忽略，仅保留本地供 Orca 使用（不进入仓库；历史提交 faeaba9 中仍有记录）
 └─ dist/                          # 构建产物（gitignore）
 ```
 
-更完整的职责说明、组件契约与命名约定见 `docs/plan.md` 第 5、7.6 节。
+更完整的职责说明、组件契约与命名约定见 `docs/plan.md` 第 5、7.6 节；文章模块的暂停范围、保留资产与恢复清单见 `docs/plan.md` 第 13 节。
 
-## 如何写一篇新文章
+## 文章模块暂停（待恢复）
 
-> 文章是本站的**次要内容**：首页只展示最新 2 篇「最近写作」（位于简介与项目之后），完整文章列表在 `/posts/`（页头有「按年归档」「全部标签」入口）。写作流程如下，仍按需使用。
+> **v1.5（2026-12-25，D10）起文章模块暂停（待主人构思）**：当前站点只展示个人作品集，**不显示任何文章界面**（首页无「最近写作」、导航无「文章」、无文章卡片 / 链接、页脚无 RSS），**不生成文章路由**（`/posts/`、`/posts/<slug>/`、`/tags/`、`/tags/<tag>/`、`/archive/`、`/rss.xml` 均不产出，Nginx 由自定义 404 承接）。文章源文件（`src/content/posts/hello-world.md`）、posts 最小 schema、`src/lib/posts.ts`、`src/lib/format.ts`、`PostCard.astro`、`TagList.astro`、`FilterPills.astro`、`TableOfContents.astro`、`shiki-theme.json` 与移出 `src/pages/` 的文章路由文件（如 `src/parked/`）**保留为待恢复资产，请勿删除、勿引用到生效页面**；恢复清单见 `docs/plan.md` 第 13 节。
+>
+> 以下写作约定**当前不生效、不生成页面**，保留供主人构思后恢复参考（字段与规则如 `category`、`cover`、标签、RSS 等，以恢复时的 `docs/plan.md` 为准；Q3 / Q5 / Q6 目前待主人构思）。恢复时先更新 `docs/plan.md` 与 `docs/design.md`，再把路由文件移回 `src/pages/` 并按此操作。
 
-### 1. 新建文件并命名
+### 恢复后如何写一篇新文章
+
+> （恢复后）文章是本站的次要内容：首页最多展示最新 2 篇「最近写作」（位于简介与项目之后），完整文章列表在 `/posts/`（页头有「按年归档」「全部标签」入口）。
+
+#### 1. 新建文件并命名
 
 新建 `src/content/posts/<slug>.md`。
 
 - `<slug>` 即文章 URL，规则：`^[a-z0-9]+(?:-[a-z0-9]+)*$`（小写英文、数字、连字符，2–60 字符）；中文标题用英文或拼音，例如 `astro-blog-notes.md` → `/posts/astro-blog-notes/`。
 - **发布后不要改名**：旧链接、RSS 与外部分享会失效。
 
-### 2. 写 frontmatter 与正文
+#### 2. 写 frontmatter 与正文
 
 ```markdown
 ---
@@ -165,7 +169,7 @@ draft: false                       # true 时仅 pnpm dev 可见，生产构建�
 - 新标签首次出现在已发布文章中时，自动生成对应标签页。
 - 标题为页面唯一 `h1`；正文里的小节从 `##`（`h2`）开始，最多用到 `####`（`h4`）；有 ≥ 2 个 `h2` / `h3` 时文章页会自动出现目录。
 
-### 3. 图片放哪
+#### 3. 图片放哪
 
 - 放在 `public/images/posts/<slug>/`，文中用站内绝对路径引用：
 
@@ -177,7 +181,7 @@ draft: false                       # true 时仅 pnpm dev 可见，生产构建�
 - 封面放同目录 `cover.webp`，并在 frontmatter 填 `cover` 与 `coverAlt`。
 - `public/` 下的文件总会复制到 `dist/`：草稿文章若不想让图片被提前访问，先不要放进 `public/`。
 
-### 4. 本地检查后再交付
+#### 4. 恢复后在本地检查再交付
 
 ```bash
 pnpm check
@@ -187,6 +191,7 @@ pnpm preview
 
 - 打开 `/posts/<slug>/` 检查标题、日期、目录、代码块、图片；打开 `/posts/`、`/tags/`、`/archive/` 确认收录；确认 `draft: true` 的文章未出现在 `dist/`。
 - 跑 `pnpm build` 时 schema 会校验 frontmatter，字段错误会直接构建失败，按报错修正即可。
+- **当前暂停期间**：不要执行上述写作流程产出页面；改动文章文件不会生成路由，但请保持待恢复资产不被引用、不被删除。
 
 ## 配置在哪里改
 
@@ -203,14 +208,14 @@ pnpm preview
 | 最近在做（关于页） | `src/config/site.ts` → `doing` | 数组，每项 `{ title, detail, href? }`；空数组 `[]` → 关于页整块隐藏 |
 | 写作与兴趣（关于页，可选） | `src/config/site.ts` → `interests` | 字符串数组；空数组 `[]` → 整块隐藏 |
 | 联系入口（邮箱 / 社交） | `src/config/site.ts` → `contact.email` / `contact.social` | 任一有值时才显示（首页「联系」按钮、关于页联系区块、页脚）；都为空则三处都隐藏；只放主人确认过的信息，不要编造账号（GitHub 主页放 `profile.github`，不重复放这里） |
-| 站点域名（canonical / OG / RSS 绝对链接） | `src/config/site.ts` → `url` | `https://` 开头、无尾斜杠；`astro.config.mjs` 的 `site` 自动引用它；改后重新构建 |
-| 主导航 | `src/config/site.ts` → `nav` | 默认：首页 `/`、项目 `/projects/`、文章 `/posts/`、关于 `/about/`（归档、标签不占主导航，入口在 `/posts/` 页头与文章详情） |
-| 首页文章数 / 项目数 | `src/config/site.ts` → `homeLatestCount` / `homeProjectCount` | 均默认 2；`homeLatestCount` 是首页「最近写作」最多篇数（次要内容），`homeProjectCount` 是首页项目区最多项目数（`/projects/` 始终展示全部）；首页不再有主题区（无 `homeTopicCount`） |
+| 站点域名（canonical / OG 绝对链接） | `src/config/site.ts` → `url` | `https://` 开头、无尾斜杠；`astro.config.mjs` 的 `site` 自动引用它；改后重新构建（RSS 随文章模块暂停） |
+| 主导航 | `src/config/site.ts` → `nav` | 固定 **3 项**：首页 `/`、项目 `/projects/`、关于 `/about/`（右侧主题切换；无「文章」项；页眉 / 页脚均无 GitHub 入口） |
+| 首页项目数 | `src/config/site.ts` → `homeProjectCount` | 默认 2；首页项目区最多展示的项目数（`/projects/` 始终展示全部）；首页不再有主题区（无 `homeTopicCount`）；`homeLatestCount` 已随文章模块暂停从 `SITE` 移除（原默认 2，恢复时加回，见 `docs/plan.md` 第 13 节） |
 | 关于页一人简介正文（经历 / 关注方向 / 个人特点） | `src/content/pages/about.md` | Markdown；frontmatter：`title`（默认「关于我」）/ `description?` / `updatedDate?`；「最近在做」「联系」不写这里 |
-| 文章 | `src/content/posts/<slug>.md` | 见上节；文章是次要内容，首页只展示最近 2 篇 |
+| 文章【暂停 / 待恢复】 | `src/content/posts/<slug>.md` | 当前不生成页面、无任何入口；源文件、posts 最小 schema 与相关组件保留为待恢复资产（见上节与 `docs/plan.md` 第 13 节） |
 | 视觉规范与 token（颜色 / 字号 / 间距 / 断点 / 动效） | 先改 `docs/design.md` + `docs/design-tokens.css`（美术策划） | 组件只引用语义变量（如 `var(--color-accent)`），不写裸值；`src/styles/global.css` 通过 `@import "../../docs/design-tokens.css"` 直接引入 |
 | 全局样式与正文排版 | `src/styles/global.css` | reset、基础排版、`.prose`、代码块容器、辅助类 |
-| 代码高亮映射 | `src/styles/shiki-theme.json` | TextMate scope → `var(--color-code-*)`（见 `docs/plan.md` 7.3） |
+| 代码高亮映射【暂停 / 待恢复】 | `src/styles/shiki-theme.json` | TextMate scope → `var(--color-code-*)`（见 `docs/plan.md` 7.3；文章暂停时保留、不渲染代码块） |
 | 默认分享图 | `public/og-default.png` | 可选，1200×630；未提供时不输出 `og:image` |
 | 站点图标 | `public/favicon.svg` | 按 design 的 `M` 标记 |
 | 抓取规则 | `public/robots.txt` | 域名确定后再加 `Sitemap:` 行 |
@@ -246,14 +251,14 @@ export const SITE = {
   nav: [
     { label: '首页', href: '/' },
     { label: '项目', href: '/projects/' },
-    { label: '文章', href: '/posts/' },
     { label: '关于', href: '/about/' },
   ],
   footerNote: '个人简介与项目',              // 留空则隐藏
-  homeLatestCount: 2,                       // 首页「最近写作」最多篇数（次要内容）
   homeProjectCount: 2,                      // 首页项目区最多项目数（/projects/ 展示全部）
 } as const;
 ```
+
+> **v1.5 变更**：`nav` 为 3 项（移除「文章」`/posts/`）；`homeLatestCount` 已从 `SITE` 移除（原默认 2；恢复文章模块时加回，见 `docs/plan.md` 第 13 节）。
 
 ### 个人资料（作品集简介）怎么改
 
@@ -332,6 +337,7 @@ export const PROJECTS: Project[] = [
 
 - 执行者负责 `src/`、`public/`、`astro.config.mjs`、`package.json`、`tsconfig.json` 等实现文件；**不修改** `docs/plan.md`、`docs/design.md`、`docs/design-tokens.css` 与本地 `bots/` 模板。发现方案或视觉需要调整 → 先回报 pm，由对应负责人改文档。
 - 每个任务对照 `docs/plan.md` 第 10 节的 DoD；完成后汇报：**做了什么 / 提交与推送（分支 + 提交哈希）/ 验证命令与结果 / 偏差与待确认**。
+- **当前验收范围（v1.5）**：对照 `docs/plan.md` 1.3 成功标准与附录 A（只列作品集生效范围：首页 Hero → 简介摘要 → 项目、`/projects/`、`/about/`、404、深色模式、UI 与动效、SEO / 可访问性 / 性能）；构建产物只含 `/`、`/projects/`、`/about/`、`/404.html`（+ robots / favicon / `_astro/`），不含 `/posts/`、`/tags/`、`/archive/`、`/rss.xml`，页面无任何文章入口；暂停项（T2.1、T2.2、T2.4–T2.6、T3.1 与 Q3 / Q5 / Q6）不计入当前验收（恢复见 `docs/plan.md` 第 13 节）；`docs/design.md` 需先由 designer 按 v1.5 同步（首页无文章区、导航 3 项、页脚无 RSS、文章页隐藏）。
 - 视觉问题由 designer 判定并给具体修改意见；规划 / 路由 / 字段问题由策划者判定。
 
 ### GitHub 协作流程
@@ -340,7 +346,7 @@ export const PROJECTS: Project[] = [
 - **开发分支与 worktree**：基础版开发在 `feat/blog-v1` 分支（独立 worktree，由 pm 分配）。执行者按里程碑（M1 / M1.5 / M2 / M3 批次）完成并自检后提交，然后推送分支：`git push -u origin feat/blog-v1`。
 - **提交前自查**：`git status` 与 `git diff --staged` 核对改动范围；确认不含 `node_modules/`、`dist/`、`.astro/`、`.env`、`.env.*`、token / 密钥 / 隐私信息、日志或无关文件；`bots/` 已移出仓库并由 `.gitignore` 忽略，不纳入提交，执行者不改动本地 `bots/`。
 - **验收与合并**：执行者推送分支后，由 pm（规划）+ designer（视觉）验收。验收通过后由 **pm** 合并 `main` 并 `git push origin main`（普通推送，不 force），再把 compare / PR 链接交给主人：`https://github.com/hjh20260630/my-blog/compare/main...feat/blog-v1`。当前本机没有 `gh` CLI 且 GitHub 连接器未连接，暂不能由 CLI 建 PR，先用 compare 链接；具备条件时优先用 Pull Request。
-- **合并 ≠ 部署**：合并到 `main` 只代表代码入库；M1.5 最小版已于 2026-12-25 上线（`http://123.56.119.236/`，commit `dea325e`）；后续完整版（含 v1.4 首页与 `/projects/`）更新发布与域名 / HTTPS / 备案（M4）仍需主人明确确认后按 `docs/plan.md` 第 11 节执行。
+- **合并 ≠ 部署**：合并到 `main` 只代表代码入库；M1.5 最小版已于 2026-12-25 上线（`http://123.56.119.236/`，commit `dea325e`）；后续 v1.5 完整版（作品集首页、`/projects/`、`/about/`、404；文章模块暂停）更新发布与域名 / HTTPS / 备案（M4）仍需主人明确确认后按 `docs/plan.md` 第 11 节执行。
 
 ### 分支
 
@@ -373,6 +379,6 @@ export const PROJECTS: Project[] = [
 ## 部署（M1.5 已上线；后续发布须主人明确确认）
 
 - 方案见 `docs/plan.md` 第 11 节：本地 `pnpm build` → 产物上传到 ECS（Ubuntu 24.04，Nginx）的 release 目录 → `current` 软链切换 → Nginx 静态服务 + 自定义 404 + 缓存 / gzip；保留最近 release 支持回滚。
-- **现状**：M1.5 最小版已于 2026-12-25 上线 `http://123.56.119.236/`（`<ECS_IP>` = `123.56.119.236`，commit `dea325e`；线上为旧版首页「站长 + 简介 + 最近写作」+ `/posts/` + `/posts/hello-world/`）。
-- **待发布**：v1.4 的个人作品集首页（简介 + GitHub 项目 + UI 与动效）与 `/projects/` 在 M2 完成、M3 验收后，由主人确认再按第 11.5 节更新发布（M4 T4.1）；域名解析、HTTPS 与备案（M4 T4.2–T4.3）同样须主人提供参数并明确确认。
-- 部署 / 更新发布涉及的所有占位符（ECS 公网 IP、SSH 用户、域名、HTTPS 方式、备案）与执行时机均须主人明确确认后另行安排；合并或推送到 GitHub `main` 不等于上线。
+- **现状**：M1.5 最小版已于 2026-12-25 上线 `http://123.56.119.236/`（`<ECS_IP>` = `123.56.119.236`，commit `dea325e`；线上为旧版：首页「站长 + 简介 + 最近写作」、`/posts/` 与 `/posts/hello-world/`）。
+- **待发布（v1.5）**：个人作品集首页（Hero → 简介摘要 → 项目，无「最近写作」）、`/projects/`、`/about/`、404、导航 3 项、页脚无 RSS、深色模式与 UI / 动效在 M2 完成（T2.3、T2.7–T2.11）、M3 验收（T3.2–T3.6），由主人确认后再按第 11.5 节更新发布（M4 T4.1）；发布后 `/posts/`、`/tags/`、`/archive/`、`/rss.xml` 等暂停路径由自定义 404 承接。域名解析、HTTPS 与备案（M4 T4.2–T4.3）同样须主人提供参数并明确确认。
+- 部署 / 更新发布涉及的所有占位符（ECS 公网 IP、SSH 用户、域名、HTTPS 方式、备案）与执行时机均须主人明确确认后另行安排；合并或推送到 GitHub `main` 不等于上线；线上 M1.5 旧版含文章入口，v1.5 发布前不自动改变。
