@@ -92,7 +92,16 @@
   /* Motion */
   --motion-fast: 140ms;
   --motion-normal: 200ms;
+  --motion-enter: 480ms;
+  --motion-reveal: 560ms;
+  --motion-stagger: 70ms;
+  --motion-line: 520ms;
+  --motion-ambient: 12s;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --motion-reveal-offset: 16px;
+  --motion-card-lift: -3px;
+  --motion-arrow-shift: 3px;
 }
 
 [data-theme="dark"] {
@@ -169,5 +178,13 @@
   :root {
     --motion-fast: 0ms;
     --motion-normal: 0ms;
+    --motion-enter: 0ms;
+    --motion-reveal: 0ms;
+    --motion-stagger: 0ms;
+    --motion-line: 0ms;
+    --motion-ambient: 0ms;
+    --motion-reveal-offset: 0px;
+    --motion-card-lift: 0px;
+    --motion-arrow-shift: 0px;
   }
 }
