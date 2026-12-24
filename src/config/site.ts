@@ -25,11 +25,9 @@ export const SITE = {
   nav: [
     { label: '首页', href: '/' },
     { label: '项目', href: '/projects/' },
-    { label: '文章', href: '/posts/' },
     { label: '关于', href: '/about/' },
   ],
   footerNote: '个人简介与项目',
-  homeLatestCount: 2,
   homeProjectCount: 2,
 } as const;
 

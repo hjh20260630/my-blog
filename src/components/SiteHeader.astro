@@ -6,9 +6,6 @@ const pathname = Astro.url.pathname;
 
 function isCurrent(href: string): boolean {
   if (href === '/') return pathname === '/';
-  if (href === '/posts/') {
-    return ['/posts/', '/tags/', '/archive/'].some((prefix) => pathname.startsWith(prefix));
-  }
   return pathname.startsWith(href);
 }
 ---
