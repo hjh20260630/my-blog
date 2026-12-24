@@ -1,0 +1,78 @@
+---
+import { SITE } from '../config/site';
+---
+
+<section class="hero" aria-labelledby="hero-name">
+  <p class="hero-kicker">
+    <span class="hero-mark" aria-hidden="true">M</span>
+    <span class="hero-rule" aria-hidden="true"></span>
+    <span>{SITE.title}</span>
+  </p>
+  <h1 id="hero-name">{SITE.profile.name}</h1>
+  <p class="hero-headline">{SITE.profile.headline}</p>
+</section>
+
+<style>
+  .hero {
+    padding-block: var(--space-8) var(--space-12);
+    border-bottom: var(--border-width) solid var(--color-border);
+  }
+
+  .hero-kicker {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin-bottom: var(--space-6);
+    color: var(--color-text-muted);
+    font-size: var(--text-meta);
+    line-height: var(--leading-meta);
+  }
+
+  .hero-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border: var(--border-width) solid var(--color-accent);
+    border-radius: var(--radius-sm);
+    color: var(--color-accent);
+    font-family: var(--font-serif);
+    font-weight: 600;
+  }
+
+  .hero-rule {
+    width: 1px;
+    height: 18px;
+    background-color: var(--color-accent);
+  }
+
+  h1 {
+    font-size: var(--text-display);
+    line-height: var(--leading-display);
+    letter-spacing: -0.01em;
+  }
+
+  .hero-headline {
+    margin-top: var(--space-4);
+    max-width: var(--reading-max);
+    font-size: var(--text-h3);
+    line-height: var(--leading-h3);
+    color: var(--color-text-muted);
+  }
+
+  @media (max-width: 639px) {
+    .hero {
+      padding-block: var(--space-4) var(--space-8);
+    }
+
+    .hero-kicker {
+      margin-bottom: var(--space-4);
+    }
+
+    .hero-headline {
+      font-size: var(--text-summary);
+      line-height: var(--leading-summary);
+    }
+  }
+</style>

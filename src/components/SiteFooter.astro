@@ -14,10 +14,11 @@ const copyright = currentYear > SITE.startYear
       <span>{copyright}</span>
       {SITE.footerNote.trim() && <span class="footer-note">{SITE.footerNote}</span>}
     </p>
-    <div class="footer-right">
-      <a class="footer-link" href="/rss.xml">RSS</a>
-      {contactAvailable() && <ContactLinks variant="inline" />}
-    </div>
+    {contactAvailable() && (
+      <div class="footer-right">
+        <ContactLinks variant="inline" />
+      </div>
+    )}
   </div>
 </footer>
 
@@ -55,18 +56,5 @@ const copyright = currentYear > SITE.startYear
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-4);
-  }
-
-  .footer-link {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    color: var(--color-text-muted);
-    text-decoration: none;
-  }
-
-  .footer-link:hover {
-    color: var(--color-accent);
-    text-decoration: underline;
   }
 </style>

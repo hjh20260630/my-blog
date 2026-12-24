@@ -19,8 +19,6 @@ export const SITE = {
   nav: [
     { label: '首页', href: '/' },
     { label: '文章', href: '/posts/' },
-    { label: '归档', href: '/archive/' },
-    { label: '关于', href: '/about/' },
   ],
   footerNote: '个人主页与写作',
   homeLatestCount: 5,

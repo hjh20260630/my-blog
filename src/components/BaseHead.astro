@@ -23,7 +23,6 @@ const {
 
 const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site) : undefined;
 const absoluteImage = image ? new URL(image, Astro.site ?? SITE.url).href : undefined;
-const rssUrl = Astro.site ? new URL('rss.xml', Astro.site).href : `${SITE.url}/rss.xml`;
 ---
 
 <meta charset="utf-8" />
@@ -34,7 +33,6 @@ const rssUrl = Astro.site ? new URL('rss.xml', Astro.site).href : `${SITE.url}/r
 {noindex && <meta name="robots" content="noindex, nofollow" />}
 {canonical && !noindex && <link rel="canonical" href={canonical.href} />}
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-<link rel="alternate" type="application/rss+xml" title={SITE.title} href={rssUrl} />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F7F4ED" />
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1F201E" />

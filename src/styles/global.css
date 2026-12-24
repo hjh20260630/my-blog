@@ -125,17 +125,7 @@ button {
 }
 
 .section-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3) var(--space-6);
   margin-bottom: var(--space-8);
-}
-
-.section-head h2 {
-  font-size: var(--text-h2);
-  line-height: var(--leading-h2);
 }
 
 .section-head::before {
@@ -147,8 +137,27 @@ button {
   background-color: var(--color-accent);
 }
 
-.section-head .section-title {
-  display: block;
+.section-head-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-6);
+}
+
+.section-head h2 {
+  font-size: var(--text-h2);
+  line-height: var(--leading-h2);
+}
+
+.section-head-row a {
+  font-size: var(--text-ui);
+  line-height: var(--leading-ui);
+  text-decoration: none;
+}
+
+.section-head-row a:hover {
+  text-decoration: underline;
 }
 
 .page-head {
