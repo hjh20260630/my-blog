@@ -1,0 +1,63 @@
+---
+import { SITE } from '../config/site';
+
+interface Props {
+  items?: readonly { title: string; detail: string; href?: string }[];
+}
+
+const defaultItems: readonly { title: string; detail: string; href?: string }[] = SITE.doing;
+const { items = defaultItems } = Astro.props;
+---
+
+{items.length > 0 && (
+  <ul class="doing-list">
+    {items.map((item) => (
+      <li>
+        <h3 class="doing-title">
+          {item.href ? (
+            <a href={item.href} rel="noopener noreferrer">{item.title}</a>
+          ) : (
+            item.title
+          )}
+        </h3>
+        <p class="doing-detail">{item.detail}</p>
+      </li>
+    ))}
+  </ul>
+)}
+
+<style>
+  .doing-list {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: var(--space-6);
+  }
+
+  .doing-list li {
+    padding-left: var(--space-4);
+    border-left: 2px solid var(--color-accent);
+  }
+
+  .doing-title {
+    font-size: var(--text-summary);
+    line-height: var(--leading-h3);
+  }
+
+  .doing-title a {
+    color: var(--color-text);
+    text-decoration: none;
+  }
+
+  .doing-title a:hover {
+    color: var(--color-accent);
+    text-decoration: underline;
+  }
+
+  .doing-detail {
+    margin-top: var(--space-1);
+    color: var(--color-text-muted);
+    font-size: var(--text-summary);
+    line-height: var(--leading-summary);
+  }
+</style>
