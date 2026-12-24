@@ -1,0 +1,78 @@
+{
+  "name": "my-blog-tokens",
+  "type": "light",
+  "colors": {
+    "editor.background": "var(--color-surface-muted)",
+    "editor.foreground": "var(--color-code)"
+  },
+  "tokenColors": [
+    {
+      "scope": [
+        "comment",
+        "punctuation.definition.comment",
+        "string.comment"
+      ],
+      "settings": { "foreground": "var(--color-code-comment)", "fontStyle": "italic" }
+    },
+    {
+      "scope": [
+        "keyword",
+        "keyword.control",
+        "keyword.operator.word",
+        "storage",
+        "storage.type",
+        "storage.modifier",
+        "meta.tag",
+        "entity.name.tag",
+        "punctuation.definition.tag",
+        "keyword.definition",
+        "support.type"
+      ],
+      "settings": { "foreground": "var(--color-code-keyword)" }
+    },
+    {
+      "scope": [
+        "string",
+        "string.quoted",
+        "string.template",
+        "punctuation.definition.string",
+        "constant.character",
+        "constant.other.symbol"
+      ],
+      "settings": { "foreground": "var(--color-code-string)" }
+    },
+    {
+      "scope": [
+        "constant.numeric",
+        "constant.language",
+        "constant.language.boolean",
+        "constant.language.null",
+        "constant.character.escape",
+        "support.constant"
+      ],
+      "settings": { "foreground": "var(--color-code-number)" }
+    },
+    {
+      "scope": [
+        "entity.name.function",
+        "support.function",
+        "variable.function",
+        "meta.function-call",
+        "entity.name.type",
+        "entity.other.attribute-name",
+        "variable.other.property"
+      ],
+      "settings": { "foreground": "var(--color-code-function)" }
+    },
+    {
+      "scope": [
+        "variable",
+        "variable.parameter",
+        "variable.other.readwrite",
+        "punctuation",
+        "keyword.operator"
+      ],
+      "settings": { "foreground": "var(--color-code)" }
+    }
+  ]
+}

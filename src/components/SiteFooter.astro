@@ -1,0 +1,72 @@
+---
+import { SITE, contactAvailable } from '../config/site';
+import ContactLinks from './ContactLinks.astro';
+
+const currentYear = new Date().getUTCFullYear();
+const copyright = currentYear > SITE.startYear
+  ? `© ${SITE.startYear}–${currentYear} ${SITE.profile.name}`
+  : `© ${SITE.startYear} ${SITE.profile.name}`;
+---
+
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <p class="footer-left">
+      <span>{copyright}</span>
+      {SITE.footerNote.trim() && <span class="footer-note">{SITE.footerNote}</span>}
+    </p>
+    <div class="footer-right">
+      <a class="footer-link" href="/rss.xml">RSS</a>
+      {contactAvailable() && <ContactLinks variant="inline" />}
+    </div>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    border-top: var(--border-width) solid var(--color-border);
+    padding-block: var(--space-8);
+    color: var(--color-text-muted);
+    font-size: var(--text-meta);
+    line-height: var(--leading-meta);
+  }
+
+  .footer-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3) var(--space-8);
+  }
+
+  .footer-left {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+  }
+
+  .footer-note::before {
+    content: "·";
+    margin-right: var(--space-4);
+    color: var(--color-border-strong);
+  }
+
+  .footer-right {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4);
+  }
+
+  .footer-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--color-text-muted);
+    text-decoration: none;
+  }
+
+  .footer-link:hover {
+    color: var(--color-accent);
+    text-decoration: underline;
+  }
+</style>

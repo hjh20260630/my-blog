@@ -1,0 +1,11 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../config/site';
+---
+
+<BaseLayout>
+  <div class="container">
+    <h1>{SITE.profile.name}</h1>
+    <p>{SITE.profile.headline}</p>
+  </div>
+</BaseLayout>

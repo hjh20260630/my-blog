@@ -1,0 +1,59 @@
+---
+import { SITE, contactAvailable } from '../config/site';
+
+interface Props {
+  variant?: 'full' | 'inline';
+}
+
+const { variant = 'full' } = Astro.props;
+---
+
+{contactAvailable() && (
+  <ul class:list={['contact-links', variant]}>
+    {SITE.contact.email.trim() && (
+      <li>
+        <a href={`mailto:${SITE.contact.email.trim()}`}>{SITE.contact.email.trim()}</a>
+      </li>
+    )}
+    {SITE.contact.social.map((item) => (
+      <li>
+        <a href={item.href} rel="noopener noreferrer">
+          {item.label}
+        </a>
+      </li>
+    ))}
+  </ul>
+)}
+
+<style>
+  .contact-links {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-6);
+  }
+
+  .contact-links li {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .contact-links a {
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+  }
+
+  .full {
+    flex-direction: column;
+    gap: var(--space-1);
+    font-size: var(--text-body);
+    line-height: var(--leading-body);
+  }
+
+  .inline {
+    font-size: var(--text-meta);
+    line-height: var(--leading-meta);
+  }
+</style>
