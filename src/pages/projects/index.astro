@@ -1,0 +1,77 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ProjectCard from '../../components/ProjectCard.astro';
+import { SITE, hasGithub } from '../../config/site';
+import { getAllProjects } from '../../lib/projects';
+
+const projects = getAllProjects();
+---
+
+<BaseLayout title="项目" description="写过的项目与练习，点击卡片直达 GitHub 仓库。">
+  <div class="container">
+    <header class="page-head projects-head">
+      <div class="projects-head-row">
+        <h1>项目</h1>
+        {hasGithub() && (
+          <a class="external-link" href={SITE.profile.github} target="_blank" rel="noopener noreferrer">
+            在 GitHub 看全部项目 <span class="arrow" aria-hidden="true">↗</span>
+            <span class="sr-only">（在新标签页打开）</span>
+          </a>
+        )}
+      </div>
+      <p>写过的项目与练习，点击卡片直达 GitHub 仓库。</p>
+    </header>
+
+    {projects.length > 0 ? (
+      <ul class="projects-grid" aria-label="项目列表">
+        {projects.map((project, index) => (
+          <ProjectCard project={project} index={index} headingLevel="h2" />
+        ))}
+      </ul>
+    ) : (
+      <p class="empty-state">还没有添加项目。</p>
+    )}
+  </div>
+</BaseLayout>
+
+<style>
+  .projects-head {
+    margin-bottom: var(--space-8);
+  }
+
+  .projects-head-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-6);
+  }
+
+  .external-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-height: 44px;
+    color: var(--color-accent);
+    font-size: var(--text-ui);
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+  }
+
+  .arrow {
+    display: inline-block;
+    transition: transform var(--motion-fast) var(--ease-standard);
+  }
+
+  .external-link:hover .arrow,
+  .external-link:focus-visible .arrow {
+    transform: translate(var(--motion-arrow-shift), calc(-1 * var(--motion-arrow-shift)));
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .arrow {
+      transition: none !important;
+      transform: none !important;
+    }
+  }
+</style>

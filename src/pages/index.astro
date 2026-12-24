@@ -1,0 +1,78 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ProfileHero from '../components/ProfileHero.astro';
+import ProfileSummary from '../components/ProfileSummary.astro';
+import ProjectCard from '../components/ProjectCard.astro';
+import { SITE, hasGithub } from '../config/site';
+import { getHomeProjects } from '../lib/projects';
+
+const projects = getHomeProjects();
+---
+
+<BaseLayout>
+  <div class="container">
+    <ProfileHero />
+    <ProfileSummary />
+
+    {projects.length > 0 && (
+      <section class="section projects-section" aria-labelledby="projects-heading">
+        <div class="section-head reveal">
+          <div class="section-head-row">
+            <h2 id="projects-heading">项目</h2>
+            <div class="section-links">
+              <a href="/projects/">查看全部项目 →</a>
+              {hasGithub() && (
+                <a
+                  class="external-link"
+                  href={SITE.profile.github}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  在 GitHub 看全部项目 <span class="arrow" aria-hidden="true">↗</span>
+                  <span class="sr-only">（在新标签页打开）</span>
+                </a>
+              )}
+            </div>
+          </div>
+        </div>
+        <ul class="projects-grid" aria-label="精选项目">
+          {projects.map((project, index) => (
+            <ProjectCard project={project} index={index} headingLevel="h3" />
+          ))}
+        </ul>
+      </section>
+    )}
+  </div>
+</BaseLayout>
+
+<style>
+  .section-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-6);
+  }
+
+  .external-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-height: 44px;
+  }
+
+  .arrow {
+    display: inline-block;
+    transition: transform var(--motion-fast) var(--ease-standard);
+  }
+
+  .external-link:hover .arrow,
+  .external-link:focus-visible .arrow {
+    transform: translate(var(--motion-arrow-shift), calc(-1 * var(--motion-arrow-shift)));
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .arrow {
+      transition: none !important;
+      transform: none !important;
+    }
+  }
+</style>

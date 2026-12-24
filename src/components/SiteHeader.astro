@@ -1,0 +1,163 @@
+---
+import { SITE } from '../config/site';
+import ThemeToggle from './ThemeToggle.astro';
+
+const pathname = Astro.url.pathname;
+
+function isCurrent(href: string): boolean {
+  if (href === '/') return pathname === '/';
+  return pathname.startsWith(href);
+}
+---
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="/" aria-label={`${SITE.title} · 首页`}>
+      <span class="brand-mark" aria-hidden="true">M</span>
+      <span class="brand-rule" aria-hidden="true"></span>
+      <span class="brand-name">{SITE.title}</span>
+    </a>
+
+    <nav class="site-nav" aria-label="主导航">
+      {SITE.nav.map((item) => (
+        <a
+          href={item.href}
+          class:list={['nav-link', { 'is-current': isCurrent(item.href) }]}
+          aria-current={isCurrent(item.href) ? 'page' : undefined}
+        >
+          {item.label}
+        </a>
+      ))}
+    </nav>
+
+    <ThemeToggle />
+  </div>
+</header>
+
+<style>
+  .site-header {
+    border-bottom: var(--border-width) solid var(--color-border);
+    background-color: var(--color-bg);
+  }
+
+  .header-inner {
+    display: flex;
+    align-items: center;
+    gap: var(--space-6);
+    min-height: 72px;
+    padding-block: var(--space-2);
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: 44px;
+    color: var(--color-text);
+    text-decoration: none;
+  }
+
+  .brand:hover {
+    color: var(--color-text);
+  }
+
+  .brand-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border: var(--border-width) solid var(--color-accent);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-serif);
+    font-size: var(--text-meta);
+    font-weight: 600;
+    color: var(--color-accent);
+  }
+
+  .brand-rule {
+    width: 1px;
+    height: 20px;
+    background-color: var(--color-accent);
+  }
+
+  .brand-name {
+    font-family: var(--font-serif);
+    font-size: var(--text-summary);
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+
+  .site-nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+    margin-left: auto;
+  }
+
+  .nav-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding-inline: var(--space-3);
+    color: var(--color-text-muted);
+    text-decoration: none;
+    font-size: var(--text-ui);
+    font-weight: 450;
+    border-bottom: 2px solid transparent;
+    transition: color var(--motion-fast) var(--ease-standard),
+      border-color var(--motion-fast) var(--ease-standard);
+  }
+
+  .nav-link:hover {
+    color: var(--color-accent);
+  }
+
+  .nav-link.is-current {
+    color: var(--color-text);
+    border-bottom-color: var(--color-accent);
+    font-weight: 600;
+  }
+
+  @media (max-width: 639px) {
+    .header-inner {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      grid-template-areas:
+        "brand toggle"
+        "nav nav";
+      align-items: center;
+      gap: var(--space-1);
+      padding-block: var(--space-1);
+    }
+
+    .brand {
+      grid-area: brand;
+    }
+
+    .site-nav {
+      grid-area: nav;
+      justify-content: space-between;
+      gap: 0;
+      margin-left: 0;
+      border-top: var(--border-width) solid var(--color-border);
+    }
+
+    .nav-link {
+      flex: 1 1 0;
+      padding-inline: var(--space-1);
+    }
+
+    :global(.theme-toggle-wrap) {
+      grid-area: toggle;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nav-link {
+      transition: none !important;
+    }
+  }
+</style>

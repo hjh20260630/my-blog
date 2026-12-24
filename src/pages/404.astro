@@ -1,0 +1,57 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="404" description="这页没有找到。" noindex>
+  <div class="container">
+    <div class="error reading">
+      <p class="error-code" aria-hidden="true">404</p>
+      <h1>404</h1>
+      <p class="error-lead">这页没有找到。</p>
+      <p class="error-detail">可能链接已移动，或地址写错了。</p>
+      <div class="error-actions">
+        <a class="btn btn-primary" href="/">回到首页</a>
+        <a class="btn btn-secondary" href="/projects/">查看项目</a>
+      </div>
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  .error {
+    padding-block: var(--space-12);
+  }
+
+  .error-code {
+    font-family: var(--font-serif);
+    font-size: var(--text-display);
+    line-height: var(--leading-display);
+    color: var(--color-accent);
+    margin-bottom: var(--space-4);
+  }
+
+  h1 {
+    font-size: var(--text-h1);
+    line-height: var(--leading-title);
+  }
+
+  .error-lead {
+    margin-top: var(--space-6);
+    font-size: var(--text-h3);
+    line-height: var(--leading-h3);
+  }
+
+  .error-detail {
+    margin-top: var(--space-2);
+    color: var(--color-text-muted);
+    font-size: var(--text-summary);
+    line-height: var(--leading-summary);
+  }
+
+  .error-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-top: var(--space-8);
+  }
+</style>

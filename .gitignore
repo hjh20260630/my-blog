@@ -28,6 +28,7 @@ pnpm-debug.log*
 .idea/
 .DS_Store
 Thumbs.db
+*.local
 
 # Local Orca bot templates (not part of the site)
 bots/

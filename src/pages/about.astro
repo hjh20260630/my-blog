@@ -1,0 +1,145 @@
+---
+import { getEntry, render } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import DoingList from '../components/DoingList.astro';
+import ContactLinks from '../components/ContactLinks.astro';
+import { SITE, contactAvailable, hasGithub } from '../config/site';
+import { formatIsoDate } from '../lib/format';
+
+const about = await getEntry('pages', 'about');
+if (!about) throw new Error('Missing src/content/pages/about.md');
+const { Content } = await render(about);
+---
+
+<BaseLayout
+  title={about.data.title}
+  description={about.data.description ?? SITE.profile.headline}
+>
+  <div class="container">
+    <div class="reading">
+      <header class="page-head about-head">
+        <h1>{about.data.title}</h1>
+        <p class="about-identity">
+          <strong>{SITE.profile.name}</strong>
+          <span>{SITE.profile.headline}</span>
+        </p>
+        {hasGithub() && (
+          <p class="about-github">
+            <a
+              class="external-link"
+              href={SITE.profile.github}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              GitHub 主页 <span class="arrow" aria-hidden="true">↗</span>
+              <span class="sr-only">（在新标签页打开）</span>
+            </a>
+          </p>
+        )}
+        {about.data.updatedDate && (
+          <p class="meta">
+            更新于 <time datetime={formatIsoDate(about.data.updatedDate)}>{formatIsoDate(about.data.updatedDate)}</time>
+          </p>
+        )}
+      </header>
+
+      <section class="about-section prose" aria-label="一人简介">
+        <Content />
+      </section>
+
+      {SITE.doing.length > 0 && (
+        <section class="about-section" aria-labelledby="doing-heading">
+          <h2 id="doing-heading">最近在做</h2>
+          <DoingList />
+        </section>
+      )}
+
+      {SITE.interests.length > 0 && (
+        <section class="about-section" aria-labelledby="interests-heading">
+          <h2 id="interests-heading">写作与兴趣</h2>
+          <p class="interests">{SITE.interests.join(' · ')}</p>
+        </section>
+      )}
+
+      {contactAvailable() && (
+        <section class="about-section" id="contact" aria-labelledby="contact-heading">
+          <h2 id="contact-heading">联系</h2>
+          <ContactLinks variant="full" />
+        </section>
+      )}
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  .about-head {
+    margin-bottom: var(--space-12);
+  }
+
+  .about-identity {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin-top: var(--space-4);
+    color: var(--color-text-muted);
+  }
+
+  .about-identity strong {
+    color: var(--color-text);
+    font-weight: 600;
+    font-size: var(--text-summary);
+  }
+
+  .about-github {
+    margin-top: var(--space-4);
+  }
+
+  .external-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-height: 44px;
+    color: var(--color-accent);
+    font-size: var(--text-ui);
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+  }
+
+  .arrow {
+    display: inline-block;
+    transition: transform var(--motion-fast) var(--ease-standard);
+  }
+
+  .external-link:hover .arrow,
+  .external-link:focus-visible .arrow {
+    transform: translate(var(--motion-arrow-shift), calc(-1 * var(--motion-arrow-shift)));
+  }
+
+  .about-head .meta {
+    margin-top: var(--space-3);
+  }
+
+  .about-section {
+    padding-block: var(--space-8);
+    border-top: var(--border-width) solid var(--color-border);
+  }
+
+  .about-section h2 {
+    margin-bottom: var(--space-6);
+    font-size: var(--text-h2);
+    line-height: var(--leading-h2);
+  }
+
+  .interests {
+    font-size: var(--text-summary);
+    line-height: var(--leading-summary);
+    color: var(--color-text-muted);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .arrow {
+      transition: none !important;
+      transform: none !important;
+    }
+  }
+</style>
