@@ -3,7 +3,7 @@
 > **版本** 1.4（2026-12-25 修订；初版 1.0 与 1.1 / 1.2 / 1.3 为 2026-12-24）
 > **维护者** 策划者（architect）。执行者按文档实现，不直接改本文件；需要调整时回报 pm，由策划者更新。
 > **协作文档** 视觉与交互规范见 [`docs/design.md`](./design.md) 与 [`docs/design-tokens.css`](./design-tokens.css)（美术策划维护；`design.md` 当前仍为 v1.3 口径，需按本文件 v1.4 同步更新——见 3.4）。
-> **状态** 按主人 2026-12-25 最新指示修订：站点定位从「个人主页 + 博客（文章为主）」调整为「**个人简介 / 个人主页为主 + GitHub 项目展示**，文章为辅」；新增 `/projects/` 项目页、`ProjectCard` 与 `src/config/projects.ts`；首页改为「个人 Hero → 个人简介摘要 → 项目展示 → 最近写作（≤ 3 篇）」。M1.5 最小版已于 2026-12-25 上线（`http://123.56.119.236/`，commit `dea325e`）；v1.4 的首页与项目改造属 M2，待美术策划同步视觉后由执行者实施。
+> **状态** 并入主人 2026-12-25 两轮指示修订：站点定位为「**个人作品集展示网页（portfolio showcase）**」——介绍自己（显示名占位「站长」、身份 / 一句话简介「26 届 · 数学与计算机」）+ 展示 GitHub 项目（默认 2 个：`cpp-snake-game`、`my-blog`；不放 StudyHub），配上喜欢的 UI 与动效（由 `docs/design.md` 规范，尊重 `prefers-reduced-motion`、不阻塞内容、不影响可读性与性能），文章更次要（首页「最近写作」最多 2 篇）；新增 `/projects/` 项目页、`ProjectCard` 与 `src/config/projects.ts`；首页顺序为「个人 Hero → 简介摘要 → 项目 → 最近写作（≤ 2 篇）」。M1.5 最小版已于 2026-12-25 上线（`http://123.56.119.236/`，commit `dea325e`）；v1.4 的首页与项目改造属 M2，待美术策划同步视觉（含 UI 与动效规范）后由执行者实施。
 
 **两份文档的分工与冲突处理**
 
@@ -20,13 +20,14 @@
 | 编号 | 决定 | 内容 | 影响面 |
 |---|---|---|---|
 | D1 | 站名 / 作者 / 简介 | 暂用占位默认：站名「我的博客」、作者「站长」、简介占位；主人暂未定稿 | `SITE.title` / `SITE.profile.name` / `SITE.description` |
-| D2 | 定位与目标读者（2026-12-24；v1.4 已由 D8 更新） | **「一人简介」小项目 = 个人主页 + 博客**：主要写进简历给招聘方 / 同行看，也可以给朋友玩。首页要一眼看清「我是谁 + 一句话简介」，再展示最近文章；关于页是核心页面之一（一人简介、在做的事、联系入口）。文章保留（技术 + 生活随笔），但服务于个人展示，不是纯技术博客 | 全站文案、首页、关于页、数据模型 |
+| D2 | 定位与目标读者（2026-12-24；v1.4 已由 D8 / D9 更新） | **「一人简介」小项目 = 个人主页 + 博客**：主要写进简历给招聘方 / 同行看，也可以给朋友玩。首页要一眼看清「我是谁 + 一句话简介」，再展示最近文章；关于页是核心页面之一（一人简介、在做的事、联系入口）。文章保留（技术 + 生活随笔），但服务于个人展示，不是纯技术博客 | 全站文案、首页、关于页、数据模型 |
 | D3 | 视觉气质 | 同意默认方向：编辑杂志感 / 纸张质感、暖纸底 + 陶土红、暖黑深色，先出一版；视觉细节由 `docs/design.md` 负责 | 全部视觉 |
 | D4 | 域名 | 暂无；先用占位 site URL `https://example.com` | canonical、OG、RSS 绝对链接 |
 | D5 | 标签 + 按年归档 | 保留。归档是导航中的独立页面（`/archive/`，按年份分组全部文章）；标签用于主题聚合（标签索引 `/tags/` + 标签页 `/tags/<tag>/`） | 内容模型、路由、导航 |
 | D6 | 联系入口策略 | 字段可配置；未配置时整块隐藏，不显示占位、不编造账号 / 假链接 | `SITE.contact`、首页 CTA、关于页、页脚 |
 | D7 | `bots/` 移出公开仓库（2026-12-24 主人决定） | `bots/` 不保留在公开仓库：执行 `git rm -r --cached bots`（只从 Git 索引移除，保留本地磁盘上的 `bots/` 供 Orca 使用）并在 `.gitignore` 追加 `bots/`；不改写历史、不 force push，初始提交 `faeaba9` 中仍留有 `bots/` 记录；当前及后续提交不再包含 `bots/` | 仓库内容、本地 Orca 模板、`.gitignore` |
-| D8 | 定位调整为「个人简介为主 + GitHub 项目展示、文章为辅」（2026-12-25 主人最新指示） | 主人原话：「希望这个博客更多的是介绍我这个人，类似个人简介，然后可以把我 GitHub 上的项目通过超链接直接点击进入对应 GitHub 仓库，我不是主要发文章这些」。站点改为：**首页先介绍主人（姓名 / 一句话简介 / 简介摘要 / 技能或关注方向），紧接着展示 GitHub 项目（点击卡片直达仓库），文章退居次要**（保留文章列表 / 详情 / Markdown / 标签 / 归档 / RSS，但弱化入口与篇幅，首页「最近写作」最多 3 篇）；新增 `/projects/` 项目页；导航为 **首页 / 项目 / 文章 / 关于**（归档、标签保留为文章子页面，入口在 `/posts/` 页头与文章详情）；关于页保留为更完整的一人简介 | 全站定位、首页、导航、页面清单、内容模型、M2 任务与验收 |
+| D8 | 定位调整为「个人简介为主 + GitHub 项目展示、文章为辅」（2026-12-25 主人指示） | 主人原话：「希望这个博客更多的是介绍我这个人，类似个人简介，然后可以把我 GitHub 上的项目通过超链接直接点击进入对应 GitHub 仓库，我不是主要发文章这些」。站点改为：**首页先介绍主人（姓名 / 一句话简介 / 简介摘要 / 技能或关注方向），紧接着展示 GitHub 项目（点击卡片直达仓库），文章退居次要**（保留文章列表 / 详情 / Markdown / 标签 / 归档 / RSS，但弱化入口与篇幅，首页「最近写作」最多 2 篇）；新增 `/projects/` 项目页；导航为 **首页 / 项目 / 文章 / 关于**（归档、标签保留为文章子页面，入口在 `/posts/` 页头与文章详情）；关于页保留为更详细的一人简介 | 全站定位、首页、导航、页面清单、内容模型、M2 任务与验收 |
+| D9 | 2026-12-25 主人补充答复：**个人作品集展示网页（portfolio showcase）** | ① 定位更明确：介绍自己 + 展示作品（GitHub 项目），配上喜欢的 UI 与动效；文章继续保留但更次要。② 显示名继续占位「**站长**」；身份 / 一句话简介用「**26 届 · 数学与计算机**」（2026 届，数学与计算机专业）；其余简介内容用占位。③ 项目只展示 **2 个**：`cpp-snake-game` 与 `my-blog`，**不放 StudyHub**；默认描述与关键词从各自 README 提炼（见 4.3）。④ 动效政策：解除「无动效 / 无滚动动画」限制——**动效由 `docs/design.md` 规范**，尊重 `prefers-reduced-motion`，不得阻塞内容 / 影响可读性与性能，不自动播放音视频。⑤ 首页「最近写作」更次要：采用最多 **2 篇**（`homeLatestCount: 2`），位于项目之后，不抢首屏与项目区。 | 定位、Hero 文案、项目数据、动效规范、首页文章区、验收与待确认问题 |
 
 **仓库与协作现状（2026-12-24，以 `git ls-files` 为准）**：远程 `origin = git@github.com:hjh20260630/my-blog.git`；本地 `main` 与 `origin/main` 在初始提交 `faeaba9`（chore: initial commit - blog plan, design docs and bot templates）同步，该历史提交仍包含 `.gitignore`、`README.md`、`docs/` 与 `bots/`（未改写历史）。**`bots/` 已按主人决定移出仓库**：从 Git 索引移除（`git rm -r --cached bots`），由 `.gitignore` 忽略，仅保留在本地供 Orca 使用；当前分支及后续提交不再跟踪 `bots/`。`.gitignore` 覆盖 `node_modules/`、`.pnpm-store/`、`dist/`、`.astro/`、`.output/`、`coverage/`、`.env`、`.env.*`、`*.log`、`.cache/`、`.turbo/`、`.vscode/`、`.idea/`、`.DS_Store`、`Thumbs.db`、`bots/`。GitHub 协作流程见 10.1 与 README「协作与提交规范」。
 
@@ -34,13 +35,13 @@
 
 | 编号 | 假设 | 当前取值 | 影响面 |
 |---|---|---|---|
-| A1 | 站点描述（SEO / RSS） | 「个人简介与项目展示（占位）：介绍我是谁、在做的事，以及我在 GitHub 上的项目。」 | `SITE.description`、meta description、RSS |
-| A2 | 个人资料内容 | 占位：`profile.name`「站长」、`profile.headline`「简介占位：一句话说明我是谁、关注什么。」、`profile.bio` 2 段占位、`profile.focus` 3 个占位标签、`profile.github` 默认 `https://github.com/hjh20260630`（是否展示待确认）；`doing` 1 条占位；`interests` 3 条占位 | 首页 Hero / 简介摘要、关于页 |
+| A1 | 站点描述（SEO / RSS） | 「个人作品集与项目展示（占位）：介绍我是谁、关注什么，以及我在 GitHub 上的项目。」 | `SITE.description`、meta description、RSS |
+| A2 | 个人资料内容 | `profile.name`「站长」（占位）；`profile.headline`「**26 届 · 数学与计算机**」（2026 届，数学与计算机专业；主人已确认，身份 / 一句话简介）；`profile.bio` 2 段占位、`profile.focus` 3 个占位标签、`profile.github` = `https://github.com/hjh20260630`（是否展示待确认）；`doing` 1 条占位；`interests` 3 条占位 | 首页 Hero / 简介摘要、关于页 |
 | A3 | 文章类型 | 可选 `category` 字段表达文章类型（建议「技术 / 生活」）；缺失时隐藏类型 | 内容模型、卡片与期号式元信息 |
 | A4 | 深色模式默认 | 默认跟随系统；手动切换后记住选择 | 主题脚本 |
 | A5 | 示例内容 | 开发期放 3 篇示例文章 + 1 篇草稿 + 占位关于页（`about.md`）用于验证；上线前替换或删除 | 构建验证、验收 |
-| A6 | 项目列表 | 默认 3 个公开仓库作为示例：`cpp-snake-game`（描述来自 pm 核对：C++ / EasyX 贪吃蛇）、`StudyHub`（描述占位）、`my-blog`（描述占位）；首页展示前 `homeProjectCount`（默认 3）个，`/projects/` 展示全部；全部展示与占位描述待主人确认 / 补充 | 首页项目区、`/projects/`、`src/config/projects.ts` |
-| A7 | 首页文章位置与数量 | 「最近写作」最多 `homeLatestCount`（默认 3）篇，放在项目之后；首页不再展示「按主题阅读」标签区（移除 `homeTopicCount`），标签入口移到 `/posts/` 页头与文章详情 | 首页、`SITE` 配置 |
+| A6 | 项目列表 | 默认 2 个公开仓库：`cpp-snake-game` 与 `my-blog`（**不放 StudyHub**）；默认描述与关键词从各自 README 提炼（见 4.3）；首页展示前 `homeProjectCount`（默认 2）个，`/projects/` 展示全部 | 首页项目区、`/projects/`、`src/config/projects.ts` |
+| A7 | 首页文章位置与数量 | 「最近写作」最多 `homeLatestCount`（默认 2）篇，放在项目之后；首页不再展示「按主题阅读」标签区（移除 `homeTopicCount`），标签入口移到 `/posts/` 页头与文章详情 | 首页、`SITE` 配置 |
 
 **主人已确认的基础版需求**：首页、文章列表、文章详情（Markdown 写作）、关于页、404；深色模式、RSS、响应式（手机可读）；有个人风格和设计感、不模板化；静态站（Astro + Nginx 方向）。
 
@@ -50,10 +51,10 @@
 
 ### 1.1 目标
 
-1. **在线的个人简介（个人名片）**：主要给招聘方、同行看，也给朋友玩。访客打开首页 30 秒内看清「我是谁 + 一句话简介 + 简介摘要 / 关注方向」，并能一步进入关于页。
-2. **GitHub 项目直达**：首页紧接着展示 GitHub 项目（`ProjectCard`，点击直达对应 GitHub 仓库，新标签打开）；`/projects/` 汇总全部项目并提供 GitHub 主页入口；项目用静态配置维护，不引入后端或第三方 API。
-3. **文章为辅**：保留 Markdown 写作、文章列表 / 详情、标签、按年归档与 RSS，但弱化入口与篇幅（首页「最近写作」最多 3 篇、放在项目之后）；文章服务于个人展示，不喧宾夺主。
-4. **快、轻、可读**：纯静态 HTML；除主题切换外无框架运行时 JS；手机优先可读；浅色 / 深色都舒适；视觉有辨识度（由 `docs/design.md` 约束）；分享给招聘方 / 朋友时有可用的 OG 卡片。
+1. **个人作品集展示网页（portfolio showcase）**：主要给招聘方、同行看，也给朋友玩。访客打开首页 30 秒内看清「我是谁（`profile.name`）+ 身份 / 一句话简介（`profile.headline`）+ 简介摘要 / 关注方向」，并能一步进入关于页。
+2. **GitHub 项目直达 + 喜欢的 UI 与动效**：首页紧接着展示 GitHub 项目（默认 `cpp-snake-game`、`my-blog` 两个；`ProjectCard` 整卡点击直达对应 GitHub 仓库，新标签打开）；`/projects/` 汇总全部项目并提供 GitHub 主页入口；项目用静态配置维护，不引入后端或第三方 API；UI 与动效由 `docs/design.md` 规范，让页面有个人风格与体验感。
+3. **文章为辅**：保留 Markdown 写作、文章列表 / 详情、标签、按年归档与 RSS，但弱化入口与篇幅（首页「最近写作」最多 2 篇、放在项目之后）；文章服务于个人展示，不喧宾夺主。
+4. **快、轻、可读、可访问**：纯静态 HTML；客户端 JS 仅主题切换 + 可选轻量原生动效脚本（无框架运行时）；动效尊重 `prefers-reduced-motion`、不阻塞内容、不影响可读性与性能；手机优先可读；浅色 / 深色都舒适；有可用的 OG 卡片。
 5. **依赖极少、可迁移、可验收**：运行时依赖只有 `astro` 与 `@astrojs/rss`；纯文本内容 + 标准 frontmatter + TS 配置；每个里程碑都有可检查的 DoD（命令通过、产物存在、页面表现符合设计）。
 
 ### 1.2 非目标（基础版明确不做）
@@ -61,28 +62,30 @@
 - 评论、站内搜索、访问统计 / 分析、多语言（i18n）、用户登录、在线后台 / CMS、Newsletter。
 - 文章列表分页（文章数少时不需要；超过 30 篇再评估）、全文输出 RSS、`sitemap.xml`、JSON-LD 结构化数据。
 - 构建期调用 GitHub API 自动同步项目数据（基础版用 `src/config/projects.ts` 静态配置；后续可选增强）。
-- 前端框架运行时（React / Vue / Svelte）、客户端路由、View Transitions 动画、SSR / 服务端渲染。
+- 前端框架运行时（React / Vue / Svelte）、客户端路由、SSR / 服务端渲染；重型动画 / 3D 库（GSAP、Three.js 等）除非主人明确要求并确认性能预算。
+- 自动播放的音视频 / 背景音乐（动效允许，但以不打扰阅读、不影响性能为前提）。
 - 搜索引擎主动提交、CDN、OSS 图床、CI/CD 自动部署、自动备份。
 - 以上均放入「后续版本池」（见 12.2 Q10），不阻塞基础版。
 
 ### 1.3 成功标准
 
-- [ ] 主人需求逐项可演示：首页（个人简介 + 项目展示）、`/projects/`、文章列表、文章详情、关于页、404、深色模式、RSS、375px 手机可读。
-- [ ] **30 秒走查（招聘方 / 同行视角）**：375px 首屏不滚动即可看到「我是谁（`profile.name`）+ 一句话简介（`profile.headline`）+ GitHub 主页 / 关于我入口」；首屏之后依次是个人简介摘要（`profile.bio` + `profile.focus`）与 GitHub 项目卡片；点击任一项目卡片新标签打开对应 GitHub 仓库（`target="_blank" rel="noopener noreferrer"`）；「最近写作」最多 3 篇且不占首屏；未配置的联系入口 / GitHub 链接不出现空按钮或假链接。
-- [ ] **最小版已上线（M1.5）**：`http://123.56.119.236/`（`<ECS_IP>` = `123.56.119.236`，commit `dea325e`）可打开最小版首页、`/posts/` 与一篇文章详情；v1.4 的首页与项目改造在 M2 完成后按第 11.5 节更新发布（须主人确认）。
+- [ ] 主人需求逐项可演示：首页（个人 Hero + 简介摘要 + 2 个 GitHub 项目 + 最近写作 ≤ 2 篇）、`/projects/`、文章列表、文章详情、关于页、404、深色模式、RSS、UI 与动效、375px 手机可读。
+- [ ] **30 秒走查（招聘方 / 同行视角）**：375px 首屏不滚动即可看到「我是谁（`profile.name` = 站长）+ 身份 / 一句话简介（`profile.headline` = 26 届 · 数学与计算机）+ GitHub 主页 / 关于我入口」；首屏之后依次是个人简介摘要（`profile.bio` + `profile.focus`）与 GitHub 项目卡片（默认 `cpp-snake-game`、`my-blog`）；点击任一项目卡片新标签打开对应 GitHub 仓库（`target="_blank" rel="noopener noreferrer"`）；「最近写作」最多 2 篇且不占首屏；未配置的联系入口 / GitHub 链接不出现空按钮或假链接。
+- [ ] **UI 与动效（按更新后的 `docs/design.md`）**：页面有个人风格的 UI 与动效（Hero / 简介 / 项目卡片 / 滚动或入场动效等由 `design.md` 规范）；尊重 `prefers-reduced-motion`（reduce 时减弱或关闭非必要动效）；首屏内容不依赖动效出现，动效失败或无 JS 时内容与导航仍完整可用；不自动播放音视频；不造成闪烁或阅读干扰。
+- [ ] **最小版已上线（M1.5）**：`http://123.56.119.236/`（`<ECS_IP>` = `123.56.119.236`，commit `dea325e`）可打开最小版首页、`/posts/` 与一篇文章详情；v1.4 的首页、项目页与 UI / 动效改造在 M2 完成后按第 11.5 节更新发布（须主人确认）。
 - [ ] `pnpm check` 与 `pnpm build` 零错误；`dist/` 包含 9.4 节列出的全部入口。
-- [ ] Lighthouse（移动端、`pnpm preview` 本地）首页、`/projects/` 与文章页：Performance / Accessibility / Best Practices / SEO 均 ≥ 95。
-- [ ] 客户端 JS 仅主题切换脚本（≤ 2 KB gzip）；无第三方网络请求（字体、统计、CDN 均无）。
-- [ ] 美术策划按 `docs/design.md` 第 11 节验收通过；pm 对照本文件验收通过。
+- [ ] Lighthouse（移动端、`pnpm preview` 本地）首页、`/projects/` 与文章页：Performance / Accessibility / Best Practices / SEO 均 ≥ 95（动效不拉低底线）。
+- [ ] 客户端 JS：主题切换脚本 + 可选轻量动效脚本（原生 JS，无框架运行时；总 JS 目标 ≤ 10 KB gzip）；无第三方网络请求（字体、统计、CDN 均无）。
+- [ ] 美术策划按更新后的 `docs/design.md` 第 11 节验收通过；pm 对照本文件验收通过。
 - [ ] 理解并遵守限制：**部署 / 更新发布不执行**，直到主人明确确认（见第 11 节）。
 
 ---
 
 ## 2. 用户与场景
 
-- **招聘方 / 同行（主要访客）**：从简历或社交资料点进来，停留几十秒到几分钟。先判断「这个人是谁、做过什么项目、如何联系」，最关心能否从项目卡片**直接点进 GitHub 仓库**；有兴趣再看关于页与文章（文章是加分项而非主体）。
-- **朋友**：来逛个人主页，看简介、GitHub 项目与少量近况 / 随笔。
-- **作者（主人）**：改 `src/config/site.ts` 更新个人资料与 GitHub 主页，改 `src/config/projects.ts` 增删项目 / 改描述 / 调顺序，改 `src/content/pages/about.md` 写更完整的简介，在 `src/content/posts/` 写文章（可选）；`pnpm dev` 预览、`pnpm build` 产出静态文件后按部署流程手动发布。
+- **招聘方 / 同行（主要访客）**：从简历或社交资料点进来，停留几十秒到几分钟。这是**个人作品集展示网页（portfolio showcase）**：先判断「这个人是谁、做过什么项目、如何联系」，最关心能否从项目卡片**直接点进 GitHub 仓库**；有兴趣再看关于页与文章（文章是加分项而非主体）。
+- **朋友**：来逛作品集，看简介、GitHub 项目与少量近况 / 随笔。
+- **作者（主人）**：改 `src/config/site.ts` 更新个人资料与 GitHub 主页，改 `src/config/projects.ts` 增删项目 / 改描述 / 调顺序（默认 2 个：`cpp-snake-game`、`my-blog`），改 `src/content/pages/about.md` 写更完整的简介，在 `src/content/posts/` 写文章（可选）；`pnpm dev` 预览、`pnpm build` 产出静态文件后按部署流程手动发布。
 - **技术读者**：通过搜索、分享或 RSS 直接进入某篇文章，读正文与代码块，再点标签看同主题文章。
 
 | 场景 | 用户路径 | 涉及页面 |
@@ -96,7 +99,7 @@
 | 手机 / 夜间浏览 | 375px 宽度单列浏览；默认跟随系统深色，或点按钮手动切换并记住 | 全站 |
 | 访问失效链接 | 打开不存在的地址 → 404 提示与「回到首页 / 查看项目」两个出口 | `/404.html` |
 
-**体验原则**：首页先回答「我是谁、做过什么项目」，再展示少量文章；项目卡片整卡可点、新标签直达 GitHub 仓库；个人简介与项目是主体，文章退居次要；联系入口与 GitHub 链接未配置就不显示；交互不依赖 hover；无 JS 时内容与导航仍完整可用。
+**体验原则**：首页先回答「我是谁、做过什么项目」，再展示少量文章；项目卡片整卡可点、新标签直达 GitHub 仓库；个人简介与项目是主体，配上喜欢的 UI 与动效（由 `docs/design.md` 规范，尊重 `prefers-reduced-motion`、不阻塞内容与可读性）；文章退居次要；联系入口与 GitHub 链接未配置就不显示；无 JS 时内容与导航仍完整可用。
 
 ---
 
@@ -105,7 +108,7 @@
 ### 3.1 站点地图
 
 ```text
-/                       首页（个人 Hero → 简介摘要 → GitHub 项目 → 最近写作 ≤ 3 篇）
+/                       首页（个人 Hero → 简介摘要 → GitHub 项目 → 最近写作 ≤ 2 篇）
 ├─ /projects/           项目列表（全部项目 + GitHub 主页入口）
 ├─ /posts/              文章列表（按时间倒序，顶部标签筛选胶囊；页头有「按年归档」「全部标签」入口）
 │   └─ /posts/<slug>/   文章详情
@@ -151,16 +154,16 @@
 - **页眉**（`SiteHeader.astro`）：站点标记（28×28 `M` 方框，按 design.md）+ 站名（链接 `/`）；主导航来自 `SITE.nav`：**首页 / 项目 / 文章 / 关于**；右侧主题切换按钮。当前栏目用 `aria-current="page"` + 非纯色提示：`/` 首页、`/projects/*` 项目、`/posts/*` 与 `/tags/*` 与 `/archive/*` 归属「文章」、`/about/*` 关于。归档与标签不占主导航（入口在 `/posts/` 页头与文章详情）。手机端按 design.md：单行标记 + 短站名，导航可换行或使用纯 CSS 折叠菜单，不依赖 hover，全部入口可点。
 - **页脚**（`SiteFooter.astro`）：左侧 `© {startYear}–{当前年} {SITE.profile.name}`（同一年只显示一个年份）+ `footerNote`（默认「个人简介与项目」，可留空隐藏）；右侧 RSS 链接（`/rss.xml`）+ 已配置的联系入口（`SITE.contact.email` / `SITE.contact.social`，经 `ContactLinks` 渲染；未配置不渲染）。
 - **跳转链接**：「跳到正文」`href="#main"`，键盘首次 Tab 时可见并直达 `<main id="main">`。
-- 全站不使用滚动动画、视差、自动播放或全屏弹层。
+- **UI 与动效**：由更新后的 `docs/design.md` 统一规范（可包含入场 / 滚动触发 / 悬停微交互 / Hero、简介摘要与项目卡片的区域动效等，体现个人风格与作品集质感）；必须尊重 `prefers-reduced-motion`（减弱或关闭非必要动效）、不阻塞内容渲染、不影响可读性与性能（首屏内容不依赖动效出现，JS 关闭或动效失败时内容仍完整可读）；不自动播放音视频；不使用全屏弹层。
 
-**首页 `/`（个人简介 + GitHub 项目为主，文章为辅）**
+**首页 `/`（个人作品集：简介 + GitHub 项目为主，文章为辅）**
 
-区块顺序固定为：Hero → 个人简介摘要 → 项目 → 最近写作；**项目在文章之前**。
+区块顺序固定为：Hero → 个人简介摘要 → 项目 → 最近写作；**项目在文章之前**。UI 与动效按更新后的 `docs/design.md`（尊重 `prefers-reduced-motion`、不阻塞内容、不影响性能；首屏文字与入口在动效开始前即可读可用）。
 
 - **个人 Hero**（`ProfileHero`，首屏，按 design.md 更新后的首页）：
   - 顶部小行：站点标记 + 站名（`SITE.title`，不是 `h1`）；
   - `h1`：`SITE.profile.name`（我是谁，占位「站长」）；
-  - 一句话简介：`SITE.profile.headline`（占位「简介占位：一句话说明我是谁、关注什么。」）；
+  - 身份 / 一句话简介：`SITE.profile.headline`（当前取值「26 届 · 数学与计算机」——2026 届，数学与计算机专业）；
   - 入口：主按钮「关于我 →」`/about/`；「GitHub 主页 ↗」→ `SITE.profile.github`（仅 `hasGithub()` 为真时渲染，`target="_blank" rel="noopener noreferrer"`）；「联系」→ `/about/#contact` 仅 `contactAvailable()` 为真时渲染；未配置不显示、不留空位；
   - 不使用大图 / 头像占位 / 虚构数据；375px 首屏不滚动即可看到姓名、一句话简介与「关于我」/ GitHub 入口。
 - **个人简介摘要**（`ProfileSummary`，`h2`「关于我」或「简介」+「更多 →」`/about/`）：
@@ -168,16 +171,16 @@
   - `SITE.profile.focus` 展示为**不可点击**的关注方向 / 技能标签（如 `C++`、`Web`；空数组隐藏）；
   - `bio` 与 `focus` 都为空时整块（含标题）隐藏；不虚构经历或技能。
 - **项目**（`h2`「项目」+「查看全部项目 →」`/projects/` +「在 GitHub 看全部项目 ↗」`SITE.profile.github`，后者仅 `hasGithub()`）：
-  - 用 `ProjectCard` 展示 `getHomeProjects()`（`PROJECTS` 前 `SITE.homeProjectCount` 个，默认 3），按 `PROJECTS` 数组顺序；
+  - 用 `ProjectCard` 展示 `getHomeProjects()`（`PROJECTS` 前 `SITE.homeProjectCount` 个，默认 2；当前为 `cpp-snake-game`、`my-blog`），按 `PROJECTS` 数组顺序；
   - 每张卡片：项目名（标题）、`description`、`language`（若有）、`tags`（若有，不可点击胶囊）、「在 GitHub 查看 ↗」提示；**整卡是单个外链** `<a href={project.repoUrl} target="_blank" rel="noopener noreferrer">`（无嵌套链接），点击在新标签打开对应 GitHub 仓库；可访问名称包含项目名并说明在新窗口打开；
   - `PROJECTS` 为空时整块（含标题与两个链接）隐藏；375px 单列可读、触控目标 ≥ 44×44px。
-- **最近写作（次要）**（`h2`「最近写作」+「查看全部文章 →」`/posts/`）：最多 `SITE.homeLatestCount`（默认 3）篇已发布文章，按 `pubDate` 倒序；每条 `PostCard`（`headingLevel="h3"`、含年份的完整日期、可选类型、≤ 2 行摘要、最多 3 个标签）；0 篇文章时显示空状态（如「还没有文章。」），构建不报错。
+- **最近写作（更次要）**（`h2`「最近写作」+「查看全部文章 →」`/posts/`）：最多 `SITE.homeLatestCount`（默认 2）篇已发布文章，按 `pubDate` 倒序；每条 `PostCard`（`headingLevel="h3"`、含年份的完整日期、可选类型、≤ 2 行摘要、最多 3 个标签）；位于项目之后，不抢首屏与项目区；0 篇文章时显示空状态（如「还没有文章。」），构建不报错。
 - 首页**不再展示**「按主题阅读」标签区（`homeTopicCount` 移除）；标签索引入口在 `/posts/` 页头「全部标签 →」与文章详情标签。
 
 **项目列表 `/projects/`**
 
 - `h1`「项目」+ 副标题（示例文案：「写过的项目与练习，点击卡片直达 GitHub 仓库」；最终文案由 `design.md` 定）。
-- 全部项目以 `ProjectCard` 列出（`getAllProjects()`，按 `PROJECTS` 顺序；`headingLevel="h2"`）；卡片规则同首页（整卡外链、新标签打开、`target="_blank" rel="noopener noreferrer"`、无嵌套链接）。
+- 全部项目以 `ProjectCard` 列出（`getAllProjects()`，按 `PROJECTS` 顺序；默认 2 个：`cpp-snake-game`、`my-blog`；`headingLevel="h2"`）；卡片规则同首页（整卡外链、新标签打开、`target="_blank" rel="noopener noreferrer"`、无嵌套链接）；卡片可带由 `design.md` 规范的轻量动效（不阻塞内容、尊重 `prefers-reduced-motion`）。
 - 「在 GitHub 看全部项目 ↗」→ `SITE.profile.github`（仅 `hasGithub()` 时显示；位置由 `design.md` 定，页首或页尾）。
 - `PROJECTS` 为空时显示空状态「还没有添加项目。」；布局按 `design.md`（375px 单列、不横向溢出）。
 
@@ -242,11 +245,12 @@
 
 ### 3.4 与 `docs/design.md` 的对齐结论
 
-- **待美术策划同步（v1.4）**：现有 `docs/design.md` 仍是 v1.3 口径（首页 Hero + 最近写作 + 主题区；导航 首页 / 文章 / 归档 / 关于）。本文件 v1.4 已按主人 2026-12-25 指示调整定位、页面、数据与组件；**请 pm 通知 designer 按 v1.4 更新 `docs/design.md` 与必要 token**（首页新增个人简介摘要与项目区、`/projects/` 项目页与 `ProjectCard`、导航 4 项「首页 / 项目 / 文章 / 关于」、文章列表页头归档 / 标签入口、404 出口改为首页 / 项目、页脚文案），完成后再交执行者实施 M2。冲突时信息架构、路由、数据与组件职责以本文件为准，视觉排版以更新后的 `design.md` 为准。
-- **首页**：Hero（站点标记 + 站名 + `profile.name` + `profile.headline` + 关于我 / GitHub 主页（已配置）/ 联系（已配置））→ 个人简介摘要（`profile.bio` + `profile.focus`）→ 项目（`ProjectCard`，`getHomeProjects()`，查看全部项目 / 在 GitHub 看全部项目）→ 最近写作（最多 3 篇，`homeLatestCount`）；无精选 / 置顶区 → 内容模型**不设** `featured` 字段；首页不再放主题区（`homeTopicCount` 移除）。
+- **待美术策划同步（v1.4）**：现有 `docs/design.md` 仍是 v1.3 口径（首页 Hero + 最近写作 + 主题区；导航 首页 / 文章 / 归档 / 关于）。本文件 v1.4 已按主人 2026-12-25 指示调整定位、页面、数据与组件；**请 pm 通知 designer 按 v1.4 更新 `docs/design.md` 与必要 token**（首页新增个人简介摘要与项目区、`/projects/` 项目页与 `ProjectCard`、导航 4 项「首页 / 项目 / 文章 / 关于」、文章列表页头归档 / 标签入口、404 出口改为首页 / 项目、页脚文案、**UI 与动效规范**（允许展示性动效与微交互，写明 `prefers-reduced-motion` 降级、不阻塞内容、性能与 JS 预算约束）），完成后再交执行者实施 M2。冲突时信息架构、路由、数据与组件职责以本文件为准，视觉排版以更新后的 `design.md` 为准。
+- **首页**：Hero（站点标记 + 站名 + `profile.name`「站长」+ `profile.headline`「26 届 · 数学与计算机」+ 关于我 / GitHub 主页（已配置）/ 联系（已配置））→ 个人简介摘要（`profile.bio` + `profile.focus`）→ 项目（`ProjectCard`，`getHomeProjects()` 默认 2 个：`cpp-snake-game`、`my-blog`；查看全部项目 / 在 GitHub 看全部项目）→ 最近写作（最多 2 篇，`homeLatestCount`）；无精选 / 置顶区 → 内容模型**不设** `featured` 字段；首页不再放主题区（`homeTopicCount` 移除）。
+- **UI 与动效**：由 `docs/design.md`（按 v1.4 更新后）规范个人风格的 UI 与动效；必须尊重 `prefers-reduced-motion`、不阻塞内容、不影响可读性与性能（见 8.2 / 8.3）。
 - **项目页**：新增 `/projects/` 列出全部项目 + GitHub 主页链接；项目卡片新标签打开对应 GitHub 仓库（`target="_blank" rel="noopener noreferrer"`）。
 - **关于页**：保留为更完整的一人简介，由「页首（关于我 / 站长 / 一句话简介 / GitHub 主页链接）→ 一人简介（`about.md`）→ 最近在做（`SITE.doing`）→ 写作与兴趣（`SITE.interests`，可选）→ 联系（`SITE.contact`，可选）」组成；未配置的区块连同标题整体隐藏。
-- **文章**：`/posts/` 与标签页是平铺倒序列表（不按年分组）；跨年按年分组只在 `/archive/` 展示；`/posts/` 页头放「按年归档 →」「全部标签 →」链接；文章在首页只保留最多 3 篇「最近写作」且位于项目之后。
+- **文章**：`/posts/` 与标签页是平铺倒序列表（不按年分组）；跨年按年分组只在 `/archive/` 展示；`/posts/` 页头放「按年归档 →」「全部标签 →」链接；文章在首页只保留最多 2 篇「最近写作」且位于项目之后。
 - **非分组列表的日期**：`/posts/`、标签页、首页是跨年平铺列表，日期显示含年份的完整日期以避免歧义；归档页在年份分组内使用短日期 `MM 月 DD 日`（与 `design.md`「复用日期、标题样式」一致，由 designer 验收确认）。
 - 卡片与详情需要「文章类型」→ 内容模型提供**可选** `category`（建议「技术 / 生活」）；缺失时按 3.3 的退化规则显示，不阻塞写作。
 - 文章详情的目录、阅读时长、上一篇 / 下一篇、相关标签均有对应数据规则（4.4）或 `headings`，不引入额外依赖。
@@ -319,13 +323,13 @@ const pages = defineCollection({
 ```ts
 export const SITE = {
   title: '我的博客',                         // 站名（占位）
-  description: '个人简介与项目展示（占位）：介绍我是谁、在做的事，以及我在 GitHub 上的项目。',
+  description: '个人作品集与项目展示（占位）：介绍我是谁、关注什么，以及我在 GitHub 上的项目。',
   url: 'https://example.com',               // 站点根地址（占位，无尾斜杠）
   lang: 'zh-CN',
   startYear: 2026,                          // 页脚版权起始年份
   profile: {
     name: '站长',                           // 我是谁（显示名；页脚版权 / 首页 Hero / 关于页）
-    headline: '简介占位：一句话说明我是谁、关注什么。', // 一句话简介（首页 Hero / 关于页）
+    headline: '26 届 · 数学与计算机',          // 身份 / 一句话简介（首页 Hero / 关于页；主人已确认）
     bio: [                                  // 个人简介摘要（首页正文段落 / 要点；空数组则隐藏简介区块）
       '简介占位：第一段，介绍你的经历与关注方向。',
       '简介占位：第二段，写你在做的事或擅长的事。',
@@ -348,8 +352,8 @@ export const SITE = {
     { label: '关于', href: '/about/' },
   ],
   footerNote: '个人简介与项目',              // 页脚短语；留空则不显示
-  homeLatestCount: 3,                       // 首页「最近写作」最多篇数（次要内容）
-  homeProjectCount: 3,                      // 首页项目区最多项目数（/projects/ 始终展示全部）
+  homeLatestCount: 2,                       // 首页「最近写作」最多篇数（次要内容）
+  homeProjectCount: 2,                      // 首页项目区最多项目数（/projects/ 始终展示全部）
 } as const;
 ```
 
@@ -360,7 +364,7 @@ export const SITE = {
 | `lang` | 页面语言与 RSS `<language>`，默认 `zh-CN` |
 | `startYear` | 页脚版权起始年份；当前年份在构建时用 `new Date().getUTCFullYear()` |
 | `profile.name` | 「我是谁」显示名；首页 Hero `h1`、关于页页首、页脚版权；占位「站长」 |
-| `profile.headline` | 一句话简介；首页 Hero 与关于页页首；占位文案待主人替换 |
+| `profile.headline` | 身份 / 一句话简介；首页 Hero 与关于页页首；当前取值「26 届 · 数学与计算机」（2026 届，数学与计算机专业；主人已确认） |
 | `profile.bio[]` | 个人简介摘要，按数组顺序逐条渲染为段落 / 要点（首页「个人简介摘要」）；建议 2–4 条、每条 1–2 句；空数组且 `focus` 也为空时首页简介区块整块隐藏 |
 | `profile.focus[]` | 技能 / 关注方向关键词；首页展示为不可点击胶囊（非链接、非筛选）；空数组隐藏；不虚构技能 |
 | `profile.github` | GitHub 主页 URL（默认 `https://github.com/hjh20260630`）；非空时 `hasGithub()` 为真，在首页 Hero、首页项目区、`/projects/`、关于页页首显示 GitHub 入口（新标签打开）；留空则全部隐藏 |
@@ -369,7 +373,7 @@ export const SITE = {
 | `contact.email` / `contact.social[]` | 联系入口；任一非空时 `contactAvailable()` 为真（首页「联系」按钮、关于页联系区块、页脚联系入口才显示）；未配置时不显示、不编造；`social` 项为 `{ label, href }` |
 | `nav` | 主导航数组 `{ label, href }`，固定 4 项：首页 `/`、项目 `/projects/`、文章 `/posts/`、关于 `/about/`（归档、标签不占主导航） |
 | `footerNote` | 页脚短语，默认「个人简介与项目」；留空隐藏 |
-| `homeLatestCount` / `homeProjectCount` | 首页「最近写作」最多篇数（默认 3）与首页项目区最多项目数（默认 3）；`/projects/` 始终展示全部项目 |
+| `homeLatestCount` / `homeProjectCount` | 首页「最近写作」最多篇数（默认 2）与首页项目区最多项目数（默认 2）；`/projects/` 始终展示全部项目 |
 
 **`src/config/projects.ts`（项目数据）**
 
@@ -378,28 +382,43 @@ export interface Project {
   name: string;         // 项目名（显示名）
   description: string;  // 一句话描述（1–2 句）
   repoUrl: string;      // GitHub 仓库地址，必须以 https://github.com/ 开头
-  language?: string;    // 主要语言（可选，如 C++、HTML）
-  tags?: string[];      // 其他主题标签（可选；仅展示，不链接到文章标签页）
+  language?: string;    // 主要语言（可选，如 C++、Astro）
+  tags?: string[];      // 关键词 / 主题标签（可选；仅展示，不链接到文章标签页）
 }
 
 // 数组顺序即展示顺序：首页取前 SITE.homeProjectCount 个，/projects/ 展示全部
 export const PROJECTS: Project[] = [
   {
     name: 'cpp-snake-game',
-    description: 'C++ 初学者的首个项目：EasyX 图形版贪吃蛇（含已知 bug 记录）。',
+    description:
+      'C++ 初学者的首个图形化项目：用 EasyX 在 Windows 上实现的经典贪吃蛇；记录踩过的坑与 bug 修复——bug 也是学习的一部分。',
     repoUrl: 'https://github.com/hjh20260630/cpp-snake-game',
     language: 'C++',
-  },
-  {
-    name: 'StudyHub',
-    description: '项目描述待补充（占位，待主人补一句）。',
-    repoUrl: 'https://github.com/hjh20260630/StudyHub',
-    language: 'HTML',
+    tags: [
+      'EasyX 图形库',
+      '贪吃蛇',
+      'WASD / 方向键',
+      '格子地图 30×24',
+      '帧率与输入解耦（100ms / 20ms）',
+      '撞墙 / 撞自己判定',
+      '已知 Bug 记录与修复',
+      'MIT',
+    ],
   },
   {
     name: 'my-blog',
-    description: '项目描述待补充（占位，待主人补一句）。',
+    description:
+      '这个作品集 / 博客本身：Astro 7 静态站，Markdown 写作、原生 CSS + 设计 token、深色模式与 RSS。',
     repoUrl: 'https://github.com/hjh20260630/my-blog',
+    tags: [
+      'Astro 7',
+      'Markdown',
+      '原生 CSS',
+      'Design Tokens',
+      '深色模式',
+      'RSS',
+      'GitHub Actions / 静态部署',
+    ],
   },
 ];
 ```
@@ -407,13 +426,14 @@ export const PROJECTS: Project[] = [
 | 字段 | 必填 | 说明 |
 |---|---|---|
 | `name` | 是 | 项目显示名（通常与 GitHub 仓库名一致） |
-| `description` | 是 | 一句话描述（1–2 句；占位文案标注待主人补） |
+| `description` | 是 | 一句话描述（1–2 句）；默认数据从各自仓库 README 提炼 |
 | `repoUrl` | 是 | GitHub 仓库地址；约定以 `https://github.com/` 开头，由 `getAllProjects()` 构建期校验，不合法则构建失败 |
-| `language` | 否 | 主要语言，展示为卡片元信息（如 `C++`、`HTML`） |
-| `tags` | 否 | 其他主题标签，展示为不可点击胶囊；与文章标签无关，不链接到 `/tags/` |
+| `language` | 否 | 主要语言，展示为卡片元信息（`cpp-snake-game` 为 `C++`；`my-blog` 暂不填） |
+| `tags` | 否 | 关键词 / 主题标签，展示为不可点击胶囊（可换行）；与文章标签无关，不链接到 `/tags/`；默认数据从各自 README 提炼 |
 
-- **展示顺序与数量**：`PROJECTS` 数组顺序即展示顺序；首页仅展示 `getHomeProjects()`（前 `SITE.homeProjectCount` 个，默认 3），`/projects/` 展示全部。
-- **数据来源**：主人提供的公开 GitHub 仓库（`cpp-snake-game`、`StudyHub`、`my-blog`），由 pm 于 2026-12-25 核对；`StudyHub`、`my-blog` 描述为占位待主人补一句；不调用 GitHub API（见 ADR-013）。
+- **展示顺序与数量**：`PROJECTS` 数组顺序即展示顺序；默认只展示 **2 个项目**（`cpp-snake-game`、`my-blog`；**不含 `StudyHub`**）；首页展示 `getHomeProjects()`（前 `SITE.homeProjectCount` 个，默认 2），`/projects/` 展示全部。
+- **数据来源**：主人提供的 2 个公开 GitHub 仓库（`cpp-snake-game`、`my-blog`）；默认描述与关键词由 pm 从各自 README 提炼（2026-12-25）；不调用 GitHub API（见 ADR-013）。
+- **标签展示**：`tags` 在卡片上全部展示为不可点击小标签（允许换行，375px 不溢出）；数量以 README 关键词为准（当前 `cpp-snake-game` 8 个、`my-blog` 7 个，视觉样式按更新后的 `design.md`）。
 - **外链安全属性**：所有项目链接与 GitHub 主页链接一律 `target="_blank" rel="noopener noreferrer"`，并在可访问名称或可见提示中说明前往 GitHub / 新窗口打开；不使用 iframe 内嵌。
 - **增删项目**：只改 `src/config/projects.ts`（加 / 删条目、改描述、调整顺序）；`repoUrl` 必须指向公开仓库，不把私有仓库或非 GitHub 链接写进列表。
 
@@ -429,7 +449,7 @@ export const PROJECTS: Project[] = [
 | 摘要 | `getExcerpt(post, maxLength = 120)`：`description` 存在则直接用；否则从 `post.body` 去掉围栏代码块、图片、链接语法、标题 / 引用标记与 HTML 标签，压缩空白后取前 `maxLength` 字符，截断时补 `…` |
 | 阅读时长 | `getReadingTime(body)`：CJK 字符数 ÷ 400 + 拉丁单词数 ÷ 200，`Math.ceil`，最小 1 分钟；显示为「约 N 分钟」 |
 | 联系入口可用性 | `contactAvailable()`：`SITE.contact.email` 去空白后非空，或 `SITE.contact.social.length > 0`，任一成立即为真；首页「联系」按钮、关于页「联系」区块（含 `#contact` 锚点）、页脚联系入口统一用该判定；为假时三处都不渲染。注意：`profile.github` 不计入 `contactAvailable()` |
-| 项目数据 | `getAllProjects()`：返回 `PROJECTS` 原顺序；构建期校验每个 `repoUrl` 为 `https://github.com/` 开头的合法 URL，不合法则抛错使构建失败；`getHomeProjects()`：取 `PROJECTS` 前 `SITE.homeProjectCount`（默认 3）个；`PROJECTS` 为空时返回空数组（首页项目区整块隐藏，`/projects/` 显示空状态） |
+| 项目数据 | `getAllProjects()`：返回 `PROJECTS` 原顺序；构建期校验每个 `repoUrl` 为 `https://github.com/` 开头的合法 URL，不合法则抛错使构建失败；`getHomeProjects()`：取 `PROJECTS` 前 `SITE.homeProjectCount`（默认 2）个；`PROJECTS` 为空时返回空数组（首页项目区整块隐藏，`/projects/` 显示空状态） |
 | GitHub 入口可用性 | `hasGithub()`：`SITE.profile.github.trim()` 非空；为真时显示首页 Hero「GitHub 主页 ↗」、首页项目区与 `/projects/`「在 GitHub 看全部项目 ↗」、关于页页首 GitHub 链接（均 `target="_blank" rel="noopener noreferrer"`）；为假时全部隐藏，不留空位 |
 | 归档 | `getArchive(posts)`：按 `pubDate` 的 **UTC 年份**分组；年份降序；组内 `pubDate` 降序；返回 `{ year, posts }[]` |
 | 上一篇 / 下一篇 | `getAdjacentPosts(posts, id)`：倒序列表中，`older` = 索引 +1（发布更早），`newer` = 索引 −1（发布更晚）；模板「上一篇」= `older`，「下一篇」= `newer`；不存在为 `null` |
@@ -441,7 +461,7 @@ export const PROJECTS: Project[] = [
 - **图片**：放在 `public/images/posts/<slug>/`，Markdown 中用站内绝对路径引用：`![替代文字](/images/posts/<slug>/<name>.webp)`；建议宽 ≤ 1600px、单张 ≤ 300KB、优先 WebP / AVIF；**必须写 alt**；封面为同目录 `cover.webp`，配 `cover` + `coverAlt`。
 - **草稿**：`draft: true`；注意 `public/` 下文件总会复制到 `dist/`，需要保密的草稿图片先不要放进 `public/`。
 - **个人资料**：显示名、一句话简介、简介摘要（`bio` / `focus`）、GitHub 主页、最近在做、写作与兴趣、联系入口一律来自 `src/config/site.ts`（4.3）；文章与 `about.md` 里不要重复写联系方式，避免两处不一致。
-- **项目列表**：增删项目、改描述、调整顺序只改 `src/config/projects.ts`；只列公开的 GitHub 仓库，`repoUrl` 用 `https://github.com/<owner>/<repo>`，不删除 / 改写历史项目占位以外的内容；`StudyHub`、`my-blog` 的占位描述待主人补一句后替换。
+- **项目列表**：增删项目、改描述 / 关键词、调整顺序只改 `src/config/projects.ts`；默认仅 2 个项目（`cpp-snake-game`、`my-blog`；不含 `StudyHub`），描述与关键词从各自 README 提炼；只列公开的 GitHub 仓库，`repoUrl` 用 `https://github.com/<owner>/<repo>`。
 - **撰写步骤、frontmatter 示例与检查命令**见 `README.md`「如何写一篇新文章」；项目维护见 `README.md`「如何修改项目列表」。
 
 ---
@@ -542,7 +562,7 @@ my-blog/
 | 内容 | Content Collections（Content Layer，`glob` loader）+ Zod | 随 Astro | `z` 来自 `astro/zod`；配置在 `src/content.config.ts` |
 | 语言 | TypeScript（strict） | `typescript ^6` | 见 6.3 的 peer 注意事项 |
 | 样式 | 原生 CSS + `docs/design-tokens.css` + 组件 scoped style | 浏览器标准 | 不用 Tailwind / CSS-in-JS / UI 组件库 |
-| 客户端 JS | 仅主题切换（head 内联初始化 + 一个极小模块脚本） | 原生 | 无框架运行时 |
+| 客户端 JS | 主题切换（head 内联初始化 + 小模块脚本）+ 可选轻量动效脚本（原生 JS / CSS 优先） | 原生 | 无框架运行时；总 JS 目标 ≤ 10 KB gzip |
 | Markdown | Astro 内置（Astro 7 默认 Sätteri） | 随 Astro | 不装 remark / rehype 插件 |
 | 代码高亮 | Shiki（构建期） | 随 Astro | 自定义变量主题映射设计 token（7.3） |
 | RSS | `@astrojs/rss` | `^4.0.20` | 静态端点 `src/pages/rss.xml.ts` |
@@ -555,7 +575,7 @@ my-blog/
 
 **ADR-001 框架：Astro 7 静态输出 + 零框架运行时**
 
-- 理由：站点是「个人简介 + GitHub 项目展示（为主）+ 文章（为辅）」：个人资料用 `SITE` 集中配置、项目用 `PROJECTS` 静态配置、长文用 Markdown；Astro 的 content collections 提供 schema 校验、类型提示与按文件生成路由；默认输出纯 HTML / CSS，客户端 JS 极少（仅主题脚本），满足招聘方对加载速度与移动端的要求；RSS、代码高亮、404 都是一等能力；静态产物可直接放到 Nginx，不需要 Node 常驻。
+- 理由：站点是「个人作品集展示（个人简介 + GitHub 项目为主）+ 文章（为辅）」：个人资料用 `SITE` 集中配置、项目用 `PROJECTS` 静态配置、长文用 Markdown；Astro 的 content collections 提供 schema 校验、类型提示与按文件生成路由；默认输出纯 HTML / CSS，客户端 JS 极少（主题切换 + 可选轻量动效），满足招聘方对加载速度与移动端的要求；RSS、代码高亮、404 都是一等能力；静态产物可直接放到 Nginx，不需要 Node 常驻。
 - 备选：
   - **SPA（Vite + React / Vue）**：首屏要下载并执行 JS，SEO 需额外预渲染，对个人简介 + 项目外链站没有收益 → 不选。
   - **Next.js / Nuxt 等重型框架**：SSR / 路由 / 数据层能力用不上，依赖与构建复杂度高，Node 运行时维护成本高 → 不选。
@@ -573,10 +593,10 @@ my-blog/
 - 理由：纯文本可在任意编辑器写、可 diff、可迁移；Zod schema 在构建期拦截 frontmatter 错误；`entry.id` 即 slug，直接生成静态路由；关于页也走 `pages` 集合，写作体验一致。
 - 备选：MDX（基础版不需要组件嵌入，且依赖更重；后续需要时再加）、无头 CMS / 数据库（引入外部服务与成本，违背纯静态优先）、手工 `import.meta.glob`（缺 schema 校验）→ 不选。
 
-**ADR-004 客户端 JS 最小化**
+**ADR-004 客户端 JS 最小化与动效边界（v1.4 更新）**
 
-- 理由：唯一必须的交互是主题切换与移动端菜单；主题用约 30 行原生脚本即可完成；无 JS 时文章、导航、标签、归档全部可用（CSS 跟随系统主题、移动端导航用换行或 `<details>`）。
-- 备选：引入岛屿框架（浪费体积）、View Transitions（非必需动效）、客户端标签筛选（已有静态标签页）→ 不选。
+- 理由：基础交互只需主题切换与移动端菜单；主题用约 30 行原生脚本即可完成。主人希望「配上喜欢的 UI 与动效」——动效由 `docs/design.md` 规范，实现上**优先 CSS**（transition / animation / `@media (prefers-reduced-motion)`），需要脚本时只加少量原生 JS（不引入前端框架或重型动画库）；首屏内容不依赖动效出现，JS 关闭或动效失败时文章、导航、标签、归档仍完整可用。
+- 备选：引入岛屿框架 / 客户端路由（体积与复杂度不值）、GSAP / Three.js 等重型动画库（除非主人明确要求并确认性能预算）、客户端标签筛选（已有静态标签页）→ 不选。
 
 **ADR-005 深色模式：跟随系统 + 手动切换持久化**
 
@@ -618,11 +638,11 @@ my-blog/
 - 理由：当前环境已装 pnpm 12.5.1 / Node v24.21.0；pnpm 锁文件严格、安装快；`packageManager` 固定版本，避免多人环境漂移。
 - 备选：npm（可接受但安装慢、锁文件较松）、yarn（多一套工具）→ 不选；不混用。
 
-**ADR-013 定位与项目展示（v1.4，2026-12-25）**
+**ADR-013 个人作品集定位、项目展示与动效政策（v1.4，2026-12-25）**
 
-- 决策：站点以**个人简介 + GitHub 项目展示为主、文章为辅**；项目数据用 `src/config/projects.ts` 静态数组手动维护（`name` / `description` / `repoUrl` / 可选 `language`、`tags`），首页展示前 `homeProjectCount` 个，`/projects/` 展示全部；项目卡片整卡外链，新标签直达 GitHub 仓库（`target="_blank" rel="noopener noreferrer"`）；文章退居次席（首页「最近写作」最多 3 篇，位于项目之后）。
-- 理由：主人明确「博客更多是介绍我这个人、能直接点进 GitHub 项目，不是主要发文章」；静态数组零依赖、离线可构建、顺序与文案完全可控；不把外部 API 状态带进构建。
-- 备选：构建期调用 GitHub API 自动拉取仓库（需网络 / 可能限流与需 token，构建不稳定，且描述仍需人工润色 → 后续可选增强，基础版不选）；内嵌 GitHub 卡片 iframe / 第三方 widget（引入外部请求与样式不可控 → 不选）；用 Markdown 文件维护项目（结构校验弱、首页/项目页读取繁琐 → 不选）。
+- 决策：站点定位为**个人作品集展示网页（portfolio showcase）**——介绍自己 + 展示 GitHub 项目，配上喜欢的 UI 与动效；文章更次要。项目数据用 `src/config/projects.ts` 静态数组手动维护（`name` / `description` / `repoUrl` / 可选 `language`、`tags`），默认仅 `cpp-snake-game`、`my-blog` 2 个项目（**不放 StudyHub**），描述与关键词从各自 README 提炼；首页展示前 `homeProjectCount`（默认 2）个，`/projects/` 展示全部；项目卡片整卡外链，新标签直达 GitHub 仓库（`target="_blank" rel="noopener noreferrer"`）；文章退居次席（首页「最近写作」最多 2 篇，位于项目之后）。动效由 `docs/design.md` 规范（CSS 优先、必要的轻量原生 JS），尊重 `prefers-reduced-motion`，不阻塞内容、不影响可读性与性能，不自动播放音视频。
+- 理由：主人明确「这个是个人作品集展示网页，介绍自己 + 展示 GitHub 项目，配上喜欢的 UI 与动画，不主要发文章」；静态数组零依赖、离线可构建、顺序与文案完全可控；动效纳入设计规范与性能 / 可访问性底线，避免为动效牺牲加载与可读性。
+- 备选：构建期调用 GitHub API 自动拉取仓库（需网络 / 可能限流与需 token，构建不稳定，且描述仍需人工润色 → 后续可选增强，基础版不选）；内嵌 GitHub 卡片 iframe / 第三方 widget（引入外部请求与样式不可控 → 不选）；用 Markdown 文件维护项目（结构校验弱、首页/项目页读取繁琐 → 不选）；重型动画库 / 全屏 WebGL（超出个人作品集需要、影响性能 → 除非主人明确要求并确认性能预算，不选）。
 
 ### 6.3 依赖清单与版本注意
 
@@ -696,7 +716,7 @@ pnpm add -D @astrojs/check@^0.9.12 typescript@^6
     - 初始化后移除 `hidden`；监听 `matchMedia('(prefers-color-scheme: dark)')` 的 `change` 事件：仅在无 `data-theme`（跟随系统）时更新图标与 `aria-label`；
     - **无 JS**：无 `data-theme`，CSS 仍按系统偏好显示深 / 浅色，内容完整可用；按钮保持 `hidden`，不出现无效控件。
 - 组件只引用语义变量（`--color-bg`、`--color-text`、`--color-accent`、`--color-focus` 等）；主题切换不写两套组件样式、不写主题专属覆盖样式（除必要的 `[data-theme="dark"]` 专属装饰由 design.md 规定外）。
-- **验收**：系统深色下首次进入即深色且首帧不闪浅色；手动切换后刷新保持；清空 `localStorage` 后恢复跟随系统；无 JS 时跟随系统且无无效按钮；`prefers-reduced-motion` 下无过渡动画；键盘可聚焦并触发，`aria-label` 描述切换目标。
+- **验收**：系统深色下首次进入即深色且首帧不闪浅色；手动切换后刷新保持；清空 `localStorage` 后恢复跟随系统；无 JS 时跟随系统且无无效按钮；`prefers-reduced-motion` 下减弱或关闭非必要动效（主题切换等必要状态变化仍可用）；键盘可聚焦并触发，`aria-label` 描述切换目标。
 
 ### 7.2 RSS
 
@@ -789,7 +809,7 @@ import shikiTheme from './src/styles/shiki-theme.json';
 | `src/components/SiteFooter.astro` | 版权（`profile.name`）、`footerNote`、RSS、已配置的联系入口 | 无 props；读 `SITE`，联系入口经 `ContactLinks`（`inline`）并受 `contactAvailable()` 控制 |
 | `src/components/ProfileHero.astro` | 首页个人 Hero：我是谁、一句话简介、入口按钮 | 无 props；读 `SITE.profile`、`SITE.title`、`contactAvailable()`、`hasGithub()`；`h1` = `profile.name`；`headline`；「关于我 →」`/about/`；「GitHub 主页 ↗」→ `profile.github` 仅 `hasGithub()` 为真时渲染（`target="_blank" rel="noopener noreferrer"`）；「联系」`/about/#contact` 仅 `contactAvailable()` 为真时渲染；未配置不留空位 |
 | `src/components/ProfileSummary.astro` | 首页个人简介摘要：`profile.bio` 段落 / 要点 + `profile.focus` 不可点击标签 | 无 props（读 `SITE.profile.bio`、`SITE.profile.focus`）；两者皆空时不渲染；`bio` 每条渲染为 `<p>`（或列表项，按 design）；`focus` 为非交互 `<span>`/`<li>` 胶囊，不与文章标签混用链接样式 |
-| `src/components/ProjectCard.astro` | 项目卡片：整卡外链新标签打开 GitHub 仓库 | `project: Project`；`headingLevel?: 'h2' \| 'h3'`（默认 `'h3'`；首页项目区 `h3`，`/projects/` `h2`）；整卡为单个 `<a href={project.repoUrl} target="_blank" rel="noopener noreferrer">`（无嵌套链接，语言 / 标签为非交互文本），可访问名称含项目名 + 新窗口说明；展示 `name`、`description`、`language?`、`tags?` 与「GitHub ↗」提示 |
+| `src/components/ProjectCard.astro` | 项目卡片：整卡外链新标签打开 GitHub 仓库 | `project: Project`；`headingLevel?: 'h2' \| 'h3'`（默认 `'h3'`；首页项目区 `h3`，`/projects/` `h2`）；整卡为单个 `<a href={project.repoUrl} target="_blank" rel="noopener noreferrer">`（无嵌套链接，语言 / 标签为非交互文本），可访问名称含项目名 + 新窗口说明；展示 `name`、`description`、`language?`、`tags?`（全部展示为不可点击小标签，可换行）与「GitHub ↗」提示 |
 | `src/components/DoingList.astro` | 关于页「最近在做」列表 | `items?: { title: string; detail: string; href?: string }[]`（默认 `SITE.doing`）；`href` 存在时标题为链接并带 `rel="noopener noreferrer"`（新窗口配 `target="_blank"`）；空数组不输出内容（由关于页隐藏整个区块） |
 | `src/components/ContactLinks.astro` | 联系入口：邮箱 + 社交链接 | `variant?: 'full' \| 'inline'`（关于页 `full`，页脚 `inline`）；读 `SITE.contact`；`contactAvailable()` 为假时不渲染 |
 | `src/components/PostCard.astro` | 文章条目：元信息、标题链接、摘要、最多 3 个标签 | `post: CollectionEntry<'posts'>`；`headingLevel?: 'h2' \| 'h3'`（默认 `'h3'`；首页 / 归档用 `h3`（上方有 `h2` 分区），`/posts/` 与标签页用 `h2`（无分区，紧跟 `h1`））；`compact?: boolean`（归档等紧凑场景可选） |
@@ -838,7 +858,7 @@ import shikiTheme from './src/styles/shiki-theme.json';
 | 触控目标 | 导航项、标签胶囊、按钮、主题切换 ≥ 44×44px（视觉不足时用外层 padding 扩展命中区） | 375px 手机模拟测量 |
 | 图片与替代文本 | 正文图片 alt 必填；封面 `coverAlt`；纯装饰图 `alt=""` | 抽查页面 |
 | 滚动区域 | 代码块、表格的横向滚动不导致整页横向滚动；必要时给滚动容器 `tabindex="0"` 与可访问名称 | 375px 实测 |
-| 动效 | `prefers-reduced-motion: reduce` 下无过渡 / 动画（tokens 已将时长归零）；无自动播放 | DevTools 模拟 |
+| 动效 | 由 `docs/design.md` 规范（允许展示性动效 / 微交互）；`prefers-reduced-motion: reduce` 时减弱或关闭非必要动效（tokens 动效时长可归零）；不自动播放音视频；不闪烁、不遮挡或干扰阅读；关键内容与入口不依赖动效出现（动效失败或 JS 关闭时仍可读可用） | DevTools 模拟 reduced-motion + 关闭 JS 走查 |
 | 缩放与窄屏 | 文字缩放 200% 不截断；320px 宽度无页面级横向滚动（设计验证从 375px 起，额外覆盖 320px） | 浏览器缩放 / 设备模拟 |
 | 空状态与错误 | 无项目 / 无文章 / 无标签 / 未知标签有清楚说明；404 给两个出口（回到首页 / 查看项目）；无摘要 / 无标签 / 无目录 / 无项目时不留下空壳或残缺标题 | 清空内容 / 删标签/标题手动验证；`PROJECTS = []` 时构建验证 |
 
@@ -847,11 +867,11 @@ import shikiTheme from './src/styles/shiki-theme.json';
 | 项目 | 目标 / 要求 | 验收方式 |
 |---|---|---|
 | 渲染模式 | 全站静态预渲染，无 SSR、无边缘函数 | 产物检查 |
-| 客户端 JS | 仅主题切换（head 内联初始化 + 一个模块脚本）；目标 ≤ 2 KB gzip；无框架运行时、无统计、无第三方域名请求 | `dist/_astro/*.js` 实际大小；Network 面板 |
-| CSS | 单一入口 `global.css` + 组件 scoped 样式合并；不引入未用样式库；记录首屏 CSS 体积（目标 ≤ 30 KB gzip） | 构建产物统计 |
+| 客户端 JS | 主题切换（head 内联初始化 + 小模块脚本，≈ 1–2 KB gzip）+ 可选轻量动效脚本（原生 JS，CSS 优先）；**总客户端 JS 目标 ≤ 10 KB gzip**（design.md 若需更多须先经 pm 确认并更新本表）；无框架运行时、无统计、无第三方域名请求 | `dist/_astro/*.js` 实际大小；Network 面板 |
+| CSS | 单一入口 `global.css` + 组件 scoped 样式合并（含动效样式）；不引入未用样式库；记录首屏 CSS 体积（目标 ≤ 30 KB gzip） | 构建产物统计 |
 | 字体 | 系统字体栈，零字体请求（design.md） | Network 面板 |
 | 图片 | 显式 `width/height` 或 `aspect-ratio` 防 CLS；非首屏 `loading="lazy" decoding="async"`；封面建议 ≤ 200KB；正文图 ≤ 1600px 宽 | 抽查 + Lighthouse |
-| 动画 | 仅颜色 / 透明度等轻量过渡，无 JS 动画库 | 源码抽查 |
+| 动画 | 动效优先 CSS（transform / opacity / transition / animation），需要脚本时用少量原生 JS 且不阻塞主线程；不引入 GSAP / Three.js 等重型动画库（除非主人明确要求并确认性能预算）；首屏内容首帧可见、不依赖动效出现；尊重 `prefers-reduced-motion` | 源码抽查 + Performance 面板 |
 | Lighthouse | `pnpm preview` 移动端：首页、`/projects/` 与一篇文章页 Performance / Accessibility / Best Practices / SEO 均 ≥ 95 | 保存分数截图或数值到完成报告 |
 | 运行质量 | 无 console error / 404 资源；站内链接无死链 | 浏览器 console + 链接抽查 |
 
@@ -912,7 +932,7 @@ dist/
 ├─ robots.txt
 ├─ favicon.svg
 ├─ images/…                       # public/ 原样复制
-└─ _astro/…                       # CSS 与极小 JS（仅主题切换）
+└─ _astro/…                       # CSS 与轻量 JS（主题切换 + 可选动效）
 ```
 
 ### 9.5 `astro.config.mjs` 约定（要点）
@@ -951,7 +971,7 @@ dist/
 | M0 规划与视觉 | 方案、视觉、假设就绪 | T0.1–T0.3 | 两份文档评审通过；假设已确认或明确按假设推进；学习验收通过（10.2.1） |
 | M1 骨架与外壳 | 工程可跑、可构建，有统一外壳 | T1.1–T1.3 | `pnpm check`、`pnpm build` 通过；占位页带页眉页脚；学习验收通过 |
 | **M1.5 上线最小版**（已上线） | **第一个可公开访问的版本（ECS 公网 IP）** | T1.4–T1.6 | 首页、文章列表、一篇文章详情可访问；`http://<ECS_IP>/` 能打开（`<ECS_IP>` = `123.56.119.236`，2026-12-25 已上线，commit `dea325e`）；学习验收按 pm 记录 |
-| M2 个人主页、项目与文章页面 | 个人简介 + GitHub 项目展示为主、文章完整化：首页重构、`/projects/`、关于页、文章列表 / 详情完整化、标签、归档、404 与导航恢复、深色模式 | T2.1–T2.10 | `pnpm build` 产出全部路由（含 `/projects/`）；首页顺序为 Hero → 简介摘要 → 项目 → 最近写作（≤ 3）；项目卡片直达 GitHub 仓库；完整内容与深色模式符合更新后的 `design.md`；学习验收通过 |
+| M2 个人作品集、项目与文章页面 | 个人作品集（简介 + GitHub 项目为主、文章为辅）与完整页面：首页重构、`/projects/`、关于页、文章列表 / 详情完整化、标签、归档、404 与导航恢复、深色模式、UI 与动效 | T2.1–T2.10 | `pnpm build` 产出全部路由（含 `/projects/`）；首页顺序为 Hero → 简介摘要 → 项目 → 最近写作（≤ 2）；项目卡片直达 GitHub 仓库；完整内容、深色模式与动效（含 reduced-motion）符合更新后的 `design.md`；学习验收通过 |
 | M3 功能与质量 | RSS、SEO、可访问性、性能、视觉验收、合并推送 | T3.1–T3.6 | 第 8 节基线通过；designer 验收通过；pm 验收通过；学习验收通过 |
 | M4 完整版发布与域名 | 完整版更新上线（含 v1.4 首页与项目页）、域名、HTTPS、备案（需主人明确确认） | T4.1–T4.3 | 完整版经域名访问正常、回滚验证通过；学习验收通过 |
 
@@ -1008,14 +1028,14 @@ dist/
 |---|---|---|---|---|
 | T2.1 | 内容集合与数据工具 | builder | T1.2、T1.4（在其最小 schema 上扩展） | 产出：`src/content.config.ts`（posts / pages，按 4.1 / 4.2）、`src/lib/posts.ts`、`src/lib/format.ts`、示例内容（3 篇已发布 + 1 篇草稿 + `src/content/pages/about.md`）。DoD：schema 校验生效；`pnpm check` 通过；4.4 全部规则实现（倒序稳定、草稿仅 PROD 过滤、标签聚合排序、归档分组、摘要 / 阅读时长、上下篇、UTC 日期）；示例覆盖代码块、图片、多标签、跨年，便于后续验证 |
 | T2.2 | 文章详情页完整化（正文、代码块、目录、上下篇） | builder | T1.4、T2.1 | 产出：`src/pages/posts/[id].astro`（在 T1.4 最小详情页上扩展）、`TableOfContents.astro`、`.prose` 完整样式、`src/styles/shiki-theme.json` + `astro.config.mjs` 的 Shiki 配置。DoD：每篇已发布文章产出 `dist/posts/<slug>/index.html`，草稿不产出；期号元信息、标题、摘要、日期、更新日期、阅读时长、标签、正文均正确；代码块按 7.3（浅 / 深 token 色、长行横向滚动）；图片响应式且有 alt；目录按 7.4（≥ 2 项才显示；≥ 900px 粘性侧栏；< 900px `<details>` 默认收起）；上下篇按 4.4；相关标签；375px 无页面横向溢出；`pnpm check`、`pnpm build` 通过 |
-| T2.3 | 首页重构（个人 Hero + 简介摘要 + 项目展示 + 最近写作） | builder | T1.5、T2.1、T2.2、T2.10 | 产出：`src/pages/index.astro`（在 T1.5 最小首页上按 v1.4 重构）、`ProfileHero.astro`（更新）、`ProfileSummary.astro`、`PostCard.astro`、`TagList.astro`。DoD：区块顺序固定为 Hero → 个人简介摘要 → 项目 → 最近写作；375px 首屏不滚动即可看到「`profile.name` + `profile.headline` + 关于我 / GitHub 主页入口」；Hero 的「GitHub 主页 ↗」仅 `hasGithub()` 显示（`target="_blank" rel="noopener noreferrer"`）、「联系」仅 `contactAvailable()` 显示；简介摘要渲染 `profile.bio` 段落 + `profile.focus` 不可点击标签，两者皆空时整块隐藏；项目区用 `ProjectCard` 展示 `getHomeProjects()`（默认最多 3 个），含「查看全部项目 →」`/projects/` 与「在 GitHub 看全部项目 ↗」（仅 `hasGithub()`），`PROJECTS` 为空时整块隐藏；最近写作最多 `homeLatestCount`（默认 3）篇倒序（`PostCard` 为 `h3`、含年份完整日期、可选类型、≤ 2 行摘要、最多 3 个标签），位于项目之后，0 篇显示空状态；不再渲染「按主题阅读」主题区；布局符合更新后的 `design.md` 首页；浅 / 深模式正常；`pnpm check`、`pnpm build` 通过 |
+| T2.3 | 首页重构（个人 Hero + 简介摘要 + 项目展示 + 最近写作） | builder | T1.5、T2.1、T2.2、T2.10 | 产出：`src/pages/index.astro`（在 T1.5 最小首页上按 v1.4 重构）、`ProfileHero.astro`（更新）、`ProfileSummary.astro`、`PostCard.astro`、`TagList.astro`。DoD：区块顺序固定为 Hero → 个人简介摘要 → 项目 → 最近写作；375px 首屏不滚动即可看到「`profile.name` + `profile.headline` + 关于我 / GitHub 主页入口」；Hero 的「GitHub 主页 ↗」仅 `hasGithub()` 显示（`target="_blank" rel="noopener noreferrer"`）、「联系」仅 `contactAvailable()` 显示；简介摘要渲染 `profile.bio` 段落 + `profile.focus` 不可点击标签，两者皆空时整块隐藏；项目区用 `ProjectCard` 展示 `getHomeProjects()`（默认最多 2 个），含「查看全部项目 →」`/projects/` 与「在 GitHub 看全部项目 ↗」（仅 `hasGithub()`），`PROJECTS` 为空时整块隐藏；最近写作最多 `homeLatestCount`（默认 2）篇倒序（`PostCard` 为 `h3`、含年份完整日期、可选类型、≤ 2 行摘要、最多 3 个标签），位于项目之后，0 篇显示空状态；不再渲染「按主题阅读」主题区；布局与 UI / 动效符合更新后的 `design.md` 首页（尊重 `prefers-reduced-motion`、不阻塞内容、首屏内容不依赖动效出现）；浅 / 深模式正常；`pnpm check`、`pnpm build` 通过 |
 | T2.4 | 文章列表页完整化（筛选胶囊与视觉） | builder | T1.5、T2.3 | 产出：`src/pages/posts/index.astro`（在 T1.5 最小列表上补齐）、`FilterPills.astro`。DoD：`h1`「文章」+ 副标题（文案按更新后的 `design.md`）；页头提供「按年归档 →」`/archive/` 与「全部标签 →」`/tags/` 文字链接（归档、标签不占主导航）；筛选胶囊「全部」当前 + 各标签链接（当前项强调样式 + `aria-current`）；**平铺倒序列表**（不按年分组；卡片标题 `h2`、含年份的完整日期）；无标签时只有「全部」；空状态；不分页列出全部；无客户端筛选 JS；375 / 900 / 1280px 符合 `design.md` |
 | T2.5 | 标签索引与标签页 | builder | T2.4 | 产出：`src/pages/tags/index.astro`、`src/pages/tags/[tag].astro`。DoD：**先完成 7.5 的中文标签 URL 验证**；`/tags/` 列出全部标签 + 篇数 + 链接，无标签显示空状态；每个标签产出 `/tags/<tag>/index.html`，标题「标签：<tag>」+ 篇数 + 复用平铺倒序列表（卡片标题 `h2`、完整日期）与筛选胶囊（当前标签高亮）；未知标签返回 404；草稿不参与聚合 |
 | T2.6 | 归档页 `/archive/` | builder | T2.1 | 产出：`src/pages/archive/index.astro`。DoD：文章相关入口（不占主导航；入口为 `/posts/` 页头「按年归档 →」）；`h1`「归档」+ 副标题「按时间回看所有文章」；按年倒序分组，年份 `h2`（`2026 · 3 篇`，篇数有数据才显示）；组内倒序（短日期 `MM 月 DD 日` + 可选类型 + 标题链接 `h3` + 标签）；空状态；链接指向文章详情；布局符合 `design.md` |
 | T2.7 | 关于页 `/about/`（更完整的一人简介） | builder | T2.1、T2.3（`TagList` 可选） | 产出：`src/pages/about.astro`、`DoingList.astro`、`ContactLinks.astro`、`src/content/pages/about.md`（占位文案）。DoD：页首 `h1`（`about.md` 的 `title`，默认「关于我」）+ `profile.name` + `profile.headline` + 「GitHub 主页 ↗」（仅 `hasGithub()`，新标签打开）+ `updatedDate`（有则显示）；正文 `.prose` 渲染一人简介；「最近在做」按 `SITE.doing` 渲染（`title` + `detail`，`href` 可选，外链带 `rel="noopener noreferrer"`），空数组整块隐藏；「写作与兴趣」按 `SITE.interests` 渲染，空数组整块隐藏；「联系」（`id="contact"`）仅 `contactAvailable()` 为真时显示 `mailto:` 邮箱与社交链接，未配置整块隐藏且不留空标题，不编造账号；信息顺序为 页首 → 一人简介 → 最近在做 → 写作与兴趣 → 联系；布局符合 `design.md` |
 | T2.8 | 404 页面与导航入口恢复 | builder | T2.5、T2.6、T2.7、T2.10 | 产出：`src/pages/404.astro`；导航恢复为 `SITE.nav` 4 项（首页 / 项目 / 文章 / 关于）；Nginx `error_page 404 /404.html` 在下次发布时启用。DoD：`dist/404.html` 生成；`h1`「404」、文案「这页没有找到。可能链接已移动，或地址写错了。」、回到首页 `/` 与查看项目 `/projects/` 两个出口；`noindex`；使用全站外壳且无死链；`pnpm preview` 访问不存在路径显示 404 页；导航 4 项（首页 / 项目 / 文章 / 关于）与当前路径 `aria-current` 正确（`/posts/*`、`/tags/*`、`/archive/*` 高亮「文章」，`/projects/*` 高亮「项目」）；首页「关于我」入口可跳转 `/about/`、项目卡片可跳转 GitHub |
 | T2.9 | 深色模式与主题切换 | builder | T1.2、T1.3 | 产出：`BaseHead.astro` 内联主题脚本、`ThemeToggle.astro`、`<meta name="color-scheme" content="light dark">`。DoD：按 7.1 验收项全部通过：系统深色首帧不闪、手动切换持久化、清存储恢复跟随、无 JS 按钮隐藏且跟随系统、`aria-label` 描述切换目标、键盘可操作、`prefers-reduced-motion` 生效；`pnpm check`、`pnpm build` 通过 |
-| T2.10 | 项目数据、SITE 资料扩展与 `/projects/` 项目页（v1.4） | builder | T1.2、T1.3、T1.5 | 产出：`src/config/projects.ts`（`Project` 类型 + 3 个示例项目，按 4.3）、`src/lib/projects.ts`（`getAllProjects()` 含 `repoUrl` 校验、`getHomeProjects()`）、`src/config/site.ts` 更新（`profile.bio` / `profile.focus` / `profile.github`、`nav` 首页 / 项目 / 文章 / 关于、`footerNote`「个人简介与项目」、`homeLatestCount: 3`、`homeProjectCount: 3`，移除 `homeTopicCount`）、`ProjectCard.astro`、`src/pages/projects/index.astro`。DoD：`/projects/` 产出 `dist/projects/index.html`，`h1`「项目」+ 副标题，按 `PROJECTS` 顺序用 `ProjectCard`（`h2`）列出全部 3 个示例项目；**每张卡片整卡为单个外链** `<a href={project.repoUrl} target="_blank" rel="noopener noreferrer">`，点击在新标签打开对应 GitHub 仓库，无嵌套链接，语言 / 标签展示为不可点击文本；`hasGithub()` 为真时显示「在 GitHub 看全部项目 ↗」→ `profile.github`；`PROJECTS = []` 时显示空状态「还没有添加项目。」；非法 `repoUrl`（非 `https://github.com/`）使构建失败；375px 单列可读、无横向溢出；`pnpm check`、`pnpm build` 通过 |
+| T2.10 | 项目数据、SITE 资料扩展与 `/projects/` 项目页（v1.4） | builder | T1.2、T1.3、T1.5 | 产出：`src/config/projects.ts`（`Project` 类型 + 2 个示例项目 `cpp-snake-game`、`my-blog`，含 README 提炼的描述与 `tags` 关键词，不含 StudyHub，按 4.3）、`src/lib/projects.ts`（`getAllProjects()` 含 `repoUrl` 校验、`getHomeProjects()`）、`src/config/site.ts` 更新（`profile.headline`「26 届 · 数学与计算机」/ `profile.bio` / `profile.focus` / `profile.github`、`nav` 首页 / 项目 / 文章 / 关于、`footerNote`「个人简介与项目」、`homeLatestCount: 2`、`homeProjectCount: 2`，移除 `homeTopicCount`）、`ProjectCard.astro`、`src/pages/projects/index.astro`。DoD：`/projects/` 产出 `dist/projects/index.html`，`h1`「项目」+ 副标题，按 `PROJECTS` 顺序用 `ProjectCard`（`h2`）列出全部 2 个示例项目；**每张卡片整卡为单个外链** `<a href={project.repoUrl} target="_blank" rel="noopener noreferrer">`，点击在新标签打开对应 GitHub 仓库，无嵌套链接，语言 / 标签展示为不可点击文本；`hasGithub()` 为真时显示「在 GitHub 看全部项目 ↗」→ `profile.github`；`PROJECTS = []` 时显示空状态「还没有添加项目。」；非法 `repoUrl`（非 `https://github.com/`）使构建失败；375px 单列可读、无横向溢出；`pnpm check`、`pnpm build` 通过 |
 
 #### M3 功能与质量
 
@@ -1024,8 +1044,8 @@ dist/
 | T3.1 | RSS 端点与自动发现 | builder | T2.1、T1.3 | 产出：`src/pages/rss.xml.ts`、BaseHead 自动发现 link、页脚 RSS 链接。DoD：按 7.2 验收全部通过（`dist/rss.xml` 合法 XML、全部已发布文章、草稿排除、绝对链接、`language` 正确、自动发现存在、页脚可点） |
 | T3.2 | SEO 元信息完善与 robots | builder | T1.3、M2 页面、T3.1 | 产出：`BaseHead.astro` 完整 OG / Twitter / article / theme-color、`public/og-default.png`（可选占位）、`public/robots.txt`。DoD：8.1 表逐项在 `/`、`/projects/`、`/posts/`、文章页、`/tags/`、`/archive/`、`/about/`、404 上抽查通过；绝对 URL 以 `SITE.url` 开头；404 `noindex` |
 | T3.3 | 可访问性与响应式修正 | builder | M2 全部页面、T3.1、T3.2 | 产出：修复与检查记录。DoD：8.2 表逐项通过；键盘走查全站（首页 → 项目 → 列表 → 详情 → 标签 → 归档 → 关于 → 404、主题切换），项目卡片（整卡外链）可 Tab 聚焦并有清晰焦点态；320 / 375 / 768 / 900 / 1280px 无页面级横向滚动；长标题、长标签、无空格 URL、长代码、表格不破版 |
-| T3.4 | 性能与构建产物验证、里程碑提交与推送 | builder | T3.1–T3.3 | 产出：验证报告（Lighthouse 分数、JS / CSS 体积、产物清单、console 与死链检查）。DoD：`pnpm check`、`pnpm build` 通过；`dist/` 含 9.4 全部入口；JS 仅主题脚本且 ≤ 2 KB gzip；无第三方请求；Lighthouse 移动端首页 + `/projects/` + 文章页四项 ≥ 95；无 console 报错、无失效内链；代码按里程碑提交并推送到 `origin/feat/blog-v1`（提交前 `git status` / `git diff --staged` 自查，Conventional Commits，不含 `node_modules/`、`dist/`、`.astro/`、`.env*`、token / 密钥或无关文件，不改动 `bots/`，不 force push） |
-| T3.5 | 视觉验收 | designer（主导）+ builder（修复） | T3.3、T3.4 | 产出：验收结论（通过 / 问题清单）。DoD：按更新后的 `design.md` 第 11 节覆盖 375px、900px、深色模式、键盘焦点、空列表、长标题、长文目录、代码块与表格横向滚动；重点验收首页区块顺序（Hero → 简介摘要 → 项目 → 最近写作 ≤ 3）、项目卡片（整卡可点、新标签直达 GitHub、375px 可读）、`/projects/` 项目页、文章列表页头归档 / 标签入口、关于页各区块顺序与空值隐藏、未配置联系 / GitHub 时首页 / 关于页 / 页脚均无空标签或假链接；问题清单清零或经 pm 同意延期 |
+| T3.4 | 性能与构建产物验证、里程碑提交与推送 | builder | T3.1–T3.3 | 产出：验证报告（Lighthouse 分数、JS / CSS 体积、产物清单、console 与死链检查）。DoD：`pnpm check`、`pnpm build` 通过；`dist/` 含 9.4 全部入口；JS 仅主题切换 + 可选轻量动效脚本（原生，总 ≤ 10 KB gzip）；无第三方请求；动效按 8.2 / 8.3 验收（尊重 `prefers-reduced-motion`、不阻塞首屏、不拖慢指标）；Lighthouse 移动端首页 + `/projects/` + 文章页四项 ≥ 95；无 console 报错、无失效内链；代码按里程碑提交并推送到 `origin/feat/blog-v1`（提交前 `git status` / `git diff --staged` 自查，Conventional Commits，不含 `node_modules/`、`dist/`、`.astro/`、`.env*`、token / 密钥或无关文件，不改动 `bots/`，不 force push） |
+| T3.5 | 视觉验收 | designer（主导）+ builder（修复） | T3.3、T3.4 | 产出：验收结论（通过 / 问题清单）。DoD：按更新后的 `design.md` 第 11 节覆盖 375px、900px、深色模式、键盘焦点、空列表、长标题、长文目录、代码块与表格横向滚动；重点验收首页区块顺序（Hero → 简介摘要 → 项目 → 最近写作 ≤ 2）、UI 与动效（按更新后的 `design.md`，含 `prefers-reduced-motion` 与无 JS / 动效失败回退、不阻塞内容、不干扰阅读）、项目卡片（整卡可点、新标签直达 GitHub、375px 可读）、`/projects/` 项目页、文章列表页头归档 / 标签入口、关于页各区块顺序与空值隐藏、未配置联系 / GitHub 时首页 / 关于页 / 页脚均无空标签或假链接；问题清单清零或经 pm 同意延期 |
 | T3.6 | 规划一致性、pm 验收与合并推送 | pm（主导）+ 策划者（评审）+ builder（提供分支与报告） | T3.1–T3.5 | 产出：验收结论；GitHub 交付（合并后的 `main` + compare / PR 链接）；文档同步（本文件状态、README 如有变化）。DoD：对照 1.3 成功标准与附录 A 逐项勾选；实现与文档一致（路由 / 字段 / 命令 / 配置）；分支 `feat/blog-v1` 已推送且提交符合 README / 10.1（不 force push、无密钥 / `.env` / token、`bots/` 未被跟踪 / 未提交（已移出仓库并由 `.gitignore` 忽略，仅保留本地））；pm 验收通过后合并 `main` 并 `git push origin main`，给主人 compare / PR 链接（`https://github.com/hjh20260630/my-blog/compare/main...feat/blog-v1`）；向主人汇报；M2 / M3 完成后不自动部署，完整版重新发布与域名 / HTTPS / 备案见 M4（均需主人确认） |
 
 #### M4 完整版发布、域名与 HTTPS（需主人明确确认）
@@ -1043,9 +1063,10 @@ M1.5 已用公网 IP 上线最小版；本阶段在 M2 / M3 完成后把完整�
 | 需求 | 规划位置 | 实现任务 | 验收任务 |
 |---|---|---|---|
 | 最小版上线（M1.5：首页 / 列表 / 一篇文章，ECS 公网 IP 可访问） | 10.2、10.3 M1.5、第 11 节 | T1.1–T1.6（已完成） | 已上线 `http://123.56.119.236/`（commit `dea325e`，2026-12-25） |
-| 定位：个人简介 + GitHub 项目为主、文章为辅（v1.4） | 0.1 D8、1.1–1.3、3.3、4.3 | T2.3、T2.10、T2.8 | T3.5、T3.6 |
-| 项目展示（首页项目区 + `/projects/`，项目卡片整卡点击直达 GitHub 仓库） | 3.3、4.3、7.6、7.7 | T2.10（数据与项目页）、T2.3（首页项目区） | T3.3、T3.5、T3.6 |
-| 首页（个人 Hero + 简介摘要 + 项目 + 最近写作 ≤ 3） | 3.3、4.3、`design.md` §5（按 v1.4 更新后） | T1.3、T1.5（最小旧版）、T2.3（v1.4 重构） | T3.5、T3.6 |
+| 定位：个人作品集展示网页（portfolio showcase；个人简介 + GitHub 项目为主、文章为辅） | 0.1 D8 / D9、1.1–1.3、3.3、4.3 | T2.3、T2.10、T2.8 | T3.5、T3.6 |
+| 项目展示（首页项目区 + `/projects/`，默认 2 个项目：`cpp-snake-game`、`my-blog`，卡片整卡点击直达 GitHub 仓库） | 3.3、4.3、7.6、7.7 | T2.10（数据与项目页）、T2.3（首页项目区） | T3.3、T3.5、T3.6 |
+| 首页（个人 Hero + 简介摘要 + 项目 + 最近写作 ≤ 2） | 3.3、4.3、`design.md` §5（按 v1.4 更新后） | T1.3、T1.5（最小旧版）、T2.3（v1.4 重构） | T3.5、T3.6 |
+| UI 与动效（按 `design.md`；尊重 `prefers-reduced-motion`、不阻塞内容、不影响性能） | 1.1、3.3、8.2、8.3、`design.md` | T2.3、T2.10、T3.4 | T3.4、T3.5 |
 | 文章列表（平铺倒序 + 筛选胶囊；页头归档 / 标签入口） | 3.3、7.5 | T1.5（最小）、T2.4（完整） | T3.5、T3.6 |
 | 文章详情（Markdown 写作、代码块、目录、上下篇） | 3.3、4.1、7.3、7.4 | T1.4（最小）、T2.1、T2.2（完整） | T3.5、T3.6 |
 | 关于页（更完整的一人简介、最近在做、写作与兴趣、联系入口、GitHub 链接） | 3.3、4.2、4.3 | T2.7 | T3.5、T3.6 |
@@ -1201,7 +1222,7 @@ curl -s http://<DOMAIN_OR_ECS_IP>/ | head -n 20
 
 - [ ] `http://<DOMAIN_OR_ECS_IP>/` 返回 200，样式与本地 `pnpm preview` 一致。
 - [ ] `/projects/`、`/posts/`、任意文章 `/posts/<slug>/`、`/tags/`、任意标签页、`/archive/`、`/about/` 返回 200。
-- [ ] 首页按顺序显示 Hero → 简介摘要 → 项目 → 最近写作（≤ 3）；点击项目卡片在新标签打开对应 GitHub 仓库（`target="_blank" rel="noopener noreferrer"`）；`/projects/` 列出全部项目并可在 `hasGithub()` 时跳转 GitHub 主页。
+- [ ] 首页按顺序显示 Hero → 简介摘要 → 项目 → 最近写作（≤ 2）；点击项目卡片在新标签打开对应 GitHub 仓库（`target="_blank" rel="noopener noreferrer"`）；`/projects/` 列出全部项目并可在 `hasGithub()` 时跳转 GitHub 主页；UI 与动效按 `docs/design.md` 生效且尊重 `prefers-reduced-motion`、不阻塞内容。
 - [ ] `/rss.xml` 返回合法 XML，链接为实际域名绝对地址。
 - [ ] 不存在路径返回 404 状态码并展示自定义 404 页面。
 - [ ] 响应头：`_astro/` 长缓存、HTML 为 `no-cache`（`expires -1`）、gzip 生效（`curl -I -H 'Accept-Encoding: gzip' …` 查 `Content-Encoding`）。
@@ -1210,7 +1231,7 @@ curl -s http://<DOMAIN_OR_ECS_IP>/ | head -n 20
 
 ### 11.5 日常更新与回滚
 
-- 更新：本地 `pnpm build` → 上传到新的 `<RELEASE_ID>` 目录 → `sudo ln -sfn ... /var/www/my-blog/current` → 抽查；保留最近 3 个 release（清理旧目录前先确认路径，如 `ls -1dt /var/www/my-blog/releases/* | tail -n +4`）。M4 的完整版（含 v1.4 首页与 `/projects/`）发布按本节执行，须主人明确确认。
+- 更新：本地 `pnpm build` → 上传到新的 `<RELEASE_ID>` 目录 → `sudo ln -sfn ... /var/www/my-blog/current` → 抽查；保留最近 3 个 release（清理旧目录前先确认路径，如 `ls -1dt /var/www/my-blog/releases/* | tail -n +4`）。M4 的完整版（含 v1.4 首页、`/projects/` 与 UI / 动效）发布按本节执行，须主人明确确认。
 - 回滚：`sudo ln -sfn /var/www/my-blog/releases/<上一个RELEASE_ID> /var/www/my-blog/current`，无需重新构建。
 - 域名确定后：把 `SITE.url` 改为真实域名（如 `https://blog.example.com`）并重新构建发布（影响 canonical、OG、RSS 绝对链接）。
 
@@ -1236,32 +1257,33 @@ curl -s http://<DOMAIN_OR_ECS_IP>/ | head -n 20
 | `@astrojs/check` 与最新 TypeScript 7 的 peer 不兼容 | 安装警告或类型检查失败 | 固定 `typescript@^6`（6.3）；以 pnpm peer 提示为准 |
 | Shiki 自定义 CSS 变量主题与 Astro 7 / Shiki 4 的兼容性 | 代码块无色或颜色不是 token | 7.3 首选 + 备选；T2.2 尽早验证；偏差报 designer 验收 |
 | `global.css` 直接 `@import` `docs/design-tokens.css` | docs 改动直接影响构建 | 这是有意的单一来源；builder 不修改该文件；若跨目录引入在某工具链下不便，可复制为 `src/styles/tokens.css` 并在文件头注明来源与同步规则，同时更新 README |
-| 主人尚未提供真实个人资料（姓名 / 一句话简介 / 简介摘要 `bio` / 技能或关注方向 `focus` / 最近在做 / 联系方式）、项目描述与域名 | 占位内容上线显得未完成或空白 | 占位全部集中在 `src/config/site.ts`、`src/config/projects.ts`、示例内容与 `about.md`；未配置的联系方式 / GitHub 链接整体隐藏、不编造；通过 12.2 Q1 / Q2 / Q7 / Q11 / Q12 集中确认，替换只改配置与 `about.md` |
-| 项目卡片指向的 GitHub 仓库改名 / 不可访问或描述写错 | 访客点开 404 或误解项目 | `repoUrl` 由 `getAllProjects()` 构建期校验为 `https://github.com/` 开头；项目数据集中在 `src/config/projects.ts` 并标注占位描述；外链统一 `target="_blank" rel="noopener noreferrer"`；上线前逐一核对 3 个仓库链接 |
-| 首页文章 / 标签入口仍过多，定位又回到博客 | 偏离主人「个人简介 + 项目为主、不主要发文章」 | 首页顺序固定为 Hero → 简介摘要 → 项目 → 最近写作（≤ 3 篇）；移除首页「按主题阅读」主题区（`homeTopicCount` 删除）；归档 / 标签不占主导航；designer 视觉验收与 pm 验收把关 |
+| 主人尚未提供完整真实个人资料（简介摘要 `bio` / 技能或关注方向 `focus` / 最近在做 / 写作与兴趣 / 头像 / 联系方式）与域名 | 占位内容上线显得未完成或空白 | 显示名「站长」与身份 / 一句话简介「26 届 · 数学与计算机」已确认；其余占位集中在 `src/config/site.ts`、示例内容与 `about.md`；未配置的联系方式 / GitHub 链接整体隐藏、不编造；通过 12.2 Q1 / Q2 / Q7 / Q12 集中确认，替换只改配置与 `about.md` |
+| 项目卡片指向的 GitHub 仓库改名 / 不可访问或描述写错 | 访客点开 404 或误解项目 | `repoUrl` 由 `getAllProjects()` 构建期校验为 `https://github.com/` 开头；项目数据集中在 `src/config/projects.ts`，描述与关键词来自各自 README 并随仓库更新；外链统一 `target="_blank" rel="noopener noreferrer"`；上线前逐一核对 2 个仓库链接 |
+| 首页文章 / 标签入口仍过多，定位又回到博客 | 偏离主人「个人作品集展示网页（简介 + GitHub 项目为主、不主要发文章）」 | 首页顺序固定为 Hero → 简介摘要 → 项目 → 最近写作（≤ 2 篇）；移除首页「按主题阅读」主题区（`homeTopicCount` 删除）；归档 / 标签不占主导航；designer 视觉验收与 pm 验收把关 |
+| 动效过多影响可读性 / 性能 / 无障碍 | 首屏被拖慢、Lighthouse 下降、阅读受干扰 | 动效由 `docs/design.md` 全面规范并遵守 8.2 / 8.3：尊重 `prefers-reduced-motion`、首屏内容不依赖动效出现、JS 总量 ≤ 10 KB gzip 目标、Lighthouse 四项 ≥ 95；designer 与 pm 验收把关 |
 | 服务器 / 域名 / 备案 / 证书操作风险 | 服务中断或合规问题 | M1.5 首次上线已按主人确认完成；后续更新发布与域名 / HTTPS / 备案须主人明确确认并另行排期；按第 11 节验证与回滚 |
-| 示例文章 / 占位关于页 / 占位 `doing` / 项目占位描述上线前未替换 | 站点为空壳或误导招聘方 | A5 / A6 + Q7 / Q11；T3.6 验收时检查 |
+| 示例文章 / 占位关于页 / 占位 `doing` / 占位简介摘要上线前未替换 | 站点为空壳或误导招聘方 | A5 + Q1 / Q7；T3.6 验收时检查 |
 
 ### 12.2 待主人确认的问题（由 pm 汇总询问）
 
-**已确认（2026-12-24 主人答复，详见 0.1）**：站名 / 作者 / 简介暂用占位；定位改为「个人主页 + 博客（一人简介）」，面向招聘方 / 同行，也给朋友玩；同意默认视觉方向；域名暂无、先用占位 site URL；标签 + 按年归档保留（归档与标签作为文章相关页，入口在 `/posts/` 页头，不占主导航）；联系入口字段可配置、未配置隐藏、不编造账号。**2026-12-25 主人最新指示（D8）**：定位调整为「**个人简介 / 个人主页为主 + GitHub 项目展示**，文章为辅」；已知主人 GitHub 主页 `https://github.com/hjh20260630` 与 3 个公开仓库（`cpp-snake-game`、`StudyHub`、`my-blog`）。M1.5 最小版已于 2026-12-25 上线（`http://123.56.119.236/`，commit `dea325e`）。
+**已确认（2026-12-24 主人答复，详见 0.1）**：站名 / 作者 / 简介暂用占位；定位先后调整为「个人主页 + 博客（一人简介）」；同意默认视觉方向；域名暂无、先用占位 site URL；标签 + 按年归档保留（归档与标签作为文章相关页，入口在 `/posts/` 页头，不占主导航）；联系入口字段可配置、未配置隐藏、不编造账号。
+
+**2026-12-25 主人最新指示与补充答复（D8 / D9）**：定位为**个人作品集展示网页（portfolio showcase）**——介绍自己 + 展示 GitHub 项目，配上喜欢的 UI 与动效，文章更次要；显示名占位「站长」；身份 / 一句话简介「**26 届 · 数学与计算机**」（2026 届，数学与计算机专业）；项目只展示 **2 个**（`cpp-snake-game`、`my-blog`），**不放 StudyHub**，默认描述与关键词从各自 README 提炼；动效由 `docs/design.md` 规范（尊重 `prefers-reduced-motion`、不阻塞内容、不影响可读性与性能、不自动播放音视频）；首页「最近写作」定为最多 **2 篇**（`homeLatestCount: 2`，位于项目之后；不放主题区、不设精选）。已知主人 GitHub 主页 `https://github.com/hjh20260630` 与 2 个公开仓库；M1.5 最小版已于 2026-12-25 上线（`http://123.56.119.236/`，commit `dea325e`）。
 
 **Q9（已由主人决定，2026-12-24，不再待确认）**：`bots/` 移出公开仓库——已执行 `git rm -r --cached bots`（只从 Git 索引移除，本地磁盘保留 `bots/` 10 个文件供 Orca 使用）并在 `.gitignore` 追加 `bots/`；不改写历史、不 force push，初始提交 `faeaba9` 中仍留有 `bots/` 记录；当前版本及后续提交不再包含 `bots/`。
 
-**仍待主人确认（未回复时按「默认执行方式」推进；Q1–Q8、Q10–Q12）：**
+**仍待主人确认（未回复时按「默认执行方式」推进；Q1–Q3、Q5–Q8、Q10、Q12）：**
 
 | 编号 | 问题 | 影响 | 默认执行方式 |
 |---|---|---|---|
-| Q1 | 真实个人资料：显示名（`profile.name`）、一句话简介（`profile.headline`）、简介摘要（`profile.bio`，可多段 / 要点）、技能或关注方向（`profile.focus`）、最近在做（`doing`）、写作与兴趣（`interests`）、头像等；何时提供并替换占位？ | 首页 Hero、简介摘要、关于页 | 先用 4.3 的占位值，集中可改 |
+| Q1 | 其余真实个人资料：简介摘要（`profile.bio`，可多段 / 要点）、技能或关注方向（`profile.focus`）、最近在做（`doing`）、写作与兴趣（`interests`）、头像等；何时提供并替换占位？（显示名「站长」与身份 / 一句话简介「26 届 · 数学与计算机」已确认） | 首页简介摘要、关于页 | 先用 4.3 的占位值，集中可改 |
 | Q2 | 是否展示联系入口及具体值：邮箱、社交链接（只放主人确认过的）？ | 首页「联系」按钮、关于页联系区块、页脚 | 默认空 → 都不显示 |
 | Q3 | 是否保留可选 `category` 字段（建议「技术 / 生活」）？技术 / 生活是否同时作为标签参与筛选？ | 卡片「日期 · 类型」与详情期号式元信息、筛选胶囊 | 保留为可选字段，可留空；示例中把「技术」「生活」同时作为标签 |
-| Q4 | 首页「最近写作」保留最多 3 篇（`homeLatestCount: 3`）且放在项目之后是否可以？首页不再放「按主题阅读」主题区；是否还需要精选 / 置顶？ | 首页区块与 `featured` 字段 | 保留最多 3 篇、位于项目之后；不放主题区；不做精选 |
 | Q5 | 文章可选信息：阅读时长、目录（TOC）、上一篇 / 下一篇、封面图（`cover`）是否都保留？ | 详情页与字段 | 全部保留（`cover` 为可选字段） |
 | Q6 | RSS 输出摘要可以吗？还是希望输出全文？ | RSS 实现 | 摘要（RSS 为文章订阅源，继续保留） |
-| Q7 | 关于页一人简介长文（`about.md`）、`doing` / `interests` 占位与示例文章，上线前由谁定稿 / 是否删除？ | 上线内容 | 先占位；上线前由主人定稿或明确按占位发布 |
-| Q8 | 部署（M4 完整版）：M1.5 已上线（`http://123.56.119.236/`，commit `dea325e`）；是否确认把含 v1.4 首页与 `/projects/` 的完整版按第 11.5 节更新发布（`<RELEASE_ID>` 更新）？域名、HTTPS 方式（certbot 或阿里云证书）、大陆 ECS 是否已备案与发布授权？ | 完整版上线时间与方式 | 不自动发布；待主人明确确认（域名 / HTTPS / 备案可按现状暂缓） |
+| Q7 | 关于页长文（`about.md`）、`doing` / `interests` 占位与示例文章，上线前由谁定稿 / 是否删除？ | 上线内容 | 先占位；上线前由主人定稿或明确按占位发布 |
+| Q8 | 部署（M4 完整版）：M1.5 已上线（`http://123.56.119.236/`，commit `dea325e`）；是否确认把含 v1.4 首页、`/projects/` 与 UI / 动效的完整版按第 11.5 节更新发布（`<RELEASE_ID>` 更新）？域名、HTTPS 方式（certbot 或阿里云证书）、大陆 ECS 是否已备案与发布授权？ | 完整版上线时间与方式 | 不自动发布；待主人明确确认（域名 / HTTPS / 备案可按现状暂缓） |
 | Q10 | 后续版本池中优先做哪些：评论、站内搜索、访问统计、多语言、列表分页、`sitemap.xml`、全文 RSS、CI/CD 自动部署、图片构建期优化、Person JSON-LD、GitHub API 自动同步项目？ | 后续排期 | 全部暂缓，基础版不做 |
-| Q11 | 项目列表确认：3 个公开仓库（`cpp-snake-game`、`StudyHub`、`my-blog`）是否全部展示？`StudyHub` 与 `my-blog` 的描述请各补一句；`cpp-snake-game` 描述与 `language`（C++ / HTML；`my-blog` 暂无语言）是否准确？是否需要 `tags` 或隐藏某个仓库？ | 首页项目区与 `/projects/` 内容 | 按 4.3 示例展示 3 个；`StudyHub` / `my-blog` 先显示「项目描述待补充（占位）」 |
 | Q12 | GitHub 主页入口是否展示（默认 `https://github.com/hjh20260630` 显示在首页 Hero、首页项目区、`/projects/` 与关于页，点击新标签打开）？是否还要加到 `contact.social`？ | GitHub 入口位置与 `profile.github` | `profile.github` 默认填 `https://github.com/hjh20260630` 并展示；不重复放入 `contact.social` |
 
 ---
@@ -1271,9 +1293,10 @@ curl -s http://<DOMAIN_OR_ECS_IP>/ | head -n 20
 | 需求 / 约束 | 规划位置 | 实现任务 | 验收 |
 |---|---|---|---|
 | 最小版上线（M1.5：工程 + 外壳 + 首页 + 列表 + 一篇文章，ECS 公网 IP） | 10.2、10.3 M1.5、第 11 节 | T1.1–T1.6（已完成） | 已上线 `http://123.56.119.236/`（commit `dea325e`） |
-| 定位：个人简介 + GitHub 项目为主、文章为辅（v1.4） | 0.1 D8、1.1–1.3、3.3、4.3、design.md §1（待更新） | T2.3、T2.10、T2.8 | T3.5、T3.6 |
-| 首页（个人 Hero + 简介摘要 + 项目展示 + 最近写作 ≤ 3） | 3.3、4.3、design.md §5（待按 v1.4 更新） | T1.3、T1.5（最小旧版）、T2.3（重构） | T3.5、T3.6 |
-| 项目展示（首页项目区 + `/projects/`，整卡点击新标签直达 GitHub 仓库） | 3.3、4.3、7.6、7.7 | T2.10、T2.3 | T3.3、T3.5、T3.6 |
+| 定位：个人作品集展示网页（portfolio showcase；个人简介 + GitHub 项目为主、文章为辅） | 0.1 D8 / D9、1.1–1.3、3.3、4.3、design.md §1（待更新） | T2.3、T2.10、T2.8 | T3.5、T3.6 |
+| 首页（个人 Hero + 简介摘要 + 项目展示 + 最近写作 ≤ 2） | 3.3、4.3、design.md §5（待按 v1.4 更新） | T1.3、T1.5（最小旧版）、T2.3（重构） | T3.5、T3.6 |
+| UI 与动效（按更新后的 `design.md`；尊重 `prefers-reduced-motion`、不阻塞内容、不影响性能） | 1.1、3.3、8.2、8.3、design.md | T2.3、T2.10、T3.4 | T3.4、T3.5 |
+| 项目展示（首页项目区 + `/projects/`，默认 2 个项目 `cpp-snake-game`、`my-blog`，整卡点击新标签直达 GitHub 仓库） | 3.3、4.3、7.6、7.7 | T2.10、T2.3 | T3.3、T3.5、T3.6 |
 | 简介摘要（`profile.bio` + `profile.focus`）与 GitHub 主页入口（`profile.github`，未配置隐藏） | 3.3、4.3、4.4 | T2.10、T2.3 | T3.5、T3.6 |
 | 文章列表（平铺倒序，筛选胶囊；页头归档 / 标签入口） | 3.3、7.5、design.md §5（待更新） | T1.5（最小）、T2.4（完整） | T3.5、T3.6 |
 | 文章详情（Markdown、代码块、目录、上下篇） | 3.3、4.1、7.3、7.4 | T1.4（最小）、T2.1、T2.2（完整） | T3.5、T3.6 |
@@ -1299,4 +1322,4 @@ curl -s http://<DOMAIN_OR_ECS_IP>/ | head -n 20
 | 2026-12-24 | 1.1 | 按主人 2026-12-24 答复修订：定位改为「个人主页 + 博客（一人简介）」；首页新增个人 Hero（我是谁 + 一句话简介 + 关于我 / 联系）；关于页明确为一人简介核心页并新增 `SITE.profile` / `doing` / `interests` / `contact` 字段与 `ProfileHero` / `DoingList` / `ContactLinks` 组件；`/posts/` 改为平铺倒序、跨年分组交给 `/archive/`；更新任务、验收、风险与待确认问题（Q1–Q10） | 策划者 |
 | 2026-12-24 | 1.2 | 记录 Q9 与 `bots/` 相关表述，并同步 5.1 目录树、5.2 不可改动说明、T1.1、T3.6 与 README（其中与仓库事实不符的 `bots/` 表述已在 v1.3 更正） | 策划者 |
 | 2026-12-24 | 1.3 | 按总管审查意见、仓库事实与主人决定修正：按主人决定将 `bots/` 移出仓库（`git rm -r --cached bots` + `.gitignore` 忽略 `bots/`，本地保留；历史提交 `faeaba9` 未改写）；更正 `bots/` 口径并清除文档中的本地路径与 repo id；补充 GitHub 协作流程（`feat/blog-v1` 分支、里程碑提交推送、pm 验收后合并 `main`、compare / PR 链接、不 force push、不提交密钥）；新增根目录 `AGENTS.md` 入口；新增 M1.5 上线最小版与每个里程碑的学习验收；统一验证命令为 `pnpm check` / `pnpm build`；本地 `bots/` 模板（`builder/SOUL.md`、各角色 `MEMORY.md`、`README.md`、`SKILLS.md`）同步更新为 pnpm 与当前状态（仅保留本地，不进入仓库） | 策划者 |
-| 2026-12-25 | 1.4 | 按主人 2026-12-25 最新指示修订定位：个人简介 / 个人主页为主 + GitHub 项目展示，文章为辅；新增 `src/config/projects.ts`（`Project` / `PROJECTS` 3 个示例仓库）、`src/lib/projects.ts`、`ProjectCard`、`ProfileSummary`、`/projects/` 项目页；`SITE.profile` 增加 `bio` / `focus` / `github`，导航改为 首页 / 项目 / 文章 / 关于，`footerNote` 改「个人简介与项目」，`homeLatestCount: 3`、新增 `homeProjectCount: 3`，移除 `homeTopicCount`；首页改为 Hero → 简介摘要 → 项目 → 最近写作（≤ 3）；归档 / 标签改为文章相关页（入口在 `/posts/` 页头）；404 出口改为回到首页 / 查看项目；记录 M1.5 已上线（`http://123.56.119.236/`，commit `dea325e`）；更新 M2 任务（新增 T2.10、重构 T2.3 等）、验收表、Q11–Q12 与 README；标注 `docs/design.md` 待美术策划按 v1.4 同步 | 策划者 |
+| 2026-12-25 | 1.4 | 按主人 2026-12-25 两轮指示修订：定位为**个人作品集展示网页（portfolio showcase）**——介绍自己 + 展示 GitHub 项目，配上喜欢的 UI 与动效，文章更次要；显示名占位「站长」、身份 / 一句话简介「26 届 · 数学与计算机」；项目只展示 2 个（`cpp-snake-game`、`my-blog`，不放 StudyHub），默认描述与关键词从各自 README 提炼；新增 `PROJECTS` 数据（`name` / `description` / `repoUrl` / `language?` / `tags?`）、`getAllProjects` / `getHomeProjects`、`ProjectCard`、`ProfileSummary`、`/projects/` 项目页；解除过严的无动效限制，动效由 `docs/design.md` 规范（尊重 `prefers-reduced-motion`、不阻塞内容、不影响可读性与性能、不自动播放音视频；JS 目标 ≤ 10 KB gzip、Lighthouse 四项 ≥ 95 底线不变）；首页顺序 Hero → 简介摘要 → 项目 → 最近写作（≤ 2 篇）；导航 首页 / 项目 / 文章 / 关于；`homeLatestCount: 2`、`homeProjectCount: 2`，移除 `homeTopicCount`；404 出口改为首页 / 项目；记录 M1.5 已上线（`http://123.56.119.236/`，commit `dea325e`）；更新 M2 任务（新增 T2.10、重构 T2.3 等）、验收表、Q4 / Q11 已定与 Q12 保留、README；标注 `docs/design.md` 待美术策划按 v1.4 同步 | 策划者 |
