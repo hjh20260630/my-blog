@@ -102,6 +102,19 @@
   --motion-reveal-offset: 16px;
   --motion-card-lift: -3px;
   --motion-arrow-shift: 3px;
+
+  /* Homepage CRT snake TV — game-only motion tokens (site tokens above unchanged) */
+  --motion-tv-boot: 1360ms;
+  --motion-tv-line: 240ms;
+  --motion-tv-static: 320ms;
+  --motion-tv-year: 380ms;
+  --motion-tv-aberration: 240ms;
+  --motion-tv-screen-on: 180ms;
+  --motion-tv-pulse: 1200ms;
+  --motion-tv-score: 280ms;
+  --motion-tv-glitch: 420ms;
+  --motion-tv-glitch-shift: 2px;
+  --ease-tv-step: steps(2, end);
 }
 
 [data-theme="dark"] {
@@ -186,5 +199,61 @@
     --motion-reveal-offset: 0px;
     --motion-card-lift: 0px;
     --motion-arrow-shift: 0px;
+    --motion-tv-boot: 0ms;
+    --motion-tv-line: 0ms;
+    --motion-tv-static: 0ms;
+    --motion-tv-year: 0ms;
+    --motion-tv-aberration: 0ms;
+    --motion-tv-screen-on: 0ms;
+    --motion-tv-pulse: 0ms;
+    --motion-tv-score: 0ms;
+    --motion-tv-glitch: 0ms;
+    --motion-tv-glitch-shift: 0px;
   }
+}
+
+/*
+ * Homepage retro CRT snake TV palette.
+ * Scoped to [data-arcade="snake"] only: never declared on :root, [data-theme],
+ * or prefers-color-scheme, so site light/dark themes are not affected and
+ * site --color-* tokens are not used inside the CRT screen.
+ * Hardware tokens keep the cream/wood TV cabinet identical in both site themes.
+ */
+[data-arcade="snake"] {
+  color-scheme: dark;
+
+  /* CRT screen */
+  --arcade-bg: #06120E;
+  --arcade-surface: #0B1F18;
+  --arcade-surface-raised: #102B22;
+  --arcade-border: #44826D;
+  --arcade-grid: #3A7460;
+  --arcade-text: #DDFBEA;
+  --arcade-text-muted: #9ACBB4;
+  --arcade-primary: #6FF2B6;
+  --arcade-primary-strong: #B9FFD9;
+  --arcade-on-primary: #04130D;
+  --arcade-snake: #72F0B4;
+  --arcade-snake-head: #E8FFF2;
+  --arcade-food: #FFB454;
+  --arcade-danger: #FF8C7A;
+  --arcade-focus: #FFE08A;
+  --arcade-overlay: rgb(6 18 14 / 86%);
+  --arcade-glow: rgb(111 242 182 / 24%);
+  --arcade-scanline: rgb(223 251 234 / 7%);
+
+  /* TV cabinet hardware */
+  --tv-shell: #E8D8B8;
+  --tv-shell-light: #F5EAD4;
+  --tv-shell-edge: #C2B08D;
+  --tv-wood: #8A5A36;
+  --tv-wood-light: #A9754B;
+  --tv-wood-dark: #5C3A22;
+  --tv-metal: #B8AD95;
+  --tv-ink: #3A2C1C;
+  --tv-ink-muted: #6B5A43;
+  --tv-focus: #0E4E46;
+  --tv-led: #C94F2E;
+  --tv-led-off: #827358;
+  --tv-shadow: 0 20px 44px rgb(32 24 14 / 22%);
 }
