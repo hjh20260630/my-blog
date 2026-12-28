@@ -1,8 +1,16 @@
 ---
-// Homepage snake easter egg (v1.10 r6):
-// fullscreen arcade cover matched to the reference artwork, thin neon outer frame,
-// single CRT power-on / power-off transition. Game logic is lazily loaded from
-// src/scripts/snake-tv.ts via src/scripts/snake-tv-launcher.ts.
+// Homepage snake easter egg (v1.10 r7):
+// fullscreen arcade cover matched to the reference artwork (coiled snake traced in
+// reference pixel coordinates), single CRT power-on / power-off transition.
+// Game logic is lazily loaded from src/scripts/snake-tv.ts via src/scripts/snake-tv-launcher.ts.
+const snakeBody =
+  'M 389 286 L 389 359.25 A 29.25 29.25 0 1 1 330.5 359.25 L 330.5 354 A 46 46 0 0 0 238.5 354 L 238.5 356.5 A 70 70 0 0 0 308 426.5 L 368 426.5';
+const snakeHead =
+  'M 319.8 268 C 319.8 261.5 322.6 257.5 328 257.5 L 389 257.5 C 399.8 257.5 407 265.3 407 276.5 L 407 312 L 372 312 L 372 302.4 C 372 300.3 370.5 299.5 368 299.5 L 351 299.5 C 345.5 299.5 339.8 297 335.5 294.2 C 331 291 325.5 285.4 321.4 280.4 C 320.4 278.4 319.8 274 319.8 268 Z';
+const snakeTail =
+  'M 344 408.5 L 362 408.9 C 374 409.8 386 415.2 395 422.6 C 400.8 427 406 431.4 407.7 435.4 C 409.2 439 407.4 442.6 404 443.5 C 400.4 444.3 394 444.5 386 444.5 L 344 444.5 Z';
+const snakeBlueEdge =
+  'M 225.4 386.5 A 88 88 0 0 0 308 444.5 L 392 444.5 C 398 444.3 403 442.5 406.2 439.8';
 ---
 
 <dialog id="snake-tv-dialog" class="snake-tv-dialog" data-arcade="snake" aria-labelledby="snake-tv-heading">
@@ -103,51 +111,63 @@
     </div>
 
     <button type="button" class="cover-start" data-power autofocus aria-label="开始游戏：按空格或点击画面开始">
-      <!-- Reference-matched coiled snake illustration (pure inline SVG, zero external assets) -->
-      <svg class="cover-svg" viewBox="0 0 208 200" role="img" aria-label="青绿渐变的盘绕大蛇插画" xmlns="http://www.w3.org/2000/svg">
+      <!-- Reference-traced coiled snake illustration (inline SVG, zero external assets; coordinates follow the reference pixel grid 214..414 x 252..452) -->
+      <svg class="cover-svg" viewBox="212 251 200 200" role="img" aria-label="青绿渐变、底部带淡蓝紫的盘绕大蛇插画" xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <linearGradient id="snakeGradA" gradientUnits="userSpaceOnUse" x1="190" y1="12" x2="48" y2="196">
-            <stop offset="0" stop-color="#8FE6BF"/>
-            <stop offset="0.32" stop-color="#72D8B3"/>
-            <stop offset="0.56" stop-color="#69CDB9"/>
-            <stop offset="0.78" stop-color="#78B6D3"/>
-            <stop offset="1" stop-color="#94A9E2"/>
+          <linearGradient id="snakeMint" gradientUnits="userSpaceOnUse" x1="400" y1="262" x2="250" y2="440">
+            <stop offset="0" stop-color="#63D09E"/>
+            <stop offset="0.35" stop-color="#5DC9A4"/>
+            <stop offset="0.7" stop-color="#5ECBA2"/>
+            <stop offset="1" stop-color="#68D3A3"/>
           </linearGradient>
-          <linearGradient id="snakeGradB" gradientUnits="userSpaceOnUse" x1="96" y1="177" x2="184" y2="182">
-            <stop offset="0" stop-color="#94A9E2"/>
-            <stop offset="0.48" stop-color="#70C5C1"/>
-            <stop offset="0.82" stop-color="#6AD0AD"/>
-            <stop offset="1" stop-color="#84E2BA"/>
+          <linearGradient id="snakeBlue" gradientUnits="userSpaceOnUse" x1="228" y1="420" x2="404" y2="430">
+            <stop offset="0" stop-color="#8CA6DE"/>
+            <stop offset="0.26" stop-color="#83A4D5"/>
+            <stop offset="0.52" stop-color="#7AA8CD"/>
+            <stop offset="0.76" stop-color="#74B2C3"/>
+            <stop offset="1" stop-color="#70C6B0"/>
           </linearGradient>
           <linearGradient id="snakeYellow" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#F1E873"/>
-            <stop offset="1" stop-color="#D6D24E"/>
+            <stop offset="0" stop-color="#D4E964"/>
+            <stop offset="1" stop-color="#BFD74F"/>
           </linearGradient>
+          <filter id="snakeBlueBlur" x="-10%" y="-30%" width="120%" height="160%">
+            <feGaussianBlur stdDeviation="3.4"/>
+          </filter>
+          <mask id="snakeMask" maskUnits="userSpaceOnUse" x="204" y="244" width="212" height="212">
+            <path d={snakeBody} fill="none" stroke="#fff" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d={snakeHead} fill="#fff"/>
+            <path d={snakeTail} fill="#fff"/>
+          </mask>
         </defs>
-        <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M 127 35 L 99 24 M 127 36 L 97 35 M 127 37 L 101 42" stroke="#F02E7A" stroke-width="4.4"/>
-          <path
-            d="M 124 25 L 162 25 Q 178 25 178 41 L 178 102 C 178 124 166 134 150 134 C 130 134 118 124 118 104 L 118 88 C 118 68 100 54 76 54 C 48 54 26 72 26 104 L 26 132 C 26 160 46 177 82 177 L 102 177"
-            stroke="url(#snakeGradA)"
-            stroke-width="32"
-          />
-          <path d="M 100 177 L 166 177 Q 176 177 181 180" stroke="url(#snakeGradB)" stroke-width="32"/>
+        <!-- body coil (right arm -> bottom U-turn -> middle arm -> top bend -> left arm -> lower bend -> tail band) -->
+        <path d={snakeBody} fill="none" stroke="url(#snakeMint)" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+        <!-- tapered tail: top edge sweeps down into a rounded point, bottom edge stays flat -->
+        <path d={snakeTail} fill="url(#snakeMint)"/>
+        <!-- soft periwinkle rim along the lower-left bend and the bottom edge of the tail band (masked to the body) -->
+        <g mask="url(#snakeMask)">
+          <path d={snakeBlueEdge} fill="none" stroke="url(#snakeBlue)" stroke-width="20" stroke-linecap="round" filter="url(#snakeBlueBlur)"/>
         </g>
-        <path
-          d="M 114 14 Q 114 9 121 9 L 176 9 Q 194 9 194 27 L 194 42 L 136 42 Q 124 40 113 33 Q 108 27 114 14 Z"
-          fill="url(#snakeGradA)"
-        />
+        <!-- forked tongue: short magenta V emerging from the mouth (drawn under the head so the chin clips its root) -->
+        <g fill="none" stroke="#E4236C" stroke-linecap="round">
+          <path d="M 309.6 288.8 L 341 290.4" stroke-width="6.2"/>
+          <path d="M 309.6 275.3 L 342 289.4" stroke-width="5.2"/>
+        </g>
+        <!-- head: rounded snout on the left, big rounded back-top corner, curved chin flowing into the neck -->
+        <path d={snakeHead} fill="url(#snakeMint)"/>
+        <!-- yellow scale marks (7 rounded squares), rotated to follow the coil -->
         <g fill="url(#snakeYellow)">
-          <rect x="66" y="40" width="16" height="10" rx="5"/>
-          <rect x="37" y="49" width="16" height="10" rx="5"/>
-          <rect x="16" y="72" width="16" height="10" rx="5"/>
-          <rect x="10" y="97" width="16" height="10" rx="5"/>
-          <rect x="181" y="48" width="15" height="10" rx="5"/>
-          <rect x="181" y="78" width="15" height="10" rx="5"/>
-          <rect x="181" y="106" width="15" height="10" rx="5"/>
+          <rect x="278" y="293.5" width="12" height="10.4" rx="4.2" transform="rotate(-8 284 298.7)"/>
+          <rect x="249" y="299.5" width="14" height="12" rx="4.6" transform="rotate(-32 256 305.5)"/>
+          <rect x="228" y="319.5" width="14" height="12" rx="4.6" transform="rotate(-56 235 325.5)"/>
+          <rect x="220" y="347" width="14" height="13" rx="4.6" transform="rotate(-88 227 353.5)"/>
+          <rect x="393.5" y="298.6" width="13" height="12.8" rx="4.4"/>
+          <rect x="393.5" y="325" width="13" height="12" rx="4.4"/>
+          <rect x="393.5" y="352.8" width="13" height="12.6" rx="4.4"/>
         </g>
-        <ellipse cx="153" cy="29" rx="4.2" ry="6.6" fill="#1E1020"/>
-        <circle cx="151.9" cy="26" r="1.5" fill="#F4FFF9" opacity="0.9"/>
+        <!-- eye: dark aubergine ellipse with a small highlight -->
+        <ellipse cx="363.2" cy="279" rx="3.7" ry="7.2" fill="#33213A"/>
+        <ellipse cx="362.2" cy="274.8" rx="0.85" ry="1.25" fill="#EDE3F2" opacity="0.62" transform="rotate(-10 362.2 274.8)"/>
       </svg>
       <span class="arcade-prompt" aria-hidden="true">PRESS SPACE TO START</span>
     </button>
@@ -178,7 +198,6 @@
       aria-atomic="true"
     >待机</p>
   </div>
-  <div class="arcade-frame" aria-hidden="true"></div>
   <div class="scanline-veil" aria-hidden="true"></div>
 </dialog>
 
@@ -349,18 +368,6 @@
   .fx-corners i:nth-child(2) { top: clamp(14px, 2.4vw, 22px); right: clamp(14px, 2.4vw, 22px); border-left: 0; border-bottom: 0; }
   .fx-corners i:nth-child(3) { bottom: clamp(14px, 2.4vw, 22px); left: clamp(14px, 2.4vw, 22px); border-right: 0; border-top: 0; }
   .fx-corners i:nth-child(4) { bottom: clamp(14px, 2.4vw, 22px); right: clamp(14px, 2.4vw, 22px); border-left: 0; border-top: 0; }
-
-  /* Thin neon outer frame inset from the viewport edge (clear on light / dark / mobile). */
-  .arcade-frame {
-    position: fixed;
-    inset: clamp(6px, 0.9vw, 10px);
-    z-index: 6;
-    border: 1.5px solid color-mix(in srgb, var(--arcade-primary) 62%, transparent);
-    border-radius: 5px;
-    box-shadow: 0 0 10px color-mix(in srgb, var(--arcade-primary) 26%, transparent),
-      inset 0 0 10px color-mix(in srgb, var(--arcade-primary) 14%, transparent);
-    pointer-events: none;
-  }
 
   .scanline-veil {
     position: fixed;
@@ -588,9 +595,9 @@
   .cover-svg {
     position: absolute;
     left: 50%;
-    top: 51%;
+    top: 51.6%;
     display: block;
-    width: clamp(204px, 31vw, 410px);
+    width: clamp(200px, 32.05vw, 412px);
     height: auto;
     transform: translate(-50%, -50%);
     overflow: visible;
@@ -1062,8 +1069,8 @@
     }
 
     .cover-svg {
-      top: 51%;
-      width: min(66vw, 300px);
+      top: 51.6%;
+      width: min(68vw, 300px);
     }
 
     .arcade-prompt {
