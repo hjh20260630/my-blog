@@ -55,16 +55,10 @@ function openModal(trigger: HTMLElement | null): void {
 
   lastTrigger = trigger;
   document.documentElement.classList.add('snake-tv-open');
-  dialog.classList.remove('is-diving');
   dialog.showModal();
 
   if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const rect = trigger?.getBoundingClientRect();
-    const originX = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
-    const originY = rect ? rect.top + rect.height / 2 : window.innerHeight / 2;
-    dialog.style.setProperty('--snake-origin-x', `${Math.round(originX)}px`);
-    dialog.style.setProperty('--snake-origin-y', `${Math.round(originY)}px`);
-    dialog.classList.add('is-diving');
+    dialog.classList.add('is-powering-on');
   }
 
   void loadGame();
@@ -72,13 +66,27 @@ function openModal(trigger: HTMLElement | null): void {
 
 function closeModal(): void {
   const { dialog } = elements();
-  if (dialog && dialog.open) dialog.close();
+  if (!dialog || !dialog.open || dialog.classList.contains('is-powering-off')) return;
+
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    dialog.close();
+    return;
+  }
+
+  dialog.classList.remove('is-powering-on');
+  dialog.classList.add('is-powering-off');
+  const onEnd = (event: AnimationEvent): void => {
+    if (event.target !== dialog) return;
+    dialog.removeEventListener('animationend', onEnd);
+    if (dialog.classList.contains('is-powering-off')) dialog.close();
+  };
+  dialog.addEventListener('animationend', onEnd);
 }
 
 function cleanup(): void {
   const { dialog } = elements();
   document.documentElement.classList.remove('snake-tv-open');
-  if (dialog) dialog.classList.remove('is-diving');
+  if (dialog) dialog.classList.remove('is-powering-on', 'is-powering-off');
   game?.suspend();
   if (lastTrigger && lastTrigger.isConnected) {
     lastTrigger.focus({ preventScroll: true });
@@ -101,17 +109,11 @@ function init(): void {
   }
 
   closeBtn?.addEventListener('click', closeModal);
-  dialog.addEventListener('close', cleanup);
-  dialog.addEventListener('click', (event) => {
-    if (event.target !== dialog) return;
-    const rect = dialog.getBoundingClientRect();
-    const outside =
-      event.clientX < rect.left ||
-      event.clientX > rect.right ||
-      event.clientY < rect.top ||
-      event.clientY > rect.bottom;
-    if (outside) closeModal();
+  dialog.addEventListener('cancel', (event) => {
+    event.preventDefault();
+    closeModal();
   });
+  dialog.addEventListener('close', cleanup);
 
   // Second entry point for the future hidden terminal (`snake` command).
   document.addEventListener('snake-tv:open', () => {
