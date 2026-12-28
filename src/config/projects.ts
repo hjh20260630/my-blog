@@ -9,8 +9,7 @@ export interface Project {
 export const PROJECTS: Project[] = [
   {
     name: 'cpp-snake-game',
-    description:
-      'C++ 初学者的首个图形化项目：用 EasyX 在 Windows 上实现的经典贪吃蛇；记录踩过的坑与 bug 修复——bug 也是学习的一部分。',
+    description: 'C++ 贪吃蛇，数据结构课之外自己动手的第一件作品',
     repoUrl: 'https://github.com/hjh20260630/cpp-snake-game',
     language: 'C++',
     tags: [
@@ -26,8 +25,7 @@ export const PROJECTS: Project[] = [
   },
   {
     name: 'my-blog',
-    description:
-      '这个作品集 / 博客本身：Astro 7 静态站，Markdown 写作、原生 CSS + 设计 token、深色模式与 RSS。',
+    description: 'Astro 个人作品集，部署在自己的阿里云服务器上',
     repoUrl: 'https://github.com/hjh20260630/my-blog',
     tags: [
       'Astro 7',
