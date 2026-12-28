@@ -1,23 +1,22 @@
 export const SITE = {
-  title: '我的博客',
-  description: '个人作品集与项目展示（占位）：介绍我是谁、关注什么，以及我在 GitHub 上的项目。',
+  title: '刘黄的作品集',
+  description: '汕头大学计科大一，正在把自己往 AI 全栈方向推。蓝桥杯 C/C++ 组备赛中，喜欢把学到的东西做成能跑的作品。',
   url: 'https://example.com',
   lang: 'zh-CN',
   startYear: 2026,
   profile: {
-    name: '站长',
-    headline: '26 届 · 数学与计算机',
+    name: '刘黄',
+    headline: '汕头大学计算机科学与技术大一 · 往 AI 全栈走',
     bio: [
-      '简介占位：第一段，介绍你的经历与关注方向。',
-      '简介占位：第二段，写你在做的事或擅长的事。',
+      '汕头大学计科大一，正在把自己往 AI 全栈方向推。蓝桥杯 C/C++ 组备赛中，喜欢把学到的东西做成能跑的作品。',
     ],
-    focus: ['C++', 'Web', '工具'],
+    focus: ['C++', 'AI 全栈', 'Agent 工程化'],
     github: 'https://github.com/hjh20260630',
   },
   doing: [
-    { title: '正在做的事（占位）', detail: '当前项目、工作方向或正在探索的事，待主人替换。' },
+    { title: '备战 2027 蓝桥杯', detail: '迭代个人作品集' },
   ],
-  interests: ['技术文章', '生活记录', '一点个人趣味'],
+  interests: ['健身', '开源项目', '折腾服务器'],
   contact: {
     email: '',
     social: [] as { label: string; href: string }[],
@@ -27,7 +26,7 @@ export const SITE = {
     { label: '项目', href: '/projects/' },
     { label: '关于', href: '/about/' },
   ],
-  footerNote: '个人简介与项目',
+  footerNote: '个人作品集',
   homeProjectCount: 2,
 } as const;
 
