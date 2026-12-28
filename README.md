@@ -1,19 +1,19 @@
 # my-blog
 
-**个人作品集（个人作品集展示网页 portfolio showcase，不是博客）**：定位「**汕头大学计算机科学与技术大一、往 AI 全栈方向走**」的个人作品集——观众是招聘方与同行，**30 秒扫清「他是谁、做过什么」**。介绍自己（显示名占位「站长」、身份 / 一句话简介占位「26 届 · 数学与计算机」，均【待主人确认】）+ 展示 GitHub 项目（默认 `cpp-snake-game`、`my-blog` 两个，点击卡片直达 GitHub 仓库），配上喜欢的 UI 与动效；**v1.6 首页项目区之后、页脚之前新增「复古电视机 · 贪吃蛇」可玩彩蛋**。**文章模块自 v1.5 起暂停、不默认恢复（主人不写博客文章）**：不显示任何文章界面、不生成文章路由，`src/parked/posts/` 与待恢复资产保留不动。基于 **Astro** 的纯静态站点，原生 CSS + 设计 token、无框架运行时 JS；本地构建后以静态文件部署到阿里云 ECS + Nginx（更新发布须主人确认）。参考学长站（continueyn.site、qqhamburger.top）的形态：个人简介 + 项目展示、互动感与小彩蛋；借鉴思路，不照搬设计。
+**个人作品集（个人作品集展示网页 portfolio showcase，不是博客）**：定位「**汕头大学计算机科学与技术大一 · 往 AI 全栈走**」——刘黄的个人作品集，观众是招聘方与同行，**30 秒扫清「他是谁、做过什么」**。首页：身份行 + 显示名「刘黄」+ 一句话简介 / 简介摘要 + GitHub 项目（默认 `cpp-snake-game`、`my-blog` 两个，点击卡片直达 GitHub 仓库）+「复古电视机 · 贪吃蛇」可玩彩蛋；关于页一人简介、最近在做、写作与兴趣。**文章模块自 v1.5 起暂停、不默认恢复（主人不写博客文章）**：不显示任何文章界面、不生成文章路由，`src/parked/posts/` 与待恢复资产保留不动。联系入口留空不显示（域名 + HTTPS 完成后再公开）。基于 **Astro** 的纯静态站点，原生 CSS + 设计 token、无框架运行时 JS；本地构建后以静态文件部署到阿里云 ECS + Nginx。参考学长站（continueyn.site、qqhamburger.top）的形态，借鉴思路、不照搬设计。
 
 - **GitHub 仓库**：<https://github.com/hjh20260630/my-blog>（`origin = git@github.com:hjh20260630/my-blog.git`）
 - **主人 GitHub**：<https://github.com/hjh20260630>（站点展示的项目来自此账号的公开仓库）
 - **当前分支流程**：`main` 为稳定主线；基础版开发在 `feat/blog-v1` 分支（独立 worktree，由 pm 分配），由执行者按里程碑提交并推送，pm 验收后合并 `main` 并推送；给主人的 compare / PR 链接形如 `https://github.com/hjh20260630/my-blog/compare/main...feat/blog-v1`。
 - **配套仓库（v1.6）**：[`hjh20260630/cpp-snake-game`](https://github.com/hjh20260630/cpp-snake-game)（C++ / EasyX 原版，独立仓库，不进入 my-blog 构建）；视觉美化在 `feat/retro-visuals` 分支，只改 `lesson1.cpp` + `README.md`，pm 验收后合并其 `main`。
 
-> **当前阶段（v1.7 文档，2026-12-28；方向定案 D12：个人作品集，不是博客）**：**v1.6 实现已完成（执行者B，分支 `feat/blog-v1` = `0ef267c`，已推送 origin，未合并 main；配套 `cpp-snake-game` `feat/retro-visuals` = `75229b1`），待主人确认后合并 main / 发布。** 线上仍为 v1.5（`RELEASE_ID=20261225-0107`，`feat/blog-v1` 原为 `a8f850a`）；ECS `123.56.119.236` 目前 SSH / HTTP 不可达，恢复后按 `docs/plan.md` 第 11 节发布。**精力顺序（D12）**：① 占位替换真实简介【待主人确认】② 项目卡片做精 ③ 互动与彩蛋（卡片倾斜 + 滚动入场、隐藏终端，任务说明另行下发）④ 域名 + HTTPS（主人确认域名后再动）。M1.5 最小旧版（`dea325e`，含文章入口）仅作历史。
+> **当前阶段（v1.8 文档，2026-12-28 晚）**：**线上 = v1.6**（`RELEASE_ID=20261228-1311`，`main` = `676e82e`：首页含「复古电视机 · 贪吃蛇」）。**v1.8 文案替换已完成（分支 `feat/blog-v1` = `d4e053f`，已推送，待主人确认合并 / 部署）**：站名「刘黄的作品集」、显示名「刘黄」、身份行「汕头大学计算机科学与技术大一 · 往 AI 全栈走」、bio / focus / doing / interests / `about.md` / 项目描述 / 页脚「© 2026 刘黄 · 个人作品集」；联系入口留空不显示。**精力顺序（D12）**：① 占位替换（已完成 v1.8）② 项目卡片做精 ③ 互动与彩蛋（卡片倾斜 + 滚动入场、隐藏终端，任务说明另行下发）④ 域名 + HTTPS（主人确认域名后再动）。配套 `cpp-snake-game` `feat/retro-visuals` = `75229b1` 等主人试玩后再合其 main。M1.5（`dea325e`）与 v1.5（`a8f850a`、`RELEASE_ID=20261225-0107`）仅作历史。
 >
 > **v1.6（D11，2026-12-25，pm 澄清后的准确范围）**：① **my-blog** 首页项目区之后、页脚之前新增「复古电视机 · 贪吃蛇」section（`SnakeTv.astro` + `src/scripts/snake-tv.ts`，原生 TS / Canvas / CSS，零第三方依赖 / 零外链）：待机雪花 + 「点击开机 / PRESS START」→ 点击 / 聚焦 Enter / 空格 → 约 1.36s（design v1.6 五阶段时间线合计 1360ms；`INTRO_MS` / 各阶段时长按 `--motion-tv-*` token 实现，总时长在 1.0–1.6s 内）穿越开机（可跳过）→ 屏幕内直接可玩；30×24 格、100ms / 格、WASD / 方向键、手机触控 D-pad（≥ 44×44px）、防 180° 基于上次实际移动方向、输入队列最多 3、每食物 +10 分且变长、撞墙 / 撞自己 GAME OVER、暂停 / 重开、分数 + 最高分 `localStorage['snakeTv.highScore']`、可选合成音效默认静音、reduced-motion / 无 JS 回退、失焦 / 切后台自动暂停；**不新增路由（无 `/play/snake/`）、不改 3 项导航 / 项目卡 / `/projects/`（无试玩预览、无 `PROJECTS.playUrl`）/ `SITE` / `PROJECTS` / 文章暂停资产**；首页总 JS ≤ 25 KB gzip（含 TV 脚本；其余页 ≤ 10 KB gzip），Lighthouse 首页（含 TV）四项 ≥ 95。② **配套 `cpp-snake-game` 原版视觉美化**：另一仓库 `feat/retro-visuals`，只改 `lesson1.cpp` + `README.md`，美化蛇身（分段 / 圆角 / 渐变或高光、蛇头带方向眼睛、食物）与文字规格（HUD / GAME OVER / 重开提示的字体 / 字号 / 颜色 / 位置），修复 GAME OVER 位置 bug（README Bug #2）；玩法逻辑、文件结构、C++ / EasyX 技术不变，不建 `web/`、不做网页版，静态审查 + Windows + EasyX 实机编译按 Q13。
 >
-> **对齐现状与待确认**：`docs/design.md` 已与 `docs/plan.md` v1.7 对齐（v1.5 作品集基线 + v1.6 首页 TV + v1.7 D12 方向定案）；占位文案（站名「我的博客」、显示名「站长」、身份行 / 一句话简介「26 届 · 数学与计算机」、简介 / focus / doing / interests / about / 项目描述 / 页脚短语）统一标【待主人确认】，清单见 `docs/plan.md` 12.2 Q1；**v1.6 实现完成待合并 / 发布**（Q8）；配套 C++ 仓库的编译验证限制见 Q13；首页 TV 默认参数见 A8 / Q14。
+> **对齐现状与待确认**：`docs/design.md`、`docs/plan.md`、`README.md`、`AGENTS.md` 已按主人 2026-12-28 确认文案更新到 v1.8；文案见 `docs/plan.md` 0.1 D1 / A1 / A2（站名「刘黄的作品集」、显示名「刘黄」、身份行「汕头大学计算机科学与技术大一 · 往 AI 全栈走」、bio / focus / doing / interests / about.md / 项目描述 / 页脚「© 2026 刘黄 · 个人作品集」）；联系入口留空不显示；待确认见 `docs/plan.md` 12.2（Q2 联系入口稍后公开、Q8 合并 / 发布、Q12 GitHub 入口、Q13 cpp-snake 试玩、Q14 TV 参数、Q15 域名 + HTTPS、Q16 互动彩蛋）。
 >
-> 显示名「站长」、站名「我的博客」、简介摘要 / 关注方向 / 关于页内容、身份行「26 届 · 数学与计算机」目前均为占位【待主人确认】，域名用占位 `https://example.com`，详见 `docs/plan.md` 第 0 节；`bots/` 已移出仓库（`.gitignore` 忽略，仅保留本地）；文章源文件保留为暂停资产、当前不生成页面（不默认恢复）；后续域名 / HTTPS / 备案与更新发布须主人明确确认。
+> 以下为主人 2026-12-28 确认的真实文案：站名「刘黄的作品集」、显示名「刘黄」、Hero 身份行「汕头大学计算机科学与技术大一 · 往 AI 全栈走」、bio / focus / doing / interests / about.md / 项目描述 / 页脚「© 2026 刘黄 · 个人作品集」（写入 `src/config/site.ts`、`src/config/projects.ts`、`src/content/pages/about.md`；分支 `feat/blog-v1` = `d4e053f`，待主人确认合并 / 部署）；联系入口留空不显示；域名用占位 `https://example.com`；`bots/` 已移出仓库（`.gitignore` 忽略，仅保留本地）；文章源文件保留为暂停资产、不生成页面（不默认恢复）；后续域名 / HTTPS / 备案与更新发布须主人明确确认。
 
 ## 文档索引
 
@@ -256,8 +256,8 @@ pnpm preview
 
 | 想改什么 | 改哪里 | 说明 |
 |---|---|---|
-| 站名 / 站点描述 / 页脚短语 | `src/config/site.ts` → `title` / `description` / `footerNote` | 全站唯一来源；`footerNote` 默认「个人简介与项目」，留空则页脚不显示短语；改完重新 `pnpm build` |
-| 首页「我是谁」+ 身份 / 一句话简介 | `src/config/site.ts` → `profile.name` / `profile.headline` | 首页 Hero 的 `h1` 与副标题；`profile.name` 占位「站长」，`profile.headline` 当前为「26 届 · 数学与计算机」；同时用于关于页页首与页脚版权（`profile.name`） |
+| 站名 / 站点描述 / 页脚短语 | `src/config/site.ts` → `title` / `description` / `footerNote` | 全站唯一来源；`footerNote` 默认「个人作品集」，留空则页脚不显示短语；改完重新 `pnpm build` |
+| 首页「我是谁」+ 身份 / 一句话简介 | `src/config/site.ts` → `profile.name` / `profile.headline` | 首页 Hero 的 `h1` 与副标题；`profile.name` 占位「刘黄」，`profile.headline` 当前为「汕头大学计算机科学与技术大一 · 往 AI 全栈走」；同时用于关于页页首与页脚版权（`profile.name`） |
 | 个人简介摘要（首页正文多段 / 要点） | `src/config/site.ts` → `profile.bio` | 字符串数组，逐条渲染为段落 / 要点；与 `profile.focus` 都为空时首页简介区块整块隐藏 |
 | 关注方向 / 技能标签 | `src/config/site.ts` → `profile.focus` | 字符串数组，展示为不可点击胶囊；空数组 `[]` 隐藏；不虚构技能 |
 | GitHub 主页入口 | `src/config/site.ts` → `profile.github` | 默认 `https://github.com/hjh20260630`；有值时首页 Hero、首页项目区、`/projects/`、关于页页首显示 GitHub 链接（新标签打开）；留空 `''` 则全部隐藏 |
@@ -284,14 +284,14 @@ pnpm preview
 
 ```ts
 export const SITE = {
-  title: '我的博客',                         // 站名（占位）
+  title: '刘黄的作品集',                         // 站名（占位）
   description: '个人作品集与项目展示（占位）：介绍我是谁、关注什么，以及我在 GitHub 上的项目。',
   url: 'https://example.com',               // 无尾斜杠
   lang: 'zh-CN',
   startYear: 2026,
   profile: {
-    name: '站长',                           // 我是谁（占位）
-    headline: '26 届 · 数学与计算机',         // 身份 / 一句话简介（2026 届，数学与计算机专业）
+    name: '刘黄',                           // 我是谁（占位）
+    headline: '汕头大学计算机科学与技术大一 · 往 AI 全栈走',         // 身份 / 一句话简介（2026 届，数学与计算机专业）
     bio: [                                  // 首页个人简介摘要（多段 / 要点；空数组 [] 则隐藏简介区块）
       '简介占位：第一段，介绍你的经历与关注方向。',
       '简介占位：第二段，写你在做的事或擅长的事。',
@@ -312,7 +312,7 @@ export const SITE = {
     { label: '项目', href: '/projects/' },
     { label: '关于', href: '/about/' },
   ],
-  footerNote: '个人简介与项目',              // 留空则隐藏
+  footerNote: '个人作品集',              // 留空则隐藏
   homeProjectCount: 2,                      // 首页项目区最多项目数（/projects/ 展示全部）
 } as const;
 ```
@@ -322,7 +322,7 @@ export const SITE = {
 
 ### 个人资料（作品集简介）怎么改
 
-- **首页 Hero**：`profile.name`（我是谁，占位「站长」）+ `profile.headline`（身份 / 一句话简介，当前「26 届 · 数学与计算机」）+「关于我」按钮 +「GitHub 主页 ↗」（`profile.github` 非空时）；「联系」按钮在 `contact` 至少配置一项后才出现。
+- **首页 Hero**：`profile.name`（我是谁，占位「刘黄」）+ `profile.headline`（身份 / 一句话简介，当前「汕头大学计算机科学与技术大一 · 往 AI 全栈走」）+「关于我」按钮 +「GitHub 主页 ↗」（`profile.github` 非空时）；「联系」按钮在 `contact` 至少配置一项后才出现。
 - **首页个人简介摘要**：`profile.bio` 每条渲染为一段 / 一个要点 + `profile.focus` 不可点击标签；两者都为空时整块隐藏。
 - **关于页**：`about.md`（更详细的一人简介长文）→「最近在做」（`SITE.doing`）→「写作与兴趣」（`SITE.interests`）→「联系」（`SITE.contact`，区块 `id="contact"`，首页「联系」按钮指向 `/about/#contact`）；页首显示「GitHub 主页 ↗」（`profile.github` 非空时）。
 - **隐藏规则**：`bio` / `focus` / `doing` / `interests` / `contact` 为空数组或空值时，对应区块连同标题整体隐藏；`profile.github` 为空时首页 Hero、项目区、`/projects/` 与关于页的 GitHub 入口全部隐藏；不会留下空壳或假链接。
@@ -444,7 +444,7 @@ export const PROJECTS: Project[] = [
 ## 部署（M1.5 旧版已上线；v1.5 已部署；v1.6 待验收后另行确认发布）
 
 - 方案见 `docs/plan.md` 第 11 节：本地 `pnpm build` → 产物上传到 ECS（Ubuntu 24.04，Nginx）的 release 目录 → `current` 软链切换 → Nginx 静态服务 + 自定义 404 + 缓存 / gzip；保留最近 release 支持回滚。
-- **现状（历史旧版 + v1.5 已部署）**：M1.5 最小版已于 2026-12-25 上线 `http://123.56.119.236/`（`<ECS_IP>` = `123.56.119.236`，commit `dea325e`，旧版为首页「站长 + 简介 + 最近写作」、`/posts/`、`/posts/hello-world/`，作为历史）。**v1.5 实现已部署**：`feat/blog-v1` = `a8f850a`（含 `ea369e4` 合并 main `2f2039f`），`RELEASE_ID=20261225-0107`；线上 `http://123.56.119.236/` 现为 v1.5：首页无「最近写作」、导航 3 项、`/posts/`、`/tags/`、`/archive/`、`/rss.xml` 返回自定义 404 页；合并 `main` 与正式验收在 pm 侧进行。
+- **现状（历史旧版 + v1.5 已部署）**：M1.5 最小版已于 2026-12-25 上线 `http://123.56.119.236/`（`<ECS_IP>` = `123.56.119.236`，commit `dea325e`，旧版为首页「刘黄 + 简介 + 最近写作」、`/posts/`、`/posts/hello-world/`，作为历史）。**v1.5 实现已部署**：`feat/blog-v1` = `a8f850a`（含 `ea369e4` 合并 main `2f2039f`），`RELEASE_ID=20261225-0107`；线上 `http://123.56.119.236/` 现为 v1.5：首页无「最近写作」、导航 3 项、`/posts/`、`/tags/`、`/archive/`、`/rss.xml` 返回自定义 404 页；合并 `main` 与正式验收在 pm 侧进行。
 - **v1.6（已实现，待合并 / 发布）**：当前线上**没有** TV 区块；`feat/blog-v1` = `0ef267c`、cpp-snake `feat/retro-visuals` = `75229b1` 已完成，待主人确认后合并 `main`、并在 ECS 恢复后按第 11 节发布新 `<RELEASE_ID>`。发布后检查：首页顺序 Hero → 简介摘要 → 项目 → 复古电视机 · 贪吃蛇；TV 待机 / 开机（可跳过）/ 游玩 / 暂停 / 重开 / 最高分、手机 D-pad、reduced-motion、无 JS 提示正常；`/play/snake/` 返回 404；首页 JS ≤ 25 KB gzip、Lighthouse 四项 ≥ 95；`/posts/`、`/tags/`、`/archive/`、`/rss.xml` 仍由自定义 404 承接。`cpp-snake-game` 的视觉改动只在其仓库合并，不随站点发布。
 - **后续（域名 / HTTPS / 备案等）**：v1.5 已部署；合并 `main` 与正式验收（M2 / M3、T3.x）在 pm 侧进行；域名解析、HTTPS 与备案（M4 T4.2–T4.3）及后续更新发布须主人提供参数并明确确认；发布后仍只保留 `/`（v1.6 起含 TV）、`/projects/`、`/about/`、`/404.html`，文章相关路径与不存在的游戏路径由自定义 404 承接。
 - 部署 / 更新发布涉及的所有占位符（ECS 公网 IP、SSH 用户、域名、HTTPS 方式、备案）与执行时机均须主人明确确认后另行安排；合并或推送到 GitHub `main` 不等于上线；线上现为 v1.5（文章模块暂停、暂停路径返回自定义 404），后续变更不自动执行。
