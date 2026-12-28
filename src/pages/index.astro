@@ -38,15 +38,24 @@ const projects = getHomeProjects();
         </div>
         <ul class="projects-grid" aria-label="精选项目">
           {projects.map((project, index) => (
-            <ProjectCard project={project} index={index} headingLevel="h3" />
+            <ProjectCard
+              project={project}
+              index={index}
+              headingLevel="h3"
+              playable={project.name === 'cpp-snake-game'}
+            />
           ))}
         </ul>
       </section>
     )}
-
-    <SnakeTv />
   </div>
+
+  <SnakeTv />
 </BaseLayout>
+
+<script>
+  import '../scripts/snake-tv-launcher';
+</script>
 
 <style>
   .section-links {

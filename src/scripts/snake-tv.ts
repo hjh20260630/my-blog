@@ -134,10 +134,13 @@ function formatScore(value: number): string {
   return String(Math.max(0, Math.trunc(value))).padStart(4, '0');
 }
 
-function initSnakeTv(): void {
-  const root = document.querySelector<HTMLElement>('#snake-tv');
-  if (!root) return;
+export interface SnakeTvController {
+  /** Called when the hosting dialog closes: stops timers/audio and resets to standby. */
+  suspend(): void;
+}
 
+export function initSnakeTv(root: HTMLElement): SnakeTvController {
+  const inactive: SnakeTvController = { suspend() {} };
   const q = <T extends Element>(selector: string): T | null => root.querySelector<T>(selector);
   const stage = q<HTMLElement>('#snake-tv-stage');
   const canvas = q<HTMLCanvasElement>('#snake-tv-canvas');
@@ -185,7 +188,7 @@ function initSnakeTv(): void {
     !foodEl ||
     !statusEl
   ) {
-    return;
+    return inactive;
   }
 
   let ctx: CanvasRenderingContext2D | null = null;
@@ -196,7 +199,7 @@ function initSnakeTv(): void {
   }
   if (!ctx) {
     if (fallbackTitle) fallbackTitle.textContent = '当前浏览器无法运行贪吃蛇（需要 Canvas）';
-    return;
+    return inactive;
   }
   const context = ctx;
 
@@ -891,16 +894,36 @@ function initSnakeTv(): void {
     { once: true },
   );
 
+  // ---------- Dialog close / suspend ----------
+  function suspend(): void {
+    clearBootTimers();
+    stopTimer();
+    pendingDirs = [];
+    swipeStart = null;
+    soundEnabled = false;
+    if (soundBtn) {
+      soundBtn.textContent = '声音：关';
+      soundBtn.setAttribute('aria-pressed', 'false');
+      soundBtn.setAttribute('aria-label', '开启声音');
+    }
+    if (audioCtx) {
+      try {
+        void audioCtx.suspend();
+      } catch {
+        // Audio teardown is best-effort.
+      }
+    }
+    resetRound();
+    setState('standby');
+    statusEl!.textContent = '待机';
+  }
+
   // ---------- Init ----------
   setScoreDisplay();
   resetRound();
   setState('standby');
   showOverlay('fallback', false);
   root.dataset.snakeReady = 'true';
-}
 
-try {
-  initSnakeTv();
-} catch {
-  // Initialization failed: leave the static fallback layer visible and never break the rest of the page.
+  return { suspend };
 }
