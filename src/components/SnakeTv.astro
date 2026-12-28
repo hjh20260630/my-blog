@@ -1,0 +1,1189 @@
+---
+// Homepage "复古电视机 · 贪吃蛇" (v1.6).
+// Pure CSS / inline SVG hardware + native Canvas game (src/scripts/snake-tv.ts).
+// All CRT screen and cabinet colors come from the scoped [data-arcade="snake"] tokens.
+---
+
+<section
+  id="snake-tv"
+  class="snake-tv"
+  data-arcade="snake"
+  aria-labelledby="snake-tv-heading"
+>
+  <div class="section-head tv-head">
+    <h2 id="snake-tv-heading">复古电视机 · 贪吃蛇</h2>
+    <p class="tv-tagline">一台放在作品集末尾的复古电视，屏幕里可以直接玩。</p>
+  </div>
+
+  <div class="tv-stage">
+    <div class="tv">
+      <div class="tv-antenna" aria-hidden="true">
+        <svg viewBox="0 0 320 84" focusable="false">
+          <path class="antenna-rod" d="M160 80 L68 14" />
+          <path class="antenna-rod" d="M160 80 L252 14" />
+          <circle class="antenna-tip" cx="66" cy="12" r="6" />
+          <circle class="antenna-tip" cx="254" cy="12" r="6" />
+          <ellipse class="antenna-base" cx="160" cy="80" rx="22" ry="6" />
+        </svg>
+      </div>
+
+      <div class="tv-cabinet">
+        <div class="tv-front">
+          <div class="tv-bezel">
+            <div class="tv-screen">
+              <div class="screen-hud">
+                <span class="hud-brand">SNAKE // 198X</span>
+                <span class="hud-scores">
+                  <span class="hud-score">SCORE <span class="hud-num" data-score>0000</span></span>
+                  <span class="hud-hiscore">HI-SCORE <span class="hud-num" data-hiscore>0000</span></span>
+                </span>
+              </div>
+
+              <div class="screen-view">
+                <div class="screen-overlay screen-overlay--fallback" data-overlay="fallback">
+                  <p class="fallback-title" data-fallback-title>开启 JavaScript 可玩贪吃蛇</p>
+                  <p class="fallback-sub">复古电视已就位，打开 JavaScript 后点击屏幕即可开机游玩。</p>
+                </div>
+
+                <div class="screen-overlay screen-overlay--standby" data-overlay="standby" hidden>
+                  <span class="snow-layer snow-field" aria-hidden="true"></span>
+                  <p class="standby-coin" aria-hidden="true">INSERT COIN</p>
+                  <button type="button" class="tv-power" data-power aria-label="开机：开始贪吃蛇">
+                    <span class="power-kicker">点击开机</span>
+                    <span class="power-main" aria-hidden="true">PRESS START</span>
+                  </button>
+                  <p class="standby-best">本机最高分 <span class="hud-num" data-standby-hi>0000</span></p>
+                  <p class="standby-hint">点击或按 Enter / 空格开机</p>
+                </div>
+
+                <div
+                  class="screen-stage"
+                  id="snake-tv-stage"
+                  role="application"
+                  tabindex="-1"
+                  aria-label="贪吃蛇游戏区域"
+                  aria-describedby="snake-tv-help snake-tv-status"
+                >
+                  <canvas
+                    id="snake-tv-canvas"
+                    class="tv-canvas"
+                    width="600"
+                    height="480"
+                    role="img"
+                    aria-label="贪吃蛇游戏画面：30×24 格网格，包含蛇和食物"
+                    aria-describedby="snake-tv-help"
+                  ></canvas>
+                </div>
+
+                <div class="tv-food" data-food aria-hidden="true">
+                  <span class="tv-food-gem"></span>
+                </div>
+
+                <div class="screen-overlay screen-overlay--paused" data-overlay="paused" hidden>
+                  <div class="overlay-panel">
+                    <div class="pause-bars" aria-hidden="true"><span></span><span></span></div>
+                    <p class="panel-title">PAUSED <span aria-hidden="true">//</span> 已暂停</p>
+                    <p class="panel-hint">按 P / 空格或「继续」恢复</p>
+                  </div>
+                </div>
+
+                <div class="screen-overlay screen-overlay--gameover" data-overlay="gameover" hidden>
+                  <div class="overlay-panel">
+                    <p class="panel-title panel-title--over">GAME OVER</p>
+                    <p class="panel-final">SCORE <span class="hud-num" data-final-score>0000</span></p>
+                    <p class="panel-final">HI-SCORE <span class="hud-num" data-final-hi>0000</span></p>
+                    <p class="panel-record" data-new-record hidden>★ NEW HI-SCORE ★</p>
+                    <p class="panel-hint">按 R 重新开始</p>
+                  </div>
+                </div>
+
+                <div class="screen-boot" data-overlay="boot" aria-hidden="true" hidden>
+                  <span class="boot-line"></span>
+                  <span class="boot-static">
+                    <span class="snow-layer snow-field"></span>
+                    <span class="boot-tears"></span>
+                  </span>
+                  <span class="boot-year">
+                    <span class="boot-digits" data-boot-year>1970</span>
+                    <span class="boot-timewarp">TIMEWARP</span>
+                  </span>
+                  <span class="boot-aberration">
+                    <span class="ghost ghost--r"></span>
+                    <span class="ghost ghost--c"></span>
+                    <span class="boot-scan"></span>
+                  </span>
+                  <span class="boot-on"></span>
+                </div>
+
+                <div class="screen-fx" aria-hidden="true"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="tv-bottom" aria-hidden="true">
+            <span class="tv-speaker"></span>
+            <span class="tv-knobs">
+              <span class="tv-knob tv-knob--a"></span>
+              <span class="tv-knob tv-knob--b"></span>
+            </span>
+            <span class="tv-plate">SNAKE // 198X</span>
+            <span class="tv-led"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="tv-feet" aria-hidden="true"><span></span><span></span></div>
+    </div>
+  </div>
+
+  <div class="tv-controls" data-controls hidden>
+    <div class="tv-dpad" role="group" aria-label="触屏方向键">
+      <button type="button" class="tv-btn tv-dpad-btn tv-dpad-up" data-dir="up" aria-label="向上">▲</button>
+      <button type="button" class="tv-btn tv-dpad-btn tv-dpad-left" data-dir="left" aria-label="向左">◀</button>
+      <button type="button" class="tv-btn tv-dpad-btn tv-dpad-down" data-dir="down" aria-label="向下">▼</button>
+      <button type="button" class="tv-btn tv-dpad-btn tv-dpad-right" data-dir="right" aria-label="向右">▶</button>
+    </div>
+    <div class="tv-actions">
+      <button type="button" class="tv-btn" data-pause aria-label="暂停游戏">暂停</button>
+      <button type="button" class="tv-btn" data-restart aria-label="重新开始游戏">重新开始</button>
+      <button type="button" class="tv-btn" data-sound aria-label="开启声音" aria-pressed="false" hidden>声音：关</button>
+    </div>
+  </div>
+
+  <p id="snake-tv-help" class="tv-help">
+    玩法：用 WASD 或方向键控制蛇在 30×24 格中移动，吃到食物得分；撞墙或撞到自己游戏结束。P 或空格暂停，R 重新开始。待机时点击或按 Enter / 空格开机；触屏可用屏幕下方方向键或滑动；声音默认静音，可开启。
+  </p>
+  <p
+    id="snake-tv-status"
+    class="tv-status sr-only"
+    role="status"
+    aria-live="polite"
+    aria-atomic="true"
+  >待机</p>
+</section>
+
+<script>
+  import '../scripts/snake-tv.ts';
+</script>
+
+<style>
+  .snake-tv {
+    border-top: var(--border-width) solid var(--color-border);
+    padding-block: var(--space-12);
+  }
+
+  .snake-tv [hidden] {
+    display: none !important;
+  }
+
+  .tv-head {
+    margin-bottom: var(--space-8);
+  }
+
+  .tv-tagline {
+    margin-top: var(--space-2);
+    max-width: var(--reading-max);
+    color: var(--color-text-muted);
+    font-size: var(--text-summary);
+    line-height: var(--leading-summary);
+  }
+
+  /* ---------- TV hardware (cream / wood cabinet, identical in light & dark site themes) ---------- */
+
+  .tv-stage {
+    display: flex;
+    justify-content: center;
+  }
+
+  .tv {
+    position: relative;
+    width: 100%;
+    max-width: 720px;
+    margin-inline: auto;
+  }
+
+  @media (max-width: 1199px) {
+    .tv {
+      max-width: 660px;
+    }
+  }
+
+  @media (max-width: 899px) {
+    .tv {
+      max-width: 560px;
+    }
+  }
+
+  @media (max-width: 639px) {
+    .tv {
+      max-width: none;
+    }
+  }
+
+  .tv-antenna {
+    width: 56%;
+    max-width: 420px;
+    margin: 0 auto -3px;
+    position: relative;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .tv-antenna svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .antenna-rod {
+    fill: none;
+    stroke: var(--tv-metal);
+    stroke-width: 4;
+    stroke-linecap: round;
+  }
+
+  .antenna-tip {
+    fill: var(--tv-metal);
+    stroke: var(--tv-wood-dark);
+    stroke-width: 1.5;
+  }
+
+  .antenna-base {
+    fill: var(--tv-wood-dark);
+  }
+
+  .tv-cabinet {
+    position: relative;
+    z-index: 1;
+    padding: clamp(8px, 1.9vw, 15px);
+    border: 1px solid var(--tv-wood-dark);
+    border-radius: clamp(16px, 3.6vw, 30px);
+    background-color: var(--tv-wood);
+    background-image: repeating-linear-gradient(
+        90deg,
+        var(--tv-wood) 0 8px,
+        var(--tv-wood-dark) 8px 9px,
+        var(--tv-wood) 9px 18px,
+        var(--tv-wood-light) 18px 19px
+      ),
+      linear-gradient(180deg, var(--tv-wood-light), var(--tv-wood) 28%, var(--tv-wood) 72%, var(--tv-wood-dark));
+    box-shadow: var(--tv-shadow);
+  }
+
+  .tv-front {
+    border: 1px solid var(--tv-wood-dark);
+    border-radius: clamp(10px, 2.6vw, 20px);
+    padding: clamp(10px, 2.8vw, 22px) clamp(10px, 2.8vw, 22px) clamp(8px, 2.2vw, 16px);
+    background: linear-gradient(180deg, var(--tv-shell-light), var(--tv-shell) 26%, var(--tv-shell) 78%, var(--tv-shell-edge));
+    box-shadow: inset 0 1px 0 var(--tv-shell-light), inset 0 -1px 0 var(--tv-shell-edge);
+  }
+
+  .tv-bezel {
+    padding: clamp(5px, 1.2vw, 9px);
+    border: 1px solid var(--tv-wood-dark);
+    border-radius: clamp(16px, 3.4vw, 34px);
+    background: linear-gradient(180deg, var(--tv-shell-edge), var(--tv-shell) 35%, var(--tv-shell-edge));
+    box-shadow: inset 0 2px 4px color-mix(in srgb, var(--tv-wood-dark) 50%, transparent);
+  }
+
+  .tv-screen {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--tv-wood-dark);
+    border-radius: clamp(14px, 3vw, 30px);
+    background: var(--arcade-bg);
+    box-shadow: inset 0 0 22px color-mix(in srgb, var(--arcade-bg) 90%, transparent),
+      inset 0 0 0 2px color-mix(in srgb, var(--tv-wood-dark) 35%, transparent);
+  }
+
+  .tv-bottom {
+    display: flex;
+    align-items: center;
+    gap: clamp(8px, 2vw, 16px);
+    margin-top: clamp(8px, 1.8vw, 14px);
+    padding-inline: clamp(2px, 1vw, 8px);
+  }
+
+  .tv-speaker {
+    flex: 1 1 auto;
+    max-width: 40%;
+    height: clamp(16px, 3.2vw, 26px);
+    border: 1px solid var(--tv-wood-dark);
+    border-radius: 4px;
+    background-color: var(--tv-shell-edge);
+    background-image: radial-gradient(var(--tv-wood-dark) 0.9px, transparent 1.1px);
+    background-size: 5px 5px;
+  }
+
+  .tv-knobs {
+    display: flex;
+    gap: clamp(6px, 1.4vw, 10px);
+  }
+
+  .tv-knob {
+    position: relative;
+    width: clamp(18px, 3.8vw, 30px);
+    aspect-ratio: 1;
+    border: 1px solid var(--tv-wood-dark);
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, var(--tv-shell-light), var(--tv-shell-edge) 55%, var(--tv-metal));
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tv-shell) 55%, transparent);
+  }
+
+  .tv-knob::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 12%;
+    width: 2px;
+    height: 38%;
+    border-radius: 1px;
+    background: var(--tv-wood-dark);
+    transform-origin: 50% 100%;
+  }
+
+  .tv-knob--a::after {
+    transform: translateX(-50%) rotate(-28deg);
+  }
+
+  .tv-knob--b::after {
+    transform: translateX(-50%) rotate(38deg);
+  }
+
+  .tv-plate {
+    margin-left: auto;
+    padding: 2px clamp(4px, 1vw, 8px);
+    border: 1px solid var(--tv-shell-edge);
+    border-radius: 3px;
+    background: var(--tv-shell-light);
+    color: var(--tv-ink);
+    font-family: var(--font-mono);
+    font-size: clamp(0.56rem, 1.3vw, 0.72rem);
+    line-height: 1.4;
+    letter-spacing: 0.08em;
+    white-space: nowrap;
+  }
+
+  .tv-led {
+    width: clamp(7px, 1.5vw, 10px);
+    aspect-ratio: 1;
+    border: 1px solid var(--tv-wood-dark);
+    border-radius: 50%;
+    background: var(--tv-led-off);
+    transition: background-color var(--motion-tv-score) var(--ease-standard),
+      box-shadow var(--motion-tv-score) var(--ease-standard);
+  }
+
+  .snake-tv:is(
+      [data-snake-state="boot"],
+      [data-snake-state="ready"],
+      [data-snake-state="playing"],
+      [data-snake-state="paused"],
+      [data-snake-state="gameover"]
+    )
+    .tv-led {
+    background: var(--tv-led);
+    box-shadow: 0 0 6px var(--tv-led);
+  }
+
+  .tv-feet {
+    position: relative;
+    z-index: 0;
+    display: flex;
+    justify-content: space-between;
+    width: 82%;
+    margin: -2px auto 0;
+    padding-inline: 9%;
+  }
+
+  .tv-feet span {
+    width: clamp(28px, 9%, 54px);
+    height: clamp(10px, 1.8vw, 16px);
+    border: 1px solid var(--tv-wood-dark);
+    border-top: 0;
+    border-radius: 0 0 6px 6px;
+    background: linear-gradient(180deg, var(--tv-wood), var(--tv-wood-dark));
+  }
+
+  /* ---------- CRT screen HUD ---------- */
+
+  .screen-hud {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-3);
+    padding: clamp(6px, 1.4vw, 10px) clamp(8px, 1.8vw, 16px);
+    border-bottom: 1px solid color-mix(in srgb, var(--arcade-border) 55%, transparent);
+    background: var(--arcade-surface);
+    color: var(--arcade-text);
+    font-family: var(--font-mono);
+    font-size: clamp(0.75rem, 1.5vw, 0.875rem);
+    line-height: 1.35;
+    letter-spacing: 0.04em;
+  }
+
+  .hud-brand {
+    white-space: nowrap;
+  }
+
+  .hud-scores {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px var(--space-3);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hud-num {
+    display: inline-block;
+    min-width: 4ch;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hud-num.is-bumped {
+    animation: tv-score-pulse var(--motion-tv-score) var(--ease-standard) 1;
+  }
+
+  @media (max-width: 520px) {
+    .screen-hud {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 2px;
+    }
+
+    .hud-scores {
+      justify-content: space-between;
+    }
+  }
+
+  /* ---------- Screen viewport: stage, overlays, effects ---------- */
+
+  .screen-view {
+    position: relative;
+    background: var(--arcade-bg);
+  }
+
+  .screen-stage {
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: 100%;
+    aspect-ratio: 5 / 4;
+    background: var(--arcade-bg);
+    outline: none;
+  }
+
+  .snake-tv[data-snake-state="ready"] .screen-stage,
+  .snake-tv[data-snake-state="playing"] .screen-stage {
+    touch-action: none;
+  }
+
+  .tv-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .screen-view:has(.screen-stage:focus-visible)::after {
+    content: "";
+    position: absolute;
+    inset: 3px;
+    z-index: 5;
+    border: var(--focus-width) solid var(--arcade-focus);
+    border-radius: clamp(10px, 2.3vw, 24px);
+    pointer-events: none;
+  }
+
+  @supports not selector(:has(*)) {
+    .screen-stage:focus-visible {
+      outline: var(--focus-width) solid var(--arcade-focus);
+      outline-offset: calc(-1 * (var(--focus-width) + var(--focus-offset)));
+    }
+  }
+
+  .tv-food {
+    position: absolute;
+    z-index: 2;
+    width: calc(100% / 30 * 0.64);
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+
+  .tv-food-gem {
+    position: absolute;
+    inset: 0;
+    border-radius: 18%;
+    background: radial-gradient(circle at 34% 32%, var(--arcade-primary-strong) 0 12%, var(--arcade-food) 42% 100%);
+    box-shadow: 0 0 8px var(--arcade-glow);
+    transform: rotate(45deg);
+    animation: tv-food-pulse var(--motion-tv-pulse) ease-in-out infinite alternate;
+    animation-play-state: paused;
+  }
+
+  .snake-tv[data-snake-state="playing"] .tv-food-gem {
+    animation-play-state: running;
+  }
+
+  .snake-tv[data-snake-state="standby"] .tv-food,
+  .snake-tv[data-snake-state="boot"] .tv-food {
+    visibility: hidden;
+  }
+
+  @keyframes tv-food-pulse {
+    from {
+      transform: rotate(45deg) scale(1);
+    }
+    to {
+      transform: rotate(45deg) scale(1.06);
+    }
+  }
+
+  .screen-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(4px, 1.4vw, 10px);
+    padding: clamp(10px, 3%, 22px);
+    text-align: center;
+  }
+
+  .screen-overlay--fallback {
+    gap: var(--space-2);
+    background-color: var(--arcade-bg);
+    background-image: radial-gradient(circle at 20% 30%, color-mix(in srgb, var(--arcade-text) 22%, transparent) 0 1px, transparent 1.4px),
+      radial-gradient(circle at 70% 60%, color-mix(in srgb, var(--arcade-text-muted) 22%, transparent) 0 1px, transparent 1.4px);
+    background-size: 9px 11px, 13px 9px;
+    color: var(--arcade-text);
+  }
+
+  .fallback-title {
+    color: var(--arcade-primary-strong);
+    font-size: clamp(0.95rem, 2.4vw, 1.2rem);
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .fallback-sub {
+    max-width: 26em;
+    color: var(--arcade-text-muted);
+    font-size: clamp(0.78rem, 1.8vw, 0.9rem);
+    line-height: 1.5;
+  }
+
+  .snow-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .snow-field {
+    background-color: var(--arcade-surface);
+    background-image: radial-gradient(circle, color-mix(in srgb, var(--arcade-text) 68%, transparent) 0 1px, transparent 1.4px),
+      radial-gradient(circle, color-mix(in srgb, var(--arcade-text-muted) 58%, transparent) 0 1px, transparent 1.4px),
+      repeating-linear-gradient(0deg, transparent 0 3px, var(--arcade-bg) 3px 4px);
+    background-size: 7px 9px, 11px 7px, 100% 4px;
+    background-position: 0 0, 3px 5px, 0 0;
+    opacity: 0.36;
+  }
+
+  .screen-overlay--standby {
+    background: var(--arcade-bg);
+    color: var(--arcade-text);
+    font-family: var(--font-mono);
+  }
+
+  .screen-overlay--standby > :not(.snow-layer) {
+    position: relative;
+    z-index: 1;
+  }
+
+  .standby-coin {
+    color: var(--arcade-text-muted);
+    font-size: clamp(0.62rem, 1.5vw, 0.72rem);
+    letter-spacing: 0.3em;
+  }
+
+  .tv-power {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 48px;
+    padding: clamp(6px, 1.6vw, 10px) clamp(14px, 3.4vw, 26px);
+    border: 2px solid var(--arcade-primary-strong);
+    border-radius: var(--radius-md);
+    background: var(--arcade-primary);
+    color: var(--arcade-on-primary);
+    box-shadow: 0 0 18px var(--arcade-glow);
+    cursor: pointer;
+    transition: transform var(--motion-fast) var(--ease-standard),
+      background-color var(--motion-fast) var(--ease-standard);
+  }
+
+  .tv-power:hover {
+    background: var(--arcade-primary-strong);
+  }
+
+  .tv-power:active {
+    transform: translateY(1px);
+  }
+
+  .tv-power:focus-visible {
+    outline: var(--focus-width) solid var(--arcade-focus);
+    outline-offset: var(--focus-offset);
+  }
+
+  .power-kicker {
+    font-family: var(--font-sans);
+    font-size: clamp(0.72rem, 1.7vw, 0.82rem);
+    line-height: 1.3;
+  }
+
+  .power-main {
+    font-size: clamp(1rem, 2.8vw, 1.45rem);
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: 0.1em;
+  }
+
+  .standby-best,
+  .standby-hint {
+    color: var(--arcade-text-muted);
+    font-size: clamp(0.7rem, 1.7vw, 0.8rem);
+    line-height: 1.4;
+  }
+
+  .standby-best .hud-num {
+    color: var(--arcade-primary-strong);
+  }
+
+  /* Paused / Game over panels */
+
+  .screen-overlay--paused,
+  .screen-overlay--gameover {
+    background: var(--arcade-overlay);
+  }
+
+  .overlay-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(4px, 1.2vw, 8px);
+    max-width: 90%;
+    padding: clamp(10px, 2.6vw, 20px) clamp(14px, 3.6vw, 28px);
+    border: 1px solid var(--arcade-border);
+    border-radius: clamp(8px, 1.8vw, 14px);
+    background: var(--arcade-surface);
+    color: var(--arcade-text);
+    font-family: var(--font-mono);
+    line-height: 1.35;
+  }
+
+  .pause-bars {
+    display: flex;
+    gap: 6px;
+  }
+
+  .pause-bars span {
+    width: 8px;
+    height: clamp(16px, 3vw, 24px);
+    border-radius: 2px;
+    background: var(--arcade-primary-strong);
+  }
+
+  .panel-title {
+    color: var(--arcade-primary-strong);
+    font-size: clamp(0.95rem, 2.4vw, 1.3rem);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+  }
+
+  .panel-title--over {
+    color: var(--arcade-danger);
+    font-size: clamp(1.1rem, 3vw, 1.65rem);
+  }
+
+  .panel-final {
+    font-size: clamp(0.78rem, 1.8vw, 0.92rem);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .panel-record {
+    color: var(--arcade-food);
+    font-size: clamp(0.7rem, 1.6vw, 0.8rem);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+  }
+
+  .panel-hint {
+    color: var(--arcade-text-muted);
+    font-size: clamp(0.7rem, 1.6vw, 0.8rem);
+  }
+
+  .screen-overlay--gameover:not([hidden]) .overlay-panel {
+    animation: tv-glitch-panel var(--motion-tv-glitch) var(--ease-tv-step) 1 both;
+  }
+
+  .screen-overlay--gameover:not([hidden]) .panel-title--over {
+    animation: tv-glitch-title var(--motion-tv-glitch) var(--ease-tv-step) 1 both;
+  }
+
+  @keyframes tv-glitch-panel {
+    0%,
+    100% {
+      transform: translateX(0);
+    }
+    20% {
+      transform: translateX(calc(-1 * var(--motion-tv-glitch-shift)));
+    }
+    45% {
+      transform: translateX(var(--motion-tv-glitch-shift));
+    }
+    70% {
+      transform: translateX(calc(-1 * var(--motion-tv-glitch-shift)));
+    }
+  }
+
+  @keyframes tv-glitch-title {
+    0%,
+    100% {
+      transform: translateX(0);
+      text-shadow: none;
+    }
+    20% {
+      transform: translateX(var(--motion-tv-glitch-shift));
+      text-shadow: var(--motion-tv-glitch-shift) 0 color-mix(in srgb, var(--arcade-danger) 60%, transparent),
+        calc(-1 * var(--motion-tv-glitch-shift)) 0 color-mix(in srgb, var(--arcade-primary) 55%, transparent);
+    }
+    45% {
+      transform: translateX(calc(-1 * var(--motion-tv-glitch-shift)));
+      text-shadow: calc(-1 * var(--motion-tv-glitch-shift)) 0 color-mix(in srgb, var(--arcade-danger) 60%, transparent),
+        var(--motion-tv-glitch-shift) 0 color-mix(in srgb, var(--arcade-primary) 55%, transparent);
+    }
+    70% {
+      transform: translateX(var(--motion-tv-glitch-shift));
+      text-shadow: none;
+    }
+  }
+
+  /* Boot sequence: 5 stages, one-shot, total --motion-tv-boot (1360ms default) */
+
+  .screen-boot {
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    overflow: hidden;
+    background: var(--arcade-bg);
+    pointer-events: none;
+  }
+
+  .boot-line {
+    position: absolute;
+    left: 7%;
+    right: 7%;
+    top: 50%;
+    height: 2px;
+    background: var(--arcade-primary-strong);
+    box-shadow: 0 0 12px var(--arcade-glow);
+    transform-origin: center;
+    animation: tv-boot-line var(--motion-tv-line) var(--ease-standard) both;
+  }
+
+  .boot-static {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    opacity: 0;
+    animation: tv-boot-fade var(--motion-tv-static) var(--ease-tv-step) var(--motion-tv-line) both;
+  }
+
+  .boot-static .snow-layer {
+    inset: -6px;
+    opacity: 0.6;
+    animation: tv-snow-jitter var(--motion-tv-static) var(--ease-tv-step) var(--motion-tv-line) both;
+  }
+
+  .boot-tears {
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent 0 12%,
+      color-mix(in srgb, var(--arcade-text) 14%, transparent) 12% 16%,
+      transparent 16% 34%,
+      color-mix(in srgb, var(--arcade-text-muted) 12%, transparent) 34% 37%,
+      transparent 37% 100%
+    );
+    opacity: 0.7;
+  }
+
+  .boot-year {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    color: var(--arcade-primary-strong);
+    font-family: var(--font-mono);
+    opacity: 0;
+    animation: tv-boot-year var(--motion-tv-year) var(--ease-standard)
+      calc(var(--motion-tv-line) + var(--motion-tv-static)) both;
+  }
+
+  .boot-digits {
+    font-size: clamp(1.5rem, 6vw, 2.75rem);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .boot-timewarp {
+    color: var(--arcade-text-muted);
+    font-size: clamp(0.6rem, 1.5vw, 0.72rem);
+    letter-spacing: 0.35em;
+  }
+
+  .boot-aberration {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    animation: tv-boot-fade var(--motion-tv-aberration) var(--ease-standard)
+      calc(var(--motion-tv-line) + var(--motion-tv-static) + var(--motion-tv-year)) both;
+  }
+
+  .ghost {
+    position: absolute;
+    left: 16%;
+    right: 16%;
+    height: 4px;
+    border-radius: 2px;
+  }
+
+  .ghost--r {
+    top: 38%;
+    background: color-mix(in srgb, var(--arcade-danger) 70%, transparent);
+    transform: translateX(calc(-1 * var(--motion-tv-glitch-shift)));
+  }
+
+  .ghost--c {
+    top: 62%;
+    background: color-mix(in srgb, var(--arcade-primary) 70%, transparent);
+    transform: translateX(var(--motion-tv-glitch-shift));
+  }
+
+  .boot-scan {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 16%;
+    background: linear-gradient(
+      180deg,
+      transparent,
+      color-mix(in srgb, var(--arcade-primary) 26%, transparent),
+      transparent
+    );
+    animation: tv-boot-scan var(--motion-tv-aberration) var(--ease-standard)
+      calc(var(--motion-tv-line) + var(--motion-tv-static) + var(--motion-tv-year)) both;
+  }
+
+  .boot-on {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at center, var(--arcade-primary-strong), var(--arcade-primary) 45%, transparent 78%);
+    opacity: 0;
+    animation: tv-boot-on var(--motion-tv-screen-on) var(--ease-enter)
+      calc(var(--motion-tv-line) + var(--motion-tv-static) + var(--motion-tv-year) + var(--motion-tv-aberration)) both;
+  }
+
+  @keyframes tv-boot-line {
+    0% {
+      transform: scaleX(0);
+      opacity: 0;
+    }
+    15% {
+      opacity: 1;
+    }
+    99% {
+      transform: scaleX(1);
+      opacity: 1;
+    }
+    100% {
+      transform: scaleX(1);
+      opacity: 0;
+    }
+  }
+
+  @keyframes tv-boot-fade {
+    0% {
+      opacity: 0;
+    }
+    12% {
+      opacity: 0.9;
+    }
+    86% {
+      opacity: 0.9;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes tv-snow-jitter {
+    0% {
+      transform: translate(0, 0);
+    }
+    50% {
+      transform: translate(3px, -4px);
+    }
+    100% {
+      transform: translate(-2px, 3px);
+    }
+  }
+
+  @keyframes tv-boot-year {
+    0% {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+    12% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    86% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes tv-boot-scan {
+    0% {
+      transform: translateY(-110%);
+      opacity: 0;
+    }
+    15% {
+      opacity: 1;
+    }
+    100% {
+      transform: translateY(680%);
+      opacity: 0;
+    }
+  }
+
+  @keyframes tv-boot-on {
+    0% {
+      opacity: 0;
+    }
+    45% {
+      opacity: 0.55;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+
+  /* Static scanlines + vignette (pointer-events: none, never flashes) */
+
+  .screen-fx {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    pointer-events: none;
+  }
+
+  .screen-fx::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(to bottom, transparent 0 2px, var(--arcade-scanline) 2px 3px);
+  }
+
+  .screen-fx::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at center, transparent 52%, color-mix(in srgb, var(--arcade-bg) 72%, transparent) 100%);
+    box-shadow: inset 0 0 18px color-mix(in srgb, var(--arcade-bg) 80%, transparent);
+  }
+
+  @keyframes tv-score-pulse {
+    0% {
+      transform: scale(1);
+      color: var(--arcade-text);
+    }
+    40% {
+      transform: scale(1.08);
+      color: var(--arcade-primary-strong);
+    }
+    100% {
+      transform: scale(1);
+      color: var(--arcade-text);
+    }
+  }
+
+  /* ---------- Controls (outside the screen, hardware-cream buttons) ---------- */
+
+  .tv-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-4) var(--space-6);
+    margin-top: var(--space-6);
+  }
+
+  .tv-dpad {
+    display: none;
+    grid-template-columns: repeat(3, 48px);
+    grid-template-rows: repeat(2, 48px);
+    gap: 8px;
+    justify-content: center;
+  }
+
+  @media (any-pointer: coarse), (max-width: 899px) {
+    .tv-dpad {
+      display: grid;
+    }
+  }
+
+  .tv-dpad-up {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .tv-dpad-left {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .tv-dpad-down {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .tv-dpad-right {
+    grid-column: 3;
+    grid-row: 2;
+  }
+
+  .tv-dpad-btn {
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    font-size: 1rem;
+  }
+
+  .tv-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-2);
+  }
+
+  .tv-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: var(--space-2) clamp(10px, 2.4vw, 16px);
+    border: 2px solid var(--tv-wood-dark);
+    border-radius: 10px;
+    background: var(--tv-shell-light);
+    color: var(--tv-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-ui);
+    line-height: var(--leading-ui);
+    font-weight: 500;
+    box-shadow: 0 2px 0 var(--tv-wood-dark);
+    cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    transition: transform var(--motion-fast) var(--ease-standard),
+      background-color var(--motion-fast) var(--ease-standard),
+      box-shadow var(--motion-fast) var(--ease-standard);
+  }
+
+  .tv-btn:hover:not(:disabled) {
+    background: var(--tv-shell);
+  }
+
+  .tv-btn:active:not(:disabled) {
+    transform: translateY(2px);
+    box-shadow: 0 0 0 var(--tv-wood-dark);
+  }
+
+  .tv-btn:focus-visible {
+    outline: var(--focus-width) solid var(--tv-focus);
+    outline-offset: var(--focus-offset);
+  }
+
+  .tv-btn:disabled {
+    cursor: not-allowed;
+    background: var(--tv-shell);
+    color: var(--tv-ink-muted);
+    opacity: 0.72;
+    box-shadow: none;
+    transform: none;
+  }
+
+  .tv-help {
+    max-width: var(--reading-max);
+    margin: var(--space-6) auto 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-ui);
+    line-height: var(--leading-summary);
+  }
+
+  @media (max-width: 639px) {
+    .snake-tv {
+      padding-block: var(--space-8) var(--space-12);
+    }
+
+    .tv-help {
+      margin-top: var(--space-8);
+      font-size: var(--text-summary);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tv-power,
+    .tv-btn,
+    .tv-led {
+      transition: none !important;
+    }
+
+    .tv-power:active,
+    .tv-btn:active:not(:disabled) {
+      transform: none;
+    }
+
+    .screen-boot *,
+    .tv-food-gem,
+    .screen-overlay--gameover .overlay-panel,
+    .screen-overlay--gameover .panel-title--over,
+    .hud-num.is-bumped {
+      animation: none !important;
+    }
+
+    .boot-line,
+    .boot-static,
+    .boot-year,
+    .boot-aberration,
+    .boot-on {
+      opacity: 0 !important;
+    }
+  }
+</style>

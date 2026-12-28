@@ -3,6 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import ProfileHero from '../components/ProfileHero.astro';
 import ProfileSummary from '../components/ProfileSummary.astro';
 import ProjectCard from '../components/ProjectCard.astro';
+import SnakeTv from '../components/SnakeTv.astro';
 import { SITE, hasGithub } from '../config/site';
 import { getHomeProjects } from '../lib/projects';
 
@@ -42,6 +43,8 @@ const projects = getHomeProjects();
         </ul>
       </section>
     )}
+
+    <SnakeTv />
   </div>
 </BaseLayout>
 
