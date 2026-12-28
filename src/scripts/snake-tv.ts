@@ -138,7 +138,6 @@ export function initSnakeTv(root: HTMLElement): SnakeTvController {
   const soundBtn = q<HTMLButtonElement>('[data-sound]');
   const scoreEl = q<HTMLElement>('[data-score]');
   const hiEl = q<HTMLElement>('[data-hiscore]');
-  const standbyHi = q<HTMLElement>('[data-standby-hi]');
   const finalScore = q<HTMLElement>('[data-final-score]');
   const finalHi = q<HTMLElement>('[data-final-hi]');
   const newRecordEl = q<HTMLElement>('[data-new-record]');
@@ -163,7 +162,6 @@ export function initSnakeTv(root: HTMLElement): SnakeTvController {
     !restartBtn ||
     !scoreEl ||
     !hiEl ||
-    !standbyHi ||
     !finalScore ||
     !finalHi ||
     !newRecordEl ||
@@ -241,7 +239,6 @@ export function initSnakeTv(root: HTMLElement): SnakeTvController {
   function setScoreDisplay(): void {
     scoreEl!.textContent = formatScore(score);
     hiEl!.textContent = formatScore(best);
-    standbyHi!.textContent = formatScore(best);
   }
 
   function pulse(el: HTMLElement): void {
@@ -615,6 +612,7 @@ export function initSnakeTv(root: HTMLElement): SnakeTvController {
 
     if (state === 'standby') {
       if (key === ' ' || key === 'Spacebar' || key === 'Enter') {
+        if (target !== null && target.closest('[data-snake-close]')) return;
         event.preventDefault();
         startPlay();
       }
