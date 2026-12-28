@@ -9,6 +9,7 @@ import type { SnakeTvController } from './snake-tv';
 let game: SnakeTvController | null = null;
 let loading: Promise<void> | null = null;
 let lastTrigger: HTMLElement | null = null;
+let closeTimer: number | null = null;
 
 function elements(): {
   dialog: HTMLDialogElement | null;
@@ -53,8 +54,13 @@ function openModal(trigger: HTMLElement | null): void {
   const { dialog } = elements();
   if (!dialog || dialog.open) return;
 
+  if (closeTimer !== null) {
+    window.clearTimeout(closeTimer);
+    closeTimer = null;
+  }
   lastTrigger = trigger;
   document.documentElement.classList.add('snake-tv-open');
+  dialog.classList.remove('is-powering-on', 'is-powering-off');
   dialog.showModal();
 
   if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -70,6 +76,9 @@ function closeModal(): void {
   const { dialog } = elements();
   if (!dialog || !dialog.open || dialog.classList.contains('is-powering-off')) return;
 
+  // Stop the game immediately: no score changes during the power-off animation.
+  game?.halt();
+
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     dialog.close();
     return;
@@ -77,16 +86,27 @@ function closeModal(): void {
 
   dialog.classList.remove('is-powering-on');
   dialog.classList.add('is-powering-off');
-  const onEnd = (event: AnimationEvent): void => {
-    if (event.target !== dialog) return;
+  const finish = (): void => {
     dialog.removeEventListener('animationend', onEnd);
+    if (closeTimer !== null) {
+      window.clearTimeout(closeTimer);
+      closeTimer = null;
+    }
     if (dialog.classList.contains('is-powering-off')) dialog.close();
   };
+  const onEnd = (event: AnimationEvent): void => {
+    if (event.target === dialog && event.animationName === 'crt-power-off') finish();
+  };
   dialog.addEventListener('animationend', onEnd);
+  closeTimer = window.setTimeout(finish, 520);
 }
 
 function cleanup(): void {
   const { dialog } = elements();
+  if (closeTimer !== null) {
+    window.clearTimeout(closeTimer);
+    closeTimer = null;
+  }
   document.documentElement.classList.remove('snake-tv-open');
   if (dialog) dialog.classList.remove('is-powering-on', 'is-powering-off');
   game?.suspend();

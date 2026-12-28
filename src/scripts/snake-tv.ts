@@ -121,12 +121,14 @@ function formatScore(value: number): string {
 }
 
 export interface SnakeTvController {
-  /** Called when the hosting dialog closes: stops timers/audio and resets to standby. */
+  /** Stop timers/audio immediately (e.g. when CRT power-off starts) without changing the picture. */
+  halt(): void;
+  /** Called when the hosting dialog closes: stops everything and resets to standby. */
   suspend(): void;
 }
 
 export function initSnakeTv(root: HTMLElement): SnakeTvController {
-  const inactive: SnakeTvController = { suspend() {} };
+  const inactive: SnakeTvController = { halt() {}, suspend() {} };
   const q = <T extends Element>(selector: string): T | null => root.querySelector<T>(selector);
   const stage = q<HTMLElement>('#snake-tv-stage');
   const canvas = q<HTMLCanvasElement>('#snake-tv-canvas');
@@ -482,8 +484,8 @@ export function initSnakeTv(root: HTMLElement): SnakeTvController {
   function restartGame(): void {
     if (state === 'standby') return;
     stopTimer();
-    resetRound();
     setState('playing');
+    resetRound();
     startTimer();
     announce('重新开始，按方向键或 WASD 开始');
   }
@@ -551,10 +553,11 @@ export function initSnakeTv(root: HTMLElement): SnakeTvController {
   // ---------- Direct start from standby ----------
   function startPlay(): void {
     if (state !== 'standby') return;
+    setState('playing');
     resetRound();
-    setState('ready');
     focusStage();
-    beginPlay();
+    startTimer();
+    announce('进行中');
   }
 
   // ---------- Audio (optional, muted by default) ----------
@@ -775,22 +778,26 @@ export function initSnakeTv(root: HTMLElement): SnakeTvController {
   );
 
   // ---------- Dialog close / suspend ----------
-  function suspend(): void {
+  function halt(): void {
     stopTimer();
     pendingDirs = [];
     swipeStart = null;
-    soundEnabled = false;
-    if (soundBtn) {
-      soundBtn.textContent = '声音：关';
-      soundBtn.setAttribute('aria-pressed', 'false');
-      soundBtn.setAttribute('aria-label', '开启声音');
-    }
     if (audioCtx) {
       try {
         void audioCtx.suspend();
       } catch {
         // Audio teardown is best-effort.
       }
+    }
+  }
+
+  function suspend(): void {
+    halt();
+    soundEnabled = false;
+    if (soundBtn) {
+      soundBtn.textContent = '声音：关';
+      soundBtn.setAttribute('aria-pressed', 'false');
+      soundBtn.setAttribute('aria-label', '开启声音');
     }
     resetRound();
     setState('standby');
@@ -804,5 +811,5 @@ export function initSnakeTv(root: HTMLElement): SnakeTvController {
   showOverlay('fallback', false);
   root.dataset.snakeReady = 'true';
 
-  return { suspend };
+  return { halt, suspend };
 }
