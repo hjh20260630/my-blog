@@ -1,26 +1,26 @@
 # my-blog
 
-**个人作品集展示网页（portfolio showcase）**：介绍自己（显示名占位「站长」、身份 / 一句话简介「26 届 · 数学与计算机」）+ 展示 GitHub 项目（默认 `cpp-snake-game`、`my-blog` 两个，点击卡片直达 GitHub 仓库），配上喜欢的 UI 与动效；**v1.6 起在首页项目区之后、页脚之前新增「复古电视机 · 贪吃蛇」可玩彩蛋**（点击开机、穿越动效、屏幕内原生 Canvas 贪吃蛇，不新增路由）。**文章模块自 v1.5（2026-12-25）起暂停（待主人构思）**：当前站点不显示任何文章界面、不生成文章路由，文章源文件与组件保留为待恢复资产。基于 **Astro** 的纯静态站点，原生 CSS + 设计 token、无框架运行时 JS；本地构建后以静态文件部署到阿里云 ECS + Nginx（更新发布须主人确认）。
+**个人作品集（个人作品集展示网页 portfolio showcase，不是博客）**：定位「**汕头大学计算机科学与技术大一、往 AI 全栈方向走**」的个人作品集——观众是招聘方与同行，**30 秒扫清「他是谁、做过什么」**。介绍自己（显示名占位「站长」、身份 / 一句话简介占位「26 届 · 数学与计算机」，均【待主人确认】）+ 展示 GitHub 项目（默认 `cpp-snake-game`、`my-blog` 两个，点击卡片直达 GitHub 仓库），配上喜欢的 UI 与动效；**v1.6 首页项目区之后、页脚之前新增「复古电视机 · 贪吃蛇」可玩彩蛋**。**文章模块自 v1.5 起暂停、不默认恢复（主人不写博客文章）**：不显示任何文章界面、不生成文章路由，`src/parked/posts/` 与待恢复资产保留不动。基于 **Astro** 的纯静态站点，原生 CSS + 设计 token、无框架运行时 JS；本地构建后以静态文件部署到阿里云 ECS + Nginx（更新发布须主人确认）。参考学长站（continueyn.site、qqhamburger.top）的形态：个人简介 + 项目展示、互动感与小彩蛋；借鉴思路，不照搬设计。
 
 - **GitHub 仓库**：<https://github.com/hjh20260630/my-blog>（`origin = git@github.com:hjh20260630/my-blog.git`）
 - **主人 GitHub**：<https://github.com/hjh20260630>（站点展示的项目来自此账号的公开仓库）
 - **当前分支流程**：`main` 为稳定主线；基础版开发在 `feat/blog-v1` 分支（独立 worktree，由 pm 分配），由执行者按里程碑提交并推送，pm 验收后合并 `main` 并推送；给主人的 compare / PR 链接形如 `https://github.com/hjh20260630/my-blog/compare/main...feat/blog-v1`。
 - **配套仓库（v1.6）**：[`hjh20260630/cpp-snake-game`](https://github.com/hjh20260630/cpp-snake-game)（C++ / EasyX 原版，独立仓库，不进入 my-blog 构建）；视觉美化在 `feat/retro-visuals` 分支，只改 `lesson1.cpp` + `README.md`，pm 验收后合并其 `main`。
 
-> **当前阶段（v1.6 文档，2026-12-25）**：**线上仍为 v1.5，v1.6 待实现 / 验收。** v1.5 按 D10 暂停文章模块并已部署：`feat/blog-v1` = `a8f850a`（含 `ea369e4` 合并 main `2f2039f`；`feat: park article UI and routes; 3-item nav (v1.5)`），`RELEASE_ID=20261225-0107`；线上 `http://123.56.119.236/` 现为 v1.5：首页 Hero → 简介摘要 → 项目、`/projects/`、`/about/`、`/404.html`，导航 3 项（首页 / 项目 / 关于），页脚无 RSS，不生成 `/posts/`、`/posts/<slug>/`、`/tags/`、`/tags/<tag>/`、`/archive/`、`/rss.xml`；文章源文件、posts 最小 schema、`src/lib/posts.ts`、`PostCard.astro` 等保留为「待恢复资产」（`docs/plan.md` 第 13 节）。**M1.5 最小旧版**（`http://123.56.119.236/`，commit `dea325e`，含文章入口）仅作历史。
+> **当前阶段（v1.7 文档，2026-12-28；方向定案 D12：个人作品集，不是博客）**：**v1.6 实现已完成（执行者B，分支 `feat/blog-v1` = `0ef267c`，已推送 origin，未合并 main；配套 `cpp-snake-game` `feat/retro-visuals` = `75229b1`），待主人确认后合并 main / 发布。** 线上仍为 v1.5（`RELEASE_ID=20261225-0107`，`feat/blog-v1` 原为 `a8f850a`）；ECS `123.56.119.236` 目前 SSH / HTTP 不可达，恢复后按 `docs/plan.md` 第 11 节发布。**精力顺序（D12）**：① 占位替换真实简介【待主人确认】② 项目卡片做精 ③ 互动与彩蛋（卡片倾斜 + 滚动入场、隐藏终端，任务说明另行下发）④ 域名 + HTTPS（主人确认域名后再动）。M1.5 最小旧版（`dea325e`，含文章入口）仅作历史。
 >
 > **v1.6（D11，2026-12-25，pm 澄清后的准确范围）**：① **my-blog** 首页项目区之后、页脚之前新增「复古电视机 · 贪吃蛇」section（`SnakeTv.astro` + `src/scripts/snake-tv.ts`，原生 TS / Canvas / CSS，零第三方依赖 / 零外链）：待机雪花 + 「点击开机 / PRESS START」→ 点击 / 聚焦 Enter / 空格 → 约 1.36s（design v1.6 五阶段时间线合计 1360ms；`INTRO_MS` / 各阶段时长按 `--motion-tv-*` token 实现，总时长在 1.0–1.6s 内）穿越开机（可跳过）→ 屏幕内直接可玩；30×24 格、100ms / 格、WASD / 方向键、手机触控 D-pad（≥ 44×44px）、防 180° 基于上次实际移动方向、输入队列最多 3、每食物 +10 分且变长、撞墙 / 撞自己 GAME OVER、暂停 / 重开、分数 + 最高分 `localStorage['snakeTv.highScore']`、可选合成音效默认静音、reduced-motion / 无 JS 回退、失焦 / 切后台自动暂停；**不新增路由（无 `/play/snake/`）、不改 3 项导航 / 项目卡 / `/projects/`（无试玩预览、无 `PROJECTS.playUrl`）/ `SITE` / `PROJECTS` / 文章暂停资产**；首页总 JS ≤ 25 KB gzip（含 TV 脚本；其余页 ≤ 10 KB gzip），Lighthouse 首页（含 TV）四项 ≥ 95。② **配套 `cpp-snake-game` 原版视觉美化**：另一仓库 `feat/retro-visuals`，只改 `lesson1.cpp` + `README.md`，美化蛇身（分段 / 圆角 / 渐变或高光、蛇头带方向眼睛、食物）与文字规格（HUD / GAME OVER / 重开提示的字体 / 字号 / 颜色 / 位置），修复 GAME OVER 位置 bug（README Bug #2）；玩法逻辑、文件结构、C++ / EasyX 技术不变，不建 `web/`、不做网页版，静态审查 + Windows + EasyX 实机编译按 Q13。
 >
-> **对齐现状与待确认**：`docs/design.md` v1.5 已按 plan 对齐；**`docs/design.md` v1.6 已按 plan 对齐**（由产品与设计负责人 pm 在 `docs/design-v1.6-snake-arcade` 提交 `1f76507`，基于 main `7bbaf85`：独立作用域 `[data-arcade="snake"]` 色板 `--arcade-*`、电视硬件色 `--tv-*`、`--motion-tv-*` 动效 token（五阶段穿越开机合计 1360ms；`prefers-reduced-motion` 全 0ms）、待机 / 开机 / 就绪 / 游玩 / 暂停 / GAME OVER 状态、默认可选静音、触屏 D-pad ≥44px、无 JS 静态提示、Canvas 可访问名称、Lighthouse ≥95；功能、无障碍与性能约束见 `docs/plan.md` 3.3 / 7.8 / 8.2 / 8.3）。**v1.6 实现（T2.12 / T2.13）尚未开始**；pm 验收后合并 `main`，更新发布另行取得主人明确确认（Q8）。配套 C++ 仓库的编译验证限制见 `docs/plan.md` 12.2 Q13；首页 TV 默认参数见 A8 / Q14（可选微调）。每个里程碑含学习验收（`docs/plan.md` 10.2、10.2.1）。
+> **对齐现状与待确认**：`docs/design.md` 已与 `docs/plan.md` v1.7 对齐（v1.5 作品集基线 + v1.6 首页 TV + v1.7 D12 方向定案）；占位文案（站名「我的博客」、显示名「站长」、身份行 / 一句话简介「26 届 · 数学与计算机」、简介 / focus / doing / interests / about / 项目描述 / 页脚短语）统一标【待主人确认】，清单见 `docs/plan.md` 12.2 Q1；**v1.6 实现完成待合并 / 发布**（Q8）；配套 C++ 仓库的编译验证限制见 Q13；首页 TV 默认参数见 A8 / Q14。
 >
-> 显示名「站长」、简介摘要 / 关注方向 / 关于页内容目前为占位，身份 / 一句话简介为「26 届 · 数学与计算机」，域名用占位 `https://example.com`，详见 `docs/plan.md` 第 0 节；`bots/` 已移出仓库（`.gitignore` 忽略，仅保留本地）；文章源文件保留为待恢复资产、当前不生成页面；v1.5 已部署（`a8f850a` / `RELEASE_ID=20261225-0107`），v1.6 待实现与验收，后续域名 / HTTPS / 备案与更新发布须主人明确确认。
+> 显示名「站长」、站名「我的博客」、简介摘要 / 关注方向 / 关于页内容、身份行「26 届 · 数学与计算机」目前均为占位【待主人确认】，域名用占位 `https://example.com`，详见 `docs/plan.md` 第 0 节；`bots/` 已移出仓库（`.gitignore` 忽略，仅保留本地）；文章源文件保留为暂停资产、当前不生成页面（不默认恢复）；后续域名 / HTTPS / 备案与更新发布须主人明确确认。
 
 ## 文档索引
 
 | 文档 | 内容 | 维护者 |
 |---|---|---|
 | [`docs/plan.md`](docs/plan.md) | **方案规划（权威）**：目标与范围、信息架构、路由、内容模型、技术选型与 ADR、关键实现方案（含 7.8 首页 TV / 7.9 cpp-snake-game 视觉）、质量基线、任务拆解与 DoD、部署草案、待确认问题 | 产品与设计负责人（pm） |
-| [`docs/design.md`](docs/design.md) | 视觉与体验规范：设计方向、颜色 / 字体 / 间距 / 断点、页面与组件视觉规范、响应式、可访问性、深色模式与防闪烁（**v1.5 已按 plan 对齐**：首页三块 Hero → 个人简介摘要 → 项目；导航 3 项（首页 / 项目 / 关于）+ 主题切换；无文章界面，文章列表 / 详情 / 标签 / 归档 / RSS 标为暂停待恢复；2 个项目；GitHub 入口 4 处；页眉 / 页脚无 GitHub 入口、无 RSS；含 UI 与动效规范与 `prefers-reduced-motion`；**v1.6 已按 plan 对齐**（`docs/design-v1.6-snake-arcade`，`1f76507`：首页第四块复古 CRT 电视贪吃蛇、`[data-arcade="snake"]` 作用域与 `--arcade-*` / `--tv-*` / `--motion-tv-*` token、1360ms 五阶段穿越开机、`prefers-reduced-motion` 全 0ms、触屏 D-pad ≥44px、无 JS 静态提示、Canvas 可访问名称）） | 产品与设计负责人（pm） |
+| [`docs/design.md`](docs/design.md) | 视觉与体验规范：设计方向、颜色 / 字体 / 间距 / 断点、页面与组件视觉规范、响应式、可访问性、深色模式与防闪烁（**v1.5 已按 plan 对齐**：首页三块 Hero → 个人简介摘要 → 项目；导航 3 项（首页 / 项目 / 关于）+ 主题切换；无文章界面，文章列表 / 详情 / 标签 / 归档 / RSS 标为暂停（不默认恢复）；2 个项目；GitHub 入口 4 处；页眉 / 页脚无 GitHub 入口、无 RSS；含 UI 与动效规范与 `prefers-reduced-motion`；**v1.6 已按 plan 对齐**（`docs/design-v1.6-snake-arcade`，`1f76507`：首页第四块复古 CRT 电视贪吃蛇、`[data-arcade="snake"]` 作用域与 `--arcade-*` / `--tv-*` / `--motion-tv-*` token、1360ms 五阶段穿越开机、`prefers-reduced-motion` 全 0ms、触屏 D-pad ≥44px、无 JS 静态提示、Canvas 可访问名称）） | 产品与设计负责人（pm） |
 | [`docs/design-tokens.css`](docs/design-tokens.css) | 设计 token 源文件（浅 / 深色、字体字号、间距、圆角、动效），被站点全局样式直接引入 | 产品与设计负责人（pm） |
 | [`AGENTS.md`](AGENTS.md) | 开工入口（一页）：必读文档与冲突规则、角色边界、验证命令、禁止事项、交付格式 | 产品与设计负责人（pm） |
 | `bots/` | Orca Bot 角色模板（负责人 pm / 执行者A / 执行者B，10 个文件；原策划者、美术策划已并入 pm 并归档）；已按主人决定移出仓库，由 `.gitignore` 忽略，仅保留在本地供 Orca 使用（历史提交 `faeaba9` 中仍有记录，未改写历史）；**不属于站点代码，请勿在仓库中重新跟踪或修改** | — |
@@ -37,7 +37,7 @@
 - **配套 C++ 原版（v1.6，外部仓库）**：`cpp-snake-game` 只做 Snake 绘制与文字规格优化（`lesson1.cpp` + `README.md`），玩法逻辑与 C++ / EasyX 技术不变，不进入本站构建。
 - **代码高亮【暂停 / 待恢复】**：构建期 Shiki，自定义主题映射设计 token（`src/styles/shiki-theme.json` 保留；文章暂停期间不渲染代码块）。
 - **RSS【暂停 / 待恢复】**：`@astrojs/rss` 静态端点 `/rss.xml`（保留依赖；当前不生成、无页脚 / `<head>` 入口）。
-- **包管理**：pnpm；**部署**：本地构建 + 静态文件上传 ECS（Ubuntu 24.04）+ Nginx。M1.5 最小旧版已上线（`http://123.56.119.236/`，commit `dea325e`，含文章入口）；**v1.5 实现已部署**：`feat/blog-v1` = `a8f850a`，`RELEASE_ID=20261225-0107`，线上 `http://123.56.119.236/` 现为 v1.5（作品集首页、`/projects/`、`/about/`、404；文章模块暂停，暂停路径由自定义 404 承接）；合并 `main` 与正式验收在 pm 侧进行；**v1.6 待实现与验收，更新发布须另行取得主人明确确认**；后续域名 / HTTPS / 备案在 M4，见 `docs/plan.md` 第 11 节。
+- **包管理**：pnpm；**部署**：本地构建 + 静态文件上传 ECS（Ubuntu 24.04）+ Nginx。M1.5 最小旧版已上线（`http://123.56.119.236/`，commit `dea325e`，含文章入口）；**v1.5 实现已部署**：`feat/blog-v1` = `a8f850a`，`RELEASE_ID=20261225-0107`，线上 `http://123.56.119.236/` 现为 v1.5（作品集首页、`/projects/`、`/about/`、404；文章模块暂停，暂停路径由自定义 404 承接）；合并 `main` 与正式验收在 pm 侧进行；**v1.6 已实现（`feat/blog-v1` = `0ef267c`，待主人确认后合并 main / 发布）；线上仍为 v1.5；ECS 当前不可达**；后续域名 / HTTPS / 备案在 M4，见 `docs/plan.md` 第 11 节。
 
 ## 环境要求
 
@@ -128,7 +128,7 @@ my-blog/
 
 更完整的职责说明、组件契约与命名约定见 `docs/plan.md` 第 5、7.6 节；v1.6 TV 功能 / 规则 / 无障碍 / 性能约束见 `docs/plan.md` 3.3、7.8、8.2、8.3；文章模块的暂停范围、保留资产与恢复清单见 `docs/plan.md` 第 13 节。
 
-## 首页复古电视机 · 贪吃蛇（v1.6，待实现 / 验收）
+## 首页复古电视机 · 贪吃蛇（v1.6，已实现 · `0ef267c`，待合并 / 部署）
 
 > **位置与范围**：首页 `/` 的固定顺序为 **Hero → 个人简介摘要 → 项目 → 复古电视机 · 贪吃蛇**（TV 位于项目区之后、页脚之前，根元素 `<section id="snake-tv" class="snake-tv" data-arcade="snake" aria-labelledby="snake-tv-heading">`，`<h2 id="snake-tv-heading">` 文案「复古电视机 · 贪吃蛇」）。视觉规范见已按 plan 对齐的 `docs/design.md` v1.6（`docs/design-v1.6-snake-arcade`，`1f76507`）；功能 / 规则 / 无障碍 / 性能以 `docs/plan.md` 3.3、7.8、8.2、8.3 为准。**不新增路由 / 页面**（无 `/play/snake/` 或 `/games/`）、不动 3 项导航、不动项目卡整卡外链、`/projects/` 不加 iframe 试玩预览、`SITE` / `PROJECTS` 不新增字段、不恢复文章。
 
@@ -156,7 +156,7 @@ my-blog/
 | 预算与基线 | 首页总 JS ≤ 25 KB gzip（含 TV；`/projects/`、`/about/` ≤ 10 KB gzip）；Lighthouse 首页（含 TV）/ 项目 / 关于四项 ≥ 95（TV 待机与开机动效不拉低首页） |
 
 - **关键文件**：`src/components/SnakeTv.astro`（section 标记、CSS 复古电视 / CRT 屏 / 装饰层 / 覆盖层 / HUD / 按钮 / D-pad / 无 JS 提示；`<script>` 导入脚本并初始化）、`src/scripts/snake-tv.ts`（状态机、规则、输入队列、最高分、可选 WebAudio、Canvas 渲染、reduced-motion 监听、自动暂停清理）；首页 `src/pages/index.astro` 项目区之后、页脚之前插入 `<SnakeTv />`。Astro `<script>` 随首页打包到 `dist/_astro/`（带哈希），不写大段内联脚本、不新增 `public/` 脚本 / 图片 / 音频 / 字体。
-- **调试**：命令与清最高分见「本地开发、构建与预览」；验收走查见 `docs/plan.md` T2.12、T3.3–T3.5、11.4。当前 **v1.6 尚未实现**，线上仍为 v1.5（无 TV 区块），需等执行者按 T2.12 实现（`docs/design.md` v1.6 已按 plan 对齐，`1f76507`）、pm 验收后再由主人确认发布。
+- **调试**：命令与清最高分见「本地开发、构建与预览」；验收走查见 `docs/plan.md` T2.12、T3.3–T3.5、11.4。当前 **v1.6 已实现（`feat/blog-v1` = `0ef267c`，待主人确认后合并 / 发布）**，线上仍为 v1.5（无 TV 区块）（`docs/design.md` v1.6 已按 plan 对齐，`1f76507`）、pm 验收后再由主人确认发布。
 
 ## 配套：cpp-snake-game 原版视觉美化（v1.6，另一仓库，不属 my-blog）
 
@@ -173,9 +173,9 @@ my-blog/
 
 ## 文章模块暂停（待恢复）
 
-> **v1.5（2026-12-25，D10）起文章模块暂停（待主人构思）**：当前站点只展示个人作品集（v1.6 增加首页 TV 彩蛋，不改变暂停范围），**不显示任何文章界面**（首页无「最近写作」、导航无「文章」、无文章卡片 / 链接、页脚无 RSS），**不生成文章路由**（`/posts/`、`/posts/<slug>/`、`/tags/`、`/tags/<tag>/`、`/archive/`、`/rss.xml` 均不产出，Nginx 由自定义 404 承接）。文章源文件（`src/content/posts/hello-world.md`）、posts 最小 schema、`src/lib/posts.ts`、`src/lib/format.ts`、`PostCard.astro`、`TagList.astro`、`FilterPills.astro`、`TableOfContents.astro`、`shiki-theme.json` 与移出 `src/pages/` 的文章路由文件（如 `src/parked/`）**保留为待恢复资产，请勿删除、勿引用到生效页面**；恢复清单见 `docs/plan.md` 第 13 节。
+> **v1.5（2026-12-25，D10）起文章模块暂停（不默认恢复）**：当前站点只展示个人作品集（v1.6 增加首页 TV 彩蛋，不改变暂停范围），**不显示任何文章界面**（首页无「最近写作」、导航无「文章」、无文章卡片 / 链接、页脚无 RSS），**不生成文章路由**（`/posts/`、`/posts/<slug>/`、`/tags/`、`/tags/<tag>/`、`/archive/`、`/rss.xml` 均不产出，Nginx 由自定义 404 承接）。文章源文件（`src/content/posts/hello-world.md`）、posts 最小 schema、`src/lib/posts.ts`、`src/lib/format.ts`、`PostCard.astro`、`TagList.astro`、`FilterPills.astro`、`TableOfContents.astro`、`shiki-theme.json` 与移出 `src/pages/` 的文章路由文件（如 `src/parked/`）**保留为待恢复资产，请勿删除、勿引用到生效页面**；恢复清单见 `docs/plan.md` 第 13 节。
 >
-> 以下写作约定**当前不生效、不生成页面**，保留供主人构思后恢复参考（字段与规则如 `category`、`cover`、标签、RSS 等，以恢复时的 `docs/plan.md` 为准；Q3 / Q5 / Q6 目前待主人构思）。恢复时先更新 `docs/plan.md` 与 `docs/design.md`，再把路由文件移回 `src/pages/` 并按此操作。
+> 以下写作约定**当前不生效、不生成页面**，保留供主人构思后恢复参考（字段与规则如 `category`、`cover`、标签、RSS 等，以恢复时的 `docs/plan.md` 为准；Q3 / Q5 / Q6 目前不默认恢复）。恢复时先更新 `docs/plan.md` 与 `docs/design.md`，再把路由文件移回 `src/pages/` 并按此操作。
 
 ### 恢复后如何写一篇新文章
 
@@ -398,7 +398,7 @@ export const PROJECTS: Project[] = [
 - 执行者负责 `src/`、`public/`、`astro.config.mjs`、`package.json`、`tsconfig.json` 等实现文件；**不修改** `docs/plan.md`、`docs/design.md`、`docs/design-tokens.css` 与本地 `bots/` 模板。发现方案或视觉需要调整 → 先回报 pm，由 pm 改文档。
 - v1.6 新增实现文件只应是 `src/components/SnakeTv.astro`、`src/scripts/snake-tv.ts` 与首页 `src/pages/index.astro` 插入 `<SnakeTv />`；配套仓库由 builder 在另一仓库只修改 `lesson1.cpp` 与 `README.md`。
 - 每个任务对照 `docs/plan.md` 第 10 节的 DoD；完成后汇报：**做了什么 / 提交与推送（分支 + 提交哈希）/ 验证命令与结果 / 偏差与待确认**。
-- **当前验收范围（v1.6）**：对照 `docs/plan.md` 1.3 成功标准与附录 A（作品集范围：首页 Hero → 简介摘要 → 项目 → 复古电视机 · 贪吃蛇、`/projects/`、`/about/`、404、深色模式、UI 与动效、SEO / 可访问性 / 性能 + 首页 TV；配套 `cpp-snake-game` 原版视觉美化由 pm 验收）。构建产物只含 `/`、`/projects/`、`/about/`、`/404.html`（+ robots / favicon / `_astro/`），不含 `/posts/`、`/tags/`、`/archive/`、`/rss.xml`，**也不新增 `/play/snake/` 或其它游戏页**；暂停项（T2.1、T2.2、T2.4–T2.6、T3.1 与 Q3 / Q5 / Q6）不计入当前验收（恢复见 `docs/plan.md` 第 13 节）；`docs/design.md` v1.5、v1.6 均已对齐（v1.6 = `1f76507`：复古 CRT 电视贪吃蛇 / `--arcade-*` / `--tv-*` / `--motion-tv-*` / 1360ms 五阶段穿越开机 / 触屏布局）；**v1.6 实现（T2.12 / T2.13）待开始，线上仍为 v1.5（`a8f850a` / `RELEASE_ID=20261225-0107`）**，验收 / 合并由 pm 组织；更新发布须另行取得主人确认。
+- **当前验收范围（v1.6）**：对照 `docs/plan.md` 1.3 成功标准与附录 A（作品集范围：首页 Hero → 简介摘要 → 项目 → 复古电视机 · 贪吃蛇、`/projects/`、`/about/`、404、深色模式、UI 与动效、SEO / 可访问性 / 性能 + 首页 TV；配套 `cpp-snake-game` 原版视觉美化由 pm 验收）。构建产物只含 `/`、`/projects/`、`/about/`、`/404.html`（+ robots / favicon / `_astro/`），不含 `/posts/`、`/tags/`、`/archive/`、`/rss.xml`，**也不新增 `/play/snake/` 或其它游戏页**；暂停项（T2.1、T2.2、T2.4–T2.6、T3.1 与 Q3 / Q5 / Q6）不计入当前验收（恢复见 `docs/plan.md` 第 13 节）；`docs/design.md` v1.5、v1.6 均已对齐（v1.6 = `1f76507`：复古 CRT 电视贪吃蛇 / `--arcade-*` / `--tv-*` / `--motion-tv-*` / 1360ms 五阶段穿越开机 / 触屏布局）；**v1.6 实现已完成（`feat/blog-v1` = `0ef267c`；cpp-snake `feat/retro-visuals` = `75229b1`），待主人确认后合并 / 发布；线上仍为 v1.5（`a8f850a` / `RELEASE_ID=20261225-0107`）**，验收 / 合并由 pm 组织；更新发布须另行取得主人确认。
 - 视觉、规划 / 路由 / 字段问题均由 pm 判定并给出修改意见；`cpp-snake-game` 的验收由 pm 对照 `docs/plan.md` 7.9 / T2.13 执行。
 
 ### GitHub 协作流程
@@ -408,7 +408,7 @@ export const PROJECTS: Project[] = [
 - **提交前自查**：`git status` 与 `git diff --staged` 核对改动范围；确认不含 `node_modules/`、`dist/`、`.astro/`、`.env`、`.env.*`、token / 密钥 / 隐私信息、日志或无关文件；`bots/` 已移出仓库并由 `.gitignore` 忽略，不纳入提交，执行者不改动本地 `bots/`。
 - **验收与合并**：执行者推送分支后，由 pm 验收（规划 + 视觉 + 构建/截图）。验收通过后由 **pm** 合并 `main` 并 `git push origin main`（普通推送，不 force），再把 compare / PR 链接交给主人：`https://github.com/hjh20260630/my-blog/compare/main...feat/blog-v1`。当前本机没有 `gh` CLI 且 GitHub 连接器未连接，暂不能由 CLI 建 PR，先用 compare 链接；具备条件时优先用 Pull Request。
 - **配套 C++ 仓库流程（v1.6）**：`hjh20260630/cpp-snake-game` 由执行者 clone / 独立 worktree，从最新 `main` 切 `feat/retro-visuals`，只改 `lesson1.cpp` + `README.md`；自检后 `git push -u origin feat/retro-visuals`（不直接推 `main`、不 force push）；向 pm 报告分支 / 提交哈希 / 静态审查与编译限制；pm 验收通过后合并其 `main`。不提交 `*.exe` / 中间产物，不新建 `web/`。
-- **合并 ≠ 部署**：合并到 `main` 只代表代码入库；M1.5 最小版已于 2026-12-25 上线（历史旧版，`http://123.56.119.236/`，commit `dea325e`）；**v1.5 实现已部署**（`feat/blog-v1` = `a8f850a`，`RELEASE_ID=20261225-0107`，线上现为 v1.5：作品集首页、`/projects/`、`/about/`、404，文章模块暂停、暂停路径由自定义 404 承接）；合并 `main` 与正式验收在 pm 侧进行；**v1.6 尚未实现 / 发布**，后续更新（含 v1.6 上线）与域名 / HTTPS / 备案（M4）仍需主人明确确认后按 `docs/plan.md` 第 11 节执行。
+- **合并 ≠ 部署**：合并到 `main` 只代表代码入库；M1.5 最小版已于 2026-12-25 上线（历史旧版，`http://123.56.119.236/`，commit `dea325e`）；**v1.5 实现已部署**（`feat/blog-v1` = `a8f850a`，`RELEASE_ID=20261225-0107`，线上现为 v1.5：作品集首页、`/projects/`、`/about/`、404，文章模块暂停、暂停路径由自定义 404 承接）；合并 `main` 与正式验收在 pm 侧进行；**v1.6 已实现待合并 / 发布（ECS 当前不可达，恢复后部署）**，后续更新（含 v1.6 上线）与域名 / HTTPS / 备案（M4）仍需主人明确确认后按 `docs/plan.md` 第 11 节执行。
 
 ### 分支
 
@@ -445,6 +445,6 @@ export const PROJECTS: Project[] = [
 
 - 方案见 `docs/plan.md` 第 11 节：本地 `pnpm build` → 产物上传到 ECS（Ubuntu 24.04，Nginx）的 release 目录 → `current` 软链切换 → Nginx 静态服务 + 自定义 404 + 缓存 / gzip；保留最近 release 支持回滚。
 - **现状（历史旧版 + v1.5 已部署）**：M1.5 最小版已于 2026-12-25 上线 `http://123.56.119.236/`（`<ECS_IP>` = `123.56.119.236`，commit `dea325e`，旧版为首页「站长 + 简介 + 最近写作」、`/posts/`、`/posts/hello-world/`，作为历史）。**v1.5 实现已部署**：`feat/blog-v1` = `a8f850a`（含 `ea369e4` 合并 main `2f2039f`），`RELEASE_ID=20261225-0107`；线上 `http://123.56.119.236/` 现为 v1.5：首页无「最近写作」、导航 3 项、`/posts/`、`/tags/`、`/archive/`、`/rss.xml` 返回自定义 404 页；合并 `main` 与正式验收在 pm 侧进行。
-- **v1.6（待实现 / 验收 / 发布）**：当前线上**没有** TV 区块；待 T2.12 / T2.13 实现与验收、pm 合并 `main`（`docs/design.md` v1.6 已对齐），并**取得主人明确确认**后按第 11 节发布新 `<RELEASE_ID>`。发布后检查：首页顺序 Hero → 简介摘要 → 项目 → 复古电视机 · 贪吃蛇；TV 待机 / 开机（可跳过）/ 游玩 / 暂停 / 重开 / 最高分、手机 D-pad、reduced-motion、无 JS 提示正常；`/play/snake/` 返回 404；首页 JS ≤ 25 KB gzip、Lighthouse 四项 ≥ 95；`/posts/`、`/tags/`、`/archive/`、`/rss.xml` 仍由自定义 404 承接。`cpp-snake-game` 的视觉改动只在其仓库合并，不随站点发布。
+- **v1.6（已实现，待合并 / 发布）**：当前线上**没有** TV 区块；`feat/blog-v1` = `0ef267c`、cpp-snake `feat/retro-visuals` = `75229b1` 已完成，待主人确认后合并 `main`、并在 ECS 恢复后按第 11 节发布新 `<RELEASE_ID>`。发布后检查：首页顺序 Hero → 简介摘要 → 项目 → 复古电视机 · 贪吃蛇；TV 待机 / 开机（可跳过）/ 游玩 / 暂停 / 重开 / 最高分、手机 D-pad、reduced-motion、无 JS 提示正常；`/play/snake/` 返回 404；首页 JS ≤ 25 KB gzip、Lighthouse 四项 ≥ 95；`/posts/`、`/tags/`、`/archive/`、`/rss.xml` 仍由自定义 404 承接。`cpp-snake-game` 的视觉改动只在其仓库合并，不随站点发布。
 - **后续（域名 / HTTPS / 备案等）**：v1.5 已部署；合并 `main` 与正式验收（M2 / M3、T3.x）在 pm 侧进行；域名解析、HTTPS 与备案（M4 T4.2–T4.3）及后续更新发布须主人提供参数并明确确认；发布后仍只保留 `/`（v1.6 起含 TV）、`/projects/`、`/about/`、`/404.html`，文章相关路径与不存在的游戏路径由自定义 404 承接。
 - 部署 / 更新发布涉及的所有占位符（ECS 公网 IP、SSH 用户、域名、HTTPS 方式、备案）与执行时机均须主人明确确认后另行安排；合并或推送到 GitHub `main` 不等于上线；线上现为 v1.5（文章模块暂停、暂停路径返回自定义 404），后续变更不自动执行。
