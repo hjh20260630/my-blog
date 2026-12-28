@@ -1,5 +1,5 @@
 /*
- * v1.9 snake-TV easter-egg launcher (tiny, eager on the homepage).
+ * v1.9/v1.10 snake-TV easter-egg launcher (tiny, eager on the homepage).
  * The actual game module (./snake-tv) is only dynamically imported after the user
  * activates the "试玩" button (or dispatches `snake-tv:open` on document).
  */
@@ -55,23 +55,16 @@ function openModal(trigger: HTMLElement | null): void {
 
   lastTrigger = trigger;
   document.documentElement.classList.add('snake-tv-open');
-  dialog.classList.remove('is-entering');
+  dialog.classList.remove('is-diving');
   dialog.showModal();
 
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!reduceMotion) {
-    const dialogRect = dialog.getBoundingClientRect();
-    let originX = dialogRect.width / 2;
-    let originY = dialogRect.height / 2;
-    if (trigger) {
-      const triggerRect = trigger.getBoundingClientRect();
-      originX = triggerRect.left + triggerRect.width / 2 - dialogRect.left;
-      originY = triggerRect.top + triggerRect.height / 2 - dialogRect.top;
-    }
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const rect = trigger?.getBoundingClientRect();
+    const originX = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
+    const originY = rect ? rect.top + rect.height / 2 : window.innerHeight / 2;
     dialog.style.setProperty('--snake-origin-x', `${Math.round(originX)}px`);
     dialog.style.setProperty('--snake-origin-y', `${Math.round(originY)}px`);
-    void dialog.offsetWidth;
-    dialog.classList.add('is-entering');
+    dialog.classList.add('is-diving');
   }
 
   void loadGame();
@@ -85,7 +78,7 @@ function closeModal(): void {
 function cleanup(): void {
   const { dialog } = elements();
   document.documentElement.classList.remove('snake-tv-open');
-  if (dialog) dialog.classList.remove('is-entering');
+  if (dialog) dialog.classList.remove('is-diving');
   game?.suspend();
   if (lastTrigger && lastTrigger.isConnected) {
     lastTrigger.focus({ preventScroll: true });
