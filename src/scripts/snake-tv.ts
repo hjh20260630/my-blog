@@ -773,9 +773,234 @@ export function initSnakeTv(root: HTMLElement): SnakeTvController {
     () => {
       stopTimer();
       intersectionObserver?.disconnect();
+      stopCrtNodes();
+      if (crtCtx) {
+        try {
+          void crtCtx.close();
+        } catch {
+          // best-effort teardown
+        }
+        crtCtx = null;
+      }
     },
     { once: true },
   );
+
+  // ---------- CRT power-on / power-off sounds (synthesized with WebAudio, no audio files) ----------
+  // The eager launcher only toggles the dialog (.is-powering-on / .is-powering-off / open); this lazy
+  // module watches those and plays the matching sound, so the homepage script stays untouched and no
+  // AudioContext exists before the first open.
+  const dialog = root.closest('dialog');
+  let crtCtx: AudioContext | null = null;
+  let crtNodes: AudioNode[] = [];
+  const powerState = { open: false, on: false, off: false };
+
+  function crtAudioContext(): AudioContext | null {
+    if (crtCtx && crtCtx.state !== 'closed') {
+      if (crtCtx.state === 'suspended') void crtCtx.resume().catch(() => {});
+      return crtCtx;
+    }
+    const Ctor =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctor) return null;
+    try {
+      crtCtx = new Ctor();
+      if (crtCtx.state === 'suspended') void crtCtx.resume().catch(() => {});
+      return crtCtx;
+    } catch {
+      crtCtx = null;
+      return null;
+    }
+  }
+
+  function stopCrtNodes(): void {
+    for (const node of crtNodes) {
+      const source = node as AudioScheduledSourceNode;
+      if (typeof source.stop === 'function') {
+        try {
+          source.stop();
+        } catch {
+          // already stopped
+        }
+      }
+      try {
+        node.disconnect();
+      } catch {
+        // already disconnected
+      }
+    }
+    crtNodes = [];
+  }
+
+  function keepNode<T extends AudioNode>(node: T): T {
+    crtNodes.push(node);
+    return node;
+  }
+
+  function noiseBuffer(ac: AudioContext, seconds: number): AudioBuffer {
+    const length = Math.max(1, Math.floor(ac.sampleRate * seconds));
+    const buffer = ac.createBuffer(1, length, ac.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
+    return buffer;
+  }
+
+  // ~0.63 s, follows crt-power-on (650 ms): relay click -> degauss thump -> raster bloom -> rising whine.
+  function playPowerOn(): void {
+    const ac = crtAudioContext();
+    if (!ac) return;
+    stopCrtNodes();
+    const t = ac.currentTime + 0.01;
+
+    const click = keepNode(ac.createBufferSource());
+    click.buffer = noiseBuffer(ac, 0.03);
+    const clickBp = keepNode(ac.createBiquadFilter());
+    clickBp.type = 'bandpass';
+    clickBp.frequency.value = 2600;
+    clickBp.Q.value = 1.3;
+    const clickGain = keepNode(ac.createGain());
+    clickGain.gain.setValueAtTime(0.0001, t);
+    clickGain.gain.exponentialRampToValueAtTime(0.08, t + 0.004);
+    clickGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.03);
+    click.connect(clickBp).connect(clickGain).connect(ac.destination);
+    click.start(t);
+    click.stop(t + 0.035);
+
+    const thump = keepNode(ac.createOscillator());
+    thump.type = 'sine';
+    thump.frequency.setValueAtTime(120, t);
+    thump.frequency.exponentialRampToValueAtTime(52, t + 0.2);
+    const thumpGain = keepNode(ac.createGain());
+    thumpGain.gain.setValueAtTime(0.0001, t);
+    thumpGain.gain.exponentialRampToValueAtTime(0.1, t + 0.02);
+    thumpGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
+    thump.connect(thumpGain).connect(ac.destination);
+    thump.start(t);
+    thump.stop(t + 0.42);
+
+    const bloom = keepNode(ac.createBufferSource());
+    bloom.buffer = noiseBuffer(ac, 0.36);
+    const bloomBp = keepNode(ac.createBiquadFilter());
+    bloomBp.type = 'bandpass';
+    bloomBp.Q.value = 0.7;
+    bloomBp.frequency.setValueAtTime(900, t + 0.16);
+    bloomBp.frequency.exponentialRampToValueAtTime(3200, t + 0.46);
+    const bloomGain = keepNode(ac.createGain());
+    bloomGain.gain.setValueAtTime(0.0001, t + 0.14);
+    bloomGain.gain.exponentialRampToValueAtTime(0.03, t + 0.23);
+    bloomGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+    bloom.connect(bloomBp).connect(bloomGain).connect(ac.destination);
+    bloom.start(t + 0.14);
+    bloom.stop(t + 0.52);
+
+    const whine = keepNode(ac.createOscillator());
+    whine.type = 'triangle';
+    whine.frequency.setValueAtTime(1700, t + 0.12);
+    whine.frequency.exponentialRampToValueAtTime(7400, t + 0.55);
+    const whineGain = keepNode(ac.createGain());
+    whineGain.gain.setValueAtTime(0.0001, t + 0.12);
+    whineGain.gain.exponentialRampToValueAtTime(0.042, t + 0.3);
+    whineGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.62);
+    whine.connect(whineGain).connect(ac.destination);
+    whine.start(t + 0.12);
+    whine.stop(t + 0.64);
+  }
+
+  // ~0.45 s, follows crt-power-off (450 ms): relay click -> descending whine + body -> closing pop.
+  function playPowerOff(): void {
+    const ac = crtAudioContext();
+    if (!ac) return;
+    stopCrtNodes();
+    const t = ac.currentTime + 0.005;
+
+    const click = keepNode(ac.createBufferSource());
+    click.buffer = noiseBuffer(ac, 0.025);
+    const clickBp = keepNode(ac.createBiquadFilter());
+    clickBp.type = 'bandpass';
+    clickBp.frequency.value = 2200;
+    clickBp.Q.value = 1.2;
+    const clickGain = keepNode(ac.createGain());
+    clickGain.gain.setValueAtTime(0.0001, t);
+    clickGain.gain.exponentialRampToValueAtTime(0.07, t + 0.004);
+    clickGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.028);
+    click.connect(clickBp).connect(clickGain).connect(ac.destination);
+    click.start(t);
+    click.stop(t + 0.03);
+
+    const whine = keepNode(ac.createOscillator());
+    whine.type = 'triangle';
+    whine.frequency.setValueAtTime(6600, t + 0.02);
+    whine.frequency.exponentialRampToValueAtTime(150, t + 0.34);
+    const whineGain = keepNode(ac.createGain());
+    whineGain.gain.setValueAtTime(0.0001, t + 0.01);
+    whineGain.gain.exponentialRampToValueAtTime(0.048, t + 0.03);
+    whineGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.36);
+    whine.connect(whineGain).connect(ac.destination);
+    whine.start(t + 0.01);
+    whine.stop(t + 0.37);
+
+    const body = keepNode(ac.createOscillator());
+    body.type = 'sine';
+    body.frequency.setValueAtTime(130, t);
+    body.frequency.exponentialRampToValueAtTime(48, t + 0.18);
+    const bodyGain = keepNode(ac.createGain());
+    bodyGain.gain.setValueAtTime(0.0001, t);
+    bodyGain.gain.exponentialRampToValueAtTime(0.075, t + 0.02);
+    bodyGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.26);
+    body.connect(bodyGain).connect(ac.destination);
+    body.start(t);
+    body.stop(t + 0.28);
+
+    const pop = keepNode(ac.createOscillator());
+    pop.type = 'sine';
+    pop.frequency.setValueAtTime(210, t + 0.37);
+    pop.frequency.exponentialRampToValueAtTime(60, t + 0.43);
+    const popGain = keepNode(ac.createGain());
+    popGain.gain.setValueAtTime(0.0001, t + 0.365);
+    popGain.gain.exponentialRampToValueAtTime(0.09, t + 0.375);
+    popGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.445);
+    pop.connect(popGain).connect(ac.destination);
+    pop.start(t + 0.365);
+    pop.stop(t + 0.45);
+  }
+
+  // Mirrors the dialog's power state (open / .is-powering-on / .is-powering-off) to the sounds.
+  function syncPowerSound(): void {
+    if (!dialog) return;
+    const isOpen = dialog.hasAttribute('open');
+    if (isOpen && !powerState.open) {
+      powerState.open = true;
+      powerState.on = false;
+      powerState.off = false;
+    }
+    if (isOpen && !powerState.on) {
+      let missed = false;
+      if (dialog.classList.contains('is-powering-on')) {
+        // Non-reduced-motion open: only play while crt-power-on is still running (slow chunk load -> skip).
+        missed = !dialog.getAnimations().some((anim) => (anim as CSSAnimation).animationName === 'crt-power-on');
+      }
+      if (!missed) {
+        powerState.on = true;
+        playPowerOn();
+      }
+    }
+    if (isOpen && !powerState.off && dialog.classList.contains('is-powering-off')) {
+      powerState.off = true;
+      playPowerOff();
+    }
+    if (!isOpen && powerState.open) {
+      powerState.open = false;
+      if (!powerState.off) {
+        // Reduced-motion close (no power-off animation) still gets the click-off sound.
+        powerState.off = true;
+        playPowerOff();
+      } else {
+        // Animated close finished: whatever is left of the sound must not outlive the dialog.
+        stopCrtNodes();
+      }
+    }
+  }
 
   // ---------- Dialog close / suspend ----------
   function halt(): void {
@@ -810,6 +1035,14 @@ export function initSnakeTv(root: HTMLElement): SnakeTvController {
   setState('standby');
   showOverlay('fallback', false);
   root.dataset.snakeReady = 'true';
+
+  if (dialog) {
+    const powerObserver = new MutationObserver(syncPowerSound);
+    powerObserver.observe(dialog, { attributes: true, attributeFilter: ['open', 'class'] });
+    dialog.addEventListener('close', syncPowerSound);
+    // First open: the dialog was already switched on while this chunk was loading.
+    syncPowerSound();
+  }
 
   return { halt, suspend };
 }
