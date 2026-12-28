@@ -9,13 +9,12 @@ const START_LENGTH = 3;
 const TICK_MS = 100;
 const SCORE_PER_FOOD = 10;
 const INPUT_QUEUE_MAX = 3;
-const INTRO_MS = 1360;
 const HIGH_SCORE_KEY = 'snakeTv.highScore';
 const SWIPE_MIN = 24;
 
 type Dir = 'up' | 'down' | 'left' | 'right';
-type State = 'standby' | 'boot' | 'ready' | 'playing' | 'paused' | 'gameover';
-type OverlayName = 'fallback' | 'standby' | 'paused' | 'gameover' | 'boot';
+type State = 'standby' | 'ready' | 'playing' | 'paused' | 'gameover';
+type OverlayName = 'fallback' | 'paused' | 'gameover';
 type SoundKind = 'eat' | 'over';
 
 interface Cell {
@@ -51,19 +50,6 @@ const KEY_DIR: Record<string, Dir> = {
   A: 'left',
   D: 'right',
 };
-
-const IGNORED_BOOT_KEYS = new Set([
-  'Shift',
-  'Control',
-  'Alt',
-  'Meta',
-  'OS',
-  'CapsLock',
-  'NumLock',
-  'ScrollLock',
-  'AltGraph',
-  'Tab',
-]);
 
 interface Palette {
   bg: string;
@@ -156,7 +142,6 @@ export function initSnakeTv(root: HTMLElement): SnakeTvController {
   const finalScore = q<HTMLElement>('[data-final-score]');
   const finalHi = q<HTMLElement>('[data-final-hi]');
   const newRecordEl = q<HTMLElement>('[data-new-record]');
-  const bootYear = q<HTMLElement>('[data-boot-year]');
   const foodEl = q<HTMLElement>('[data-food]');
   const statusEl = q<HTMLElement>('#snake-tv-status');
   const fallbackTitle = q<HTMLElement>('[data-fallback-title]');
@@ -164,10 +149,8 @@ export function initSnakeTv(root: HTMLElement): SnakeTvController {
 
   const overlays: Record<OverlayName, HTMLElement | null> = {
     fallback: q<HTMLElement>('[data-overlay="fallback"]'),
-    standby: q<HTMLElement>('[data-overlay="standby"]'),
     paused: q<HTMLElement>('[data-overlay="paused"]'),
     gameover: q<HTMLElement>('[data-overlay="gameover"]'),
-    boot: q<HTMLElement>('[data-overlay="boot"]'),
   };
 
   if (
@@ -184,7 +167,6 @@ export function initSnakeTv(root: HTMLElement): SnakeTvController {
     !finalScore ||
     !finalHi ||
     !newRecordEl ||
-    !bootYear ||
     !foodEl ||
     !statusEl
   ) {
@@ -202,8 +184,6 @@ export function initSnakeTv(root: HTMLElement): SnakeTvController {
     return inactive;
   }
   const context = ctx;
-
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   function readToken(name: string): string {
     return getComputedStyle(root as HTMLElement).getPropertyValue(name).trim();
@@ -234,10 +214,6 @@ export function initSnakeTv(root: HTMLElement): SnakeTvController {
   let best = readHighScore();
   let recordBroken = false;
   let timer: number | null = null;
-  let bootTimer: number | null = null;
-  let yearTimer: number | null = null;
-  let bootStart = 0;
-  let bootTotal = INTRO_MS;
   let soundEnabled = false;
   let audioCtx: AudioContext | null = null;
   let swipeStart: { id: number; x: number; y: number } | null = null;
@@ -285,30 +261,6 @@ export function initSnakeTv(root: HTMLElement): SnakeTvController {
     }
   }
 
-  function readMs(token: string, fallback: number): number {
-    const raw = getComputedStyle(root as HTMLElement).getPropertyValue(token).trim();
-    if (!raw) return fallback;
-    if (raw.endsWith('ms')) {
-      const n = Number.parseFloat(raw);
-      return Number.isFinite(n) ? n : fallback;
-    }
-    if (raw.endsWith('s')) {
-      const n = Number.parseFloat(raw);
-      return Number.isFinite(n) ? n * 1000 : fallback;
-    }
-    return fallback;
-  }
-
-  function measureBootMs(): number {
-    const sum =
-      readMs('--motion-tv-line', 240) +
-      readMs('--motion-tv-static', 320) +
-      readMs('--motion-tv-year', 380) +
-      readMs('--motion-tv-aberration', 240) +
-      readMs('--motion-tv-screen-on', 180);
-    return sum > 0 ? sum : INTRO_MS;
-  }
-
   // ---------- Timers ----------
   function stopTimer(): void {
     if (timer !== null) {
@@ -322,17 +274,6 @@ export function initSnakeTv(root: HTMLElement): SnakeTvController {
     timer = window.setInterval(tick, TICK_MS);
   }
 
-  function clearBootTimers(): void {
-    if (bootTimer !== null) {
-      window.clearTimeout(bootTimer);
-      bootTimer = null;
-    }
-    if (yearTimer !== null) {
-      window.clearInterval(yearTimer);
-      yearTimer = null;
-    }
-  }
-
   // ---------- Overlays & state ----------
   function showOverlay(name: OverlayName, visible: boolean): void {
     const el = overlays[name];
@@ -342,11 +283,9 @@ export function initSnakeTv(root: HTMLElement): SnakeTvController {
   function setState(next: State): void {
     state = next;
     root!.dataset.snakeState = next;
-    showOverlay('standby', next === 'standby');
-    showOverlay('boot', next === 'boot');
     showOverlay('paused', next === 'paused');
     showOverlay('gameover', next === 'gameover');
-    const powered = next !== 'standby' && next !== 'boot';
+    const powered = next !== 'standby';
     controls!.hidden = !powered;
     stage!.tabIndex = powered ? 0 : -1;
     const pauseable = next === 'playing' || next === 'paused';
@@ -544,7 +483,7 @@ export function initSnakeTv(root: HTMLElement): SnakeTvController {
   }
 
   function restartGame(): void {
-    if (state === 'standby' || state === 'boot') return;
+    if (state === 'standby') return;
     stopTimer();
     resetRound();
     setState('playing');
@@ -612,52 +551,13 @@ export function initSnakeTv(root: HTMLElement): SnakeTvController {
     render();
   }
 
-  // ---------- Boot & power ----------
-  function readyAfterBoot(): void {
-    const hadFocus = root!.contains(document.activeElement);
-    if (hadFocus) {
-      stage!.tabIndex = 0;
-      stage!.focus({ preventScroll: true });
-    }
+  // ---------- Direct start from standby ----------
+  function startPlay(): void {
+    if (state !== 'standby') return;
     resetRound();
     setState('ready');
-    announce('已开机，按方向键或 WASD 开始');
-    render();
-  }
-
-  function finishBoot(): void {
-    if (state !== 'boot') return;
-    clearBootTimers();
-    bootYear!.textContent = '198X';
-    readyAfterBoot();
-  }
-
-  function startBoot(): void {
-    if (state !== 'standby') return;
-    // Keep focus inside the TV (on the stage) while the power button is swapped out for boot,
-    // so keyboard / screen-reader users land on the game stage once boot completes.
-    stage!.focus({ preventScroll: true });
-    if (reduceMotion.matches) {
-      readyAfterBoot();
-      return;
-    }
-    setState('boot');
-    bootTotal = measureBootMs();
-    bootStart = performance.now();
-    bootYear!.textContent = '1970';
-    const roll = ['1972', '1968', '1979', '1975', '1983', '1971', '1988', '1976'];
-    let index = 0;
-    const yearEnd = bootTotal - readMs('--motion-tv-aberration', 240) - readMs('--motion-tv-screen-on', 180);
-    yearTimer = window.setInterval(() => {
-      if (performance.now() - bootStart >= yearEnd - 80) {
-        bootYear!.textContent = '198X';
-        return;
-      }
-      bootYear!.textContent = roll[index % roll.length];
-      index += 1;
-    }, 55);
-    bootTimer = window.setTimeout(finishBoot, bootTotal);
-    announce('正在开机');
+    focusStage();
+    beginPlay();
   }
 
   // ---------- Audio (optional, muted by default) ----------
@@ -713,14 +613,13 @@ export function initSnakeTv(root: HTMLElement): SnakeTvController {
     const target = event.target instanceof Element ? event.target : null;
     const onButton = target !== null && target.closest('button') !== null;
 
-    if (state === 'boot') {
-      if (event.repeat || IGNORED_BOOT_KEYS.has(key)) return;
-      event.preventDefault();
-      finishBoot();
+    if (state === 'standby') {
+      if (key === ' ' || key === 'Spacebar' || key === 'Enter') {
+        event.preventDefault();
+        startPlay();
+      }
       return;
     }
-
-    if (state === 'standby') return;
 
     const dir = KEY_DIR[key];
     if (dir) {
@@ -774,20 +673,14 @@ export function initSnakeTv(root: HTMLElement): SnakeTvController {
   function onScreenClick(event: MouseEvent): void {
     const target = event.target instanceof Element ? event.target : null;
     if (target !== null && target.closest('button') !== null) return;
-    if (state === 'standby') startBoot();
-    else if (state === 'boot') finishBoot();
+    if (state === 'standby') startPlay();
     else if (state === 'ready' || state === 'playing' || state === 'paused') focusStage();
   }
 
   root.addEventListener('keydown', onKeyDown);
   screenView.addEventListener('click', onScreenClick);
-  root.addEventListener('pointerdown', () => {
-    if (state === 'boot') finishBoot();
-  });
 
-  powerBtn.addEventListener('click', () => {
-    if (state === 'standby') startBoot();
-  });
+  powerBtn.addEventListener('click', startPlay);
 
   pauseBtn.addEventListener('click', () => {
     if (state === 'playing') pause();
@@ -795,7 +688,7 @@ export function initSnakeTv(root: HTMLElement): SnakeTvController {
   });
 
   restartBtn.addEventListener('click', () => {
-    if (state !== 'standby' && state !== 'boot') restartGame();
+    if (state !== 'standby') restartGame();
   });
 
   const AudioCtor =
@@ -871,32 +764,20 @@ export function initSnakeTv(root: HTMLElement): SnakeTvController {
   }
 
   window.addEventListener('resize', () => {
-    if (state !== 'standby' && state !== 'boot') render();
+    if (state !== 'standby') render();
   });
-
-  const onReduceChange = (): void => {
-    if (reduceMotion.matches && state === 'boot') finishBoot();
-  };
-  if (typeof reduceMotion.addEventListener === 'function') {
-    reduceMotion.addEventListener('change', onReduceChange);
-  }
 
   window.addEventListener(
     'pagehide',
     () => {
       stopTimer();
-      clearBootTimers();
       intersectionObserver?.disconnect();
-      if (typeof reduceMotion.removeEventListener === 'function') {
-        reduceMotion.removeEventListener('change', onReduceChange);
-      }
     },
     { once: true },
   );
 
   // ---------- Dialog close / suspend ----------
   function suspend(): void {
-    clearBootTimers();
     stopTimer();
     pendingDirs = [];
     swipeStart = null;
