@@ -11,7 +11,7 @@
 >
 > **v1.6（D11，2026-12-25，pm 澄清后的准确范围）**：① **my-blog** 首页项目区之后、页脚之前新增「复古电视机 · 贪吃蛇」section（`SnakeTv.astro` + `src/scripts/snake-tv.ts`，原生 TS / Canvas / CSS，零第三方依赖 / 零外链）：待机雪花 + 「点击开机 / PRESS START」→ 点击 / 聚焦 Enter / 空格 → 约 1.36s（design v1.6 五阶段时间线合计 1360ms；`INTRO_MS` / 各阶段时长按 `--motion-tv-*` token 实现，总时长在 1.0–1.6s 内）穿越开机（可跳过）→ 屏幕内直接可玩；30×24 格、100ms / 格、WASD / 方向键、手机触控 D-pad（≥ 44×44px）、防 180° 基于上次实际移动方向、输入队列最多 3、每食物 +10 分且变长、撞墙 / 撞自己 GAME OVER、暂停 / 重开、分数 + 最高分 `localStorage['snakeTv.highScore']`、可选合成音效默认静音、reduced-motion / 无 JS 回退、失焦 / 切后台自动暂停；**不新增路由（无 `/play/snake/`）、不改 3 项导航 / 项目卡 / `/projects/`（无试玩预览、无 `PROJECTS.playUrl`）/ `SITE` / `PROJECTS` / 文章暂停资产**；首页总 JS ≤ 25 KB gzip（含 TV 脚本；其余页 ≤ 10 KB gzip），Lighthouse 首页（含 TV）四项 ≥ 95。② **配套 `cpp-snake-game` 原版视觉美化**：另一仓库 `feat/retro-visuals`，只改 `lesson1.cpp` + `README.md`，美化蛇身（分段 / 圆角 / 渐变或高光、蛇头带方向眼睛、食物）与文字规格（HUD / GAME OVER / 重开提示的字体 / 字号 / 颜色 / 位置），修复 GAME OVER 位置 bug（README Bug #2）；玩法逻辑、文件结构、C++ / EasyX 技术不变，不建 `web/`、不做网页版，静态审查 + Windows + EasyX 实机编译按 Q13。
 >
-> **对齐现状与待确认**：`docs/design.md` v1.5 已按 plan 对齐；**`docs/design.md` v1.6 已按 plan 对齐**（美术策划 `docs/design-v1.6-snake-arcade` 提交 `1f76507`，基于 main `7bbaf85`：独立作用域 `[data-arcade="snake"]` 色板 `--arcade-*`、电视硬件色 `--tv-*`、`--motion-tv-*` 动效 token（五阶段穿越开机合计 1360ms；`prefers-reduced-motion` 全 0ms）、待机 / 开机 / 就绪 / 游玩 / 暂停 / GAME OVER 状态、默认可选静音、触屏 D-pad ≥44px、无 JS 静态提示、Canvas 可访问名称、Lighthouse ≥95；功能、无障碍与性能约束见 `docs/plan.md` 3.3 / 7.8 / 8.2 / 8.3）。**v1.6 实现（T2.12 / T2.13）尚未开始**；pm 验收后合并 `main`，更新发布另行取得主人明确确认（Q8）。配套 C++ 仓库的编译验证限制见 `docs/plan.md` 12.2 Q13；首页 TV 默认参数见 A8 / Q14（可选微调）。每个里程碑含学习验收（`docs/plan.md` 10.2、10.2.1）。
+> **对齐现状与待确认**：`docs/design.md` v1.5 已按 plan 对齐；**`docs/design.md` v1.6 已按 plan 对齐**（由产品与设计负责人 pm 在 `docs/design-v1.6-snake-arcade` 提交 `1f76507`，基于 main `7bbaf85`：独立作用域 `[data-arcade="snake"]` 色板 `--arcade-*`、电视硬件色 `--tv-*`、`--motion-tv-*` 动效 token（五阶段穿越开机合计 1360ms；`prefers-reduced-motion` 全 0ms）、待机 / 开机 / 就绪 / 游玩 / 暂停 / GAME OVER 状态、默认可选静音、触屏 D-pad ≥44px、无 JS 静态提示、Canvas 可访问名称、Lighthouse ≥95；功能、无障碍与性能约束见 `docs/plan.md` 3.3 / 7.8 / 8.2 / 8.3）。**v1.6 实现（T2.12 / T2.13）尚未开始**；pm 验收后合并 `main`，更新发布另行取得主人明确确认（Q8）。配套 C++ 仓库的编译验证限制见 `docs/plan.md` 12.2 Q13；首页 TV 默认参数见 A8 / Q14（可选微调）。每个里程碑含学习验收（`docs/plan.md` 10.2、10.2.1）。
 >
 > 显示名「站长」、简介摘要 / 关注方向 / 关于页内容目前为占位，身份 / 一句话简介为「26 届 · 数学与计算机」，域名用占位 `https://example.com`，详见 `docs/plan.md` 第 0 节；`bots/` 已移出仓库（`.gitignore` 忽略，仅保留本地）；文章源文件保留为待恢复资产、当前不生成页面；v1.5 已部署（`a8f850a` / `RELEASE_ID=20261225-0107`），v1.6 待实现与验收，后续域名 / HTTPS / 备案与更新发布须主人明确确认。
 
@@ -19,11 +19,11 @@
 
 | 文档 | 内容 | 维护者 |
 |---|---|---|
-| [`docs/plan.md`](docs/plan.md) | **方案规划（权威）**：目标与范围、信息架构、路由、内容模型、技术选型与 ADR、关键实现方案（含 7.8 首页 TV / 7.9 cpp-snake-game 视觉）、质量基线、任务拆解与 DoD、部署草案、待确认问题 | 策划者（architect） |
-| [`docs/design.md`](docs/design.md) | 视觉与体验规范：设计方向、颜色 / 字体 / 间距 / 断点、页面与组件视觉规范、响应式、可访问性、深色模式与防闪烁（**v1.5 已按 plan 对齐**：首页三块 Hero → 个人简介摘要 → 项目；导航 3 项（首页 / 项目 / 关于）+ 主题切换；无文章界面，文章列表 / 详情 / 标签 / 归档 / RSS 标为暂停待恢复；2 个项目；GitHub 入口 4 处；页眉 / 页脚无 GitHub 入口、无 RSS；含 UI 与动效规范与 `prefers-reduced-motion`；**v1.6 已按 plan 对齐**（`docs/design-v1.6-snake-arcade`，`1f76507`：首页第四块复古 CRT 电视贪吃蛇、`[data-arcade="snake"]` 作用域与 `--arcade-*` / `--tv-*` / `--motion-tv-*` token、1360ms 五阶段穿越开机、`prefers-reduced-motion` 全 0ms、触屏 D-pad ≥44px、无 JS 静态提示、Canvas 可访问名称）） | 美术策划（designer） |
-| [`docs/design-tokens.css`](docs/design-tokens.css) | 设计 token 源文件（浅 / 深色、字体字号、间距、圆角、动效），被站点全局样式直接引入 | 美术策划（designer） |
-| [`AGENTS.md`](AGENTS.md) | 开工入口（一页）：必读文档与冲突规则、角色边界、验证命令、禁止事项、交付格式 | 策划者（architect） |
-| `bots/` | Orca Bot 角色模板（pm / architect / designer / builder，10 个文件）；已按主人决定移出仓库，由 `.gitignore` 忽略，仅保留在本地供 Orca 使用（历史提交 `faeaba9` 中仍有记录，未改写历史）；**不属于站点代码，请勿在仓库中重新跟踪或修改** | — |
+| [`docs/plan.md`](docs/plan.md) | **方案规划（权威）**：目标与范围、信息架构、路由、内容模型、技术选型与 ADR、关键实现方案（含 7.8 首页 TV / 7.9 cpp-snake-game 视觉）、质量基线、任务拆解与 DoD、部署草案、待确认问题 | 产品与设计负责人（pm） |
+| [`docs/design.md`](docs/design.md) | 视觉与体验规范：设计方向、颜色 / 字体 / 间距 / 断点、页面与组件视觉规范、响应式、可访问性、深色模式与防闪烁（**v1.5 已按 plan 对齐**：首页三块 Hero → 个人简介摘要 → 项目；导航 3 项（首页 / 项目 / 关于）+ 主题切换；无文章界面，文章列表 / 详情 / 标签 / 归档 / RSS 标为暂停待恢复；2 个项目；GitHub 入口 4 处；页眉 / 页脚无 GitHub 入口、无 RSS；含 UI 与动效规范与 `prefers-reduced-motion`；**v1.6 已按 plan 对齐**（`docs/design-v1.6-snake-arcade`，`1f76507`：首页第四块复古 CRT 电视贪吃蛇、`[data-arcade="snake"]` 作用域与 `--arcade-*` / `--tv-*` / `--motion-tv-*` token、1360ms 五阶段穿越开机、`prefers-reduced-motion` 全 0ms、触屏 D-pad ≥44px、无 JS 静态提示、Canvas 可访问名称）） | 产品与设计负责人（pm） |
+| [`docs/design-tokens.css`](docs/design-tokens.css) | 设计 token 源文件（浅 / 深色、字体字号、间距、圆角、动效），被站点全局样式直接引入 | 产品与设计负责人（pm） |
+| [`AGENTS.md`](AGENTS.md) | 开工入口（一页）：必读文档与冲突规则、角色边界、验证命令、禁止事项、交付格式 | 产品与设计负责人（pm） |
+| `bots/` | Orca Bot 角色模板（负责人 pm / 执行者A / 执行者B，10 个文件；原策划者、美术策划已并入 pm 并归档）；已按主人决定移出仓库，由 `.gitignore` 忽略，仅保留在本地供 Orca 使用（历史提交 `faeaba9` 中仍有记录，未改写历史）；**不属于站点代码，请勿在仓库中重新跟踪或修改** | — |
 
 两份文档冲突时：页面清单、路由、数据结构、技术约束以 `docs/plan.md` 为准；纯视觉与版式细节以 `docs/design.md` 为准（v1.6 已按 plan 对齐，功能 / 无障碍 / 性能以 plan 为准）；无法判断时交给 pm。
 
@@ -71,7 +71,7 @@ pnpm preview        # 本地预览 dist/（http://localhost:4321/），验证当
 
 ```text
 my-blog/
-├─ README.md                      # 本文件（开工文档，策划者维护，v1.6）
+├─ README.md                      # 本文件（开工文档，产品与设计负责人（pm）维护，v1.6）
 ├─ AGENTS.md                      # 开工入口（必读文档 / 角色边界 / 验证命令 / 禁止事项）
 ├─ docs/
 │  ├─ plan.md                     # 方案规划（v1.6）
@@ -272,7 +272,7 @@ pnpm preview
 | 首页项目数 | `src/config/site.ts` → `homeProjectCount` | 默认 2；首页项目区最多展示的项目数（`/projects/` 始终展示全部）；首页不再有主题区（无 `homeTopicCount`）；`homeLatestCount` 已随文章模块暂停从 `SITE` 移除（原默认 2，恢复时加回，见 `docs/plan.md` 第 13 节） |
 | 关于页一人简介正文（经历 / 关注方向 / 个人特点） | `src/content/pages/about.md` | Markdown；frontmatter：`title`（默认「关于我」）/ `description?` / `updatedDate?`；「最近在做」「联系」不写这里 |
 | 文章【暂停 / 待恢复】 | `src/content/posts/<slug>.md` | 当前不生成页面、无任何入口；源文件、posts 最小 schema 与相关组件保留为待恢复资产（见上节与 `docs/plan.md` 第 13 节） |
-| 视觉规范与 token（颜色 / 字号 / 间距 / 断点 / 动效） | 先改 `docs/design.md` + `docs/design-tokens.css`（美术策划） | 组件只引用语义变量（如 `var(--color-accent)`），不写裸值；`src/styles/global.css` 通过 `@import "../../docs/design-tokens.css"` 直接引入；v1.6 TV 视觉规范已按 plan 对齐（`docs/design-v1.6-snake-arcade`，`1f76507`：`--arcade-*` / `--tv-*` / `--motion-tv-*`、1360ms 五阶段穿越、触屏 D-pad ≥44px） |
+| 视觉规范与 token（颜色 / 字号 / 间距 / 断点 / 动效） | 先改 `docs/design.md` + `docs/design-tokens.css`（产品与设计负责人 pm） | 组件只引用语义变量（如 `var(--color-accent)`），不写裸值；`src/styles/global.css` 通过 `@import "../../docs/design-tokens.css"` 直接引入；v1.6 TV 视觉规范已按 plan 对齐（`docs/design-v1.6-snake-arcade`，`1f76507`：`--arcade-*` / `--tv-*` / `--motion-tv-*`、1360ms 五阶段穿越、触屏 D-pad ≥44px） |
 | 全局样式与正文排版 | `src/styles/global.css` | reset、基础排版、`.prose`、代码块容器、辅助类 |
 | 代码高亮映射【暂停 / 待恢复】 | `src/styles/shiki-theme.json` | TextMate scope → `var(--color-code-*)`（见 `docs/plan.md` 7.3；文章暂停时保留、不渲染代码块） |
 | 默认分享图 | `public/og-default.png` | 可选，1200×630；未提供时不输出 `og:image` |
@@ -389,26 +389,24 @@ export const PROJECTS: Project[] = [
 ### 角色与流程
 
 ```text
-主人 → pm（统一入口、派活、验收、合并）
-         ├─ 策划者（architect）：docs/plan.md、README.md
-         ├─ 美术策划（designer）：docs/design.md、docs/design-tokens.css
-         └─ 执行者（builder）：feat/blog-v1 分支 / 独立 worktree 实现 → 构建 / 自查 → 里程碑提交并推送 → 汇报
+主人 → pm（产品与设计负责人：统一入口、规划与视觉规范、派活、验收、合并）
+         └─ 执行者（执行者A / 执行者B，按 pm 分配）：feat/blog-v1 分支 / 独立 worktree 实现 → 构建 / 自查 → 里程碑提交并推送 → 汇报
                ├─ 配套 cpp-snake-game：feat/retro-visuals（lesson1.cpp + README.md）→ push → pm 验收后合并其 main
-               └─ designer 视觉验收 + pm 规划验收 → pm 合并 main 并推送 → compare / PR 链接给主人 →（另行授权）部署
+               └─ pm 验收（规划 + 视觉 + 构建/截图）→ pm 合并 main 并推送 → compare / PR 链接给主人 →（另行授权）部署
 ```
 
-- 执行者负责 `src/`、`public/`、`astro.config.mjs`、`package.json`、`tsconfig.json` 等实现文件；**不修改** `docs/plan.md`、`docs/design.md`、`docs/design-tokens.css` 与本地 `bots/` 模板。发现方案或视觉需要调整 → 先回报 pm，由对应负责人改文档。
+- 执行者负责 `src/`、`public/`、`astro.config.mjs`、`package.json`、`tsconfig.json` 等实现文件；**不修改** `docs/plan.md`、`docs/design.md`、`docs/design-tokens.css` 与本地 `bots/` 模板。发现方案或视觉需要调整 → 先回报 pm，由 pm 改文档。
 - v1.6 新增实现文件只应是 `src/components/SnakeTv.astro`、`src/scripts/snake-tv.ts` 与首页 `src/pages/index.astro` 插入 `<SnakeTv />`；配套仓库由 builder 在另一仓库只修改 `lesson1.cpp` 与 `README.md`。
 - 每个任务对照 `docs/plan.md` 第 10 节的 DoD；完成后汇报：**做了什么 / 提交与推送（分支 + 提交哈希）/ 验证命令与结果 / 偏差与待确认**。
 - **当前验收范围（v1.6）**：对照 `docs/plan.md` 1.3 成功标准与附录 A（作品集范围：首页 Hero → 简介摘要 → 项目 → 复古电视机 · 贪吃蛇、`/projects/`、`/about/`、404、深色模式、UI 与动效、SEO / 可访问性 / 性能 + 首页 TV；配套 `cpp-snake-game` 原版视觉美化由 pm 验收）。构建产物只含 `/`、`/projects/`、`/about/`、`/404.html`（+ robots / favicon / `_astro/`），不含 `/posts/`、`/tags/`、`/archive/`、`/rss.xml`，**也不新增 `/play/snake/` 或其它游戏页**；暂停项（T2.1、T2.2、T2.4–T2.6、T3.1 与 Q3 / Q5 / Q6）不计入当前验收（恢复见 `docs/plan.md` 第 13 节）；`docs/design.md` v1.5、v1.6 均已对齐（v1.6 = `1f76507`：复古 CRT 电视贪吃蛇 / `--arcade-*` / `--tv-*` / `--motion-tv-*` / 1360ms 五阶段穿越开机 / 触屏布局）；**v1.6 实现（T2.12 / T2.13）待开始，线上仍为 v1.5（`a8f850a` / `RELEASE_ID=20261225-0107`）**，验收 / 合并由 pm 组织；更新发布须另行取得主人确认。
-- 视觉问题由 designer 判定并给具体修改意见；规划 / 路由 / 字段问题由策划者判定；`cpp-snake-game` 的验收由 pm 对照 `docs/plan.md` 7.9 / T2.13（designer 可会签）。
+- 视觉、规划 / 路由 / 字段问题均由 pm 判定并给出修改意见；`cpp-snake-game` 的验收由 pm 对照 `docs/plan.md` 7.9 / T2.13 执行。
 
 ### GitHub 协作流程
 
 - **仓库**：<https://github.com/hjh20260630/my-blog>，`origin = git@github.com:hjh20260630/my-blog.git`；`main` 为稳定主线，初始提交 `faeaba9` 含 `.gitignore`、`README.md`、`docs/` 与 `bots/` 的历史记录（未改写历史）；`bots/` 已按主人决定移出当前仓库（`git rm -r --cached bots` + `.gitignore` 忽略 `bots/`，仅保留本地供 Orca 使用）。
 - **开发分支与 worktree**：基础版开发在 `feat/blog-v1` 分支（独立 worktree，由 pm 分配）。执行者按里程碑（M1 / M1.5 / M2 / M3 批次）完成并自检后提交，然后推送分支：`git push -u origin feat/blog-v1`。
 - **提交前自查**：`git status` 与 `git diff --staged` 核对改动范围；确认不含 `node_modules/`、`dist/`、`.astro/`、`.env`、`.env.*`、token / 密钥 / 隐私信息、日志或无关文件；`bots/` 已移出仓库并由 `.gitignore` 忽略，不纳入提交，执行者不改动本地 `bots/`。
-- **验收与合并**：执行者推送分支后，由 pm（规划）+ designer（视觉）验收。验收通过后由 **pm** 合并 `main` 并 `git push origin main`（普通推送，不 force），再把 compare / PR 链接交给主人：`https://github.com/hjh20260630/my-blog/compare/main...feat/blog-v1`。当前本机没有 `gh` CLI 且 GitHub 连接器未连接，暂不能由 CLI 建 PR，先用 compare 链接；具备条件时优先用 Pull Request。
+- **验收与合并**：执行者推送分支后，由 pm 验收（规划 + 视觉 + 构建/截图）。验收通过后由 **pm** 合并 `main` 并 `git push origin main`（普通推送，不 force），再把 compare / PR 链接交给主人：`https://github.com/hjh20260630/my-blog/compare/main...feat/blog-v1`。当前本机没有 `gh` CLI 且 GitHub 连接器未连接，暂不能由 CLI 建 PR，先用 compare 链接；具备条件时优先用 Pull Request。
 - **配套 C++ 仓库流程（v1.6）**：`hjh20260630/cpp-snake-game` 由执行者 clone / 独立 worktree，从最新 `main` 切 `feat/retro-visuals`，只改 `lesson1.cpp` + `README.md`；自检后 `git push -u origin feat/retro-visuals`（不直接推 `main`、不 force push）；向 pm 报告分支 / 提交哈希 / 静态审查与编译限制；pm 验收通过后合并其 `main`。不提交 `*.exe` / 中间产物，不新建 `web/`。
 - **合并 ≠ 部署**：合并到 `main` 只代表代码入库；M1.5 最小版已于 2026-12-25 上线（历史旧版，`http://123.56.119.236/`，commit `dea325e`）；**v1.5 实现已部署**（`feat/blog-v1` = `a8f850a`，`RELEASE_ID=20261225-0107`，线上现为 v1.5：作品集首页、`/projects/`、`/about/`、404，文章模块暂停、暂停路径由自定义 404 承接）；合并 `main` 与正式验收在 pm 侧进行；**v1.6 尚未实现 / 发布**，后续更新（含 v1.6 上线）与域名 / HTTPS / 备案（M4）仍需主人明确确认后按 `docs/plan.md` 第 11 节执行。
 

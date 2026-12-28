@@ -13,8 +13,7 @@
 
 ## 角色边界
 
-- 策划者（architect）：只改 `docs/plan.md`、`README.md` 与本入口文件。
-- 美术策划（designer）：只改 `docs/design.md`、`docs/design-tokens.css`。
+- 产品与设计负责人（pm）：维护 `docs/plan.md`、`docs/design.md`、`docs/design-tokens.css`、`README.md` 与本入口文件（2026-12-28 起原策划者、美术策划职责合并入 pm）。
 - 执行者（builder）：只改实现文件（`src/`、`public/`、`astro.config.mjs`、`package.json`、`tsconfig.json` 等）。
 - 任何人：不改 `bots/` 下其他角色的 `MEMORY.md`；`bots/` 是本地 Orca 模板（已移出仓库、由 `.gitignore` 忽略，仅保留本地），不改动本地 `bots/`、不在仓库中重新跟踪它（`docs/plan.md` 0.1、5.2）。
 - 发现方案不可行或需改路由 / 字段 / 依赖：停手并回报 pm（`docs/plan.md` 10.1）。
