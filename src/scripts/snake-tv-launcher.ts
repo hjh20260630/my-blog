@@ -58,6 +58,8 @@ function openModal(trigger: HTMLElement | null): void {
   dialog.showModal();
 
   if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    // Force a style flush after showModal() so crt-power-on always replays from 0%.
+    void dialog.offsetWidth;
     dialog.classList.add('is-powering-on');
   }
 
@@ -88,7 +90,7 @@ function cleanup(): void {
   document.documentElement.classList.remove('snake-tv-open');
   if (dialog) dialog.classList.remove('is-powering-on', 'is-powering-off');
   game?.suspend();
-  if (lastTrigger && lastTrigger.isConnected) {
+  if (lastTrigger?.isConnected) {
     lastTrigger.focus({ preventScroll: true });
   }
   lastTrigger = null;
