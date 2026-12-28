@@ -1,21 +1,21 @@
 ---
-// Homepage "复古电视机 · 贪吃蛇" (v1.6).
-// Pure CSS / inline SVG hardware + native Canvas game (src/scripts/snake-tv.ts).
-// All CRT screen and cabinet colors come from the scoped [data-arcade="snake"] tokens.
+// Homepage "复古电视机 · 贪吃蛇" easter-egg modal (v1.9; game behavior v1.6).
+// Pure CSS / inline SVG hardware + native Canvas game, lazily initialized by
+// src/scripts/snake-tv-launcher.ts; all CRT screen and cabinet colors come from
+// the scoped [data-arcade="snake"] tokens.
 ---
 
-<section
-  id="snake-tv"
-  class="snake-tv"
-  data-arcade="snake"
-  aria-labelledby="snake-tv-heading"
->
-  <div class="section-head tv-head">
+<dialog id="snake-tv-dialog" class="snake-tv-dialog" aria-labelledby="snake-tv-heading">
+  <div class="snake-tv-dialog-bar">
     <h2 id="snake-tv-heading">复古电视机 · 贪吃蛇</h2>
-    <p class="tv-tagline">一台放在作品集末尾的复古电视，屏幕里可以直接玩。</p>
+    <button type="button" class="snake-tv-close" data-snake-close aria-label="关闭贪吃蛇弹层">
+      <span aria-hidden="true">✕</span>
+      <span>关闭</span>
+    </button>
   </div>
 
-  <div class="tv-stage">
+  <div class="snake-tv" data-arcade="snake">
+    <div class="tv-stage">
     <div class="tv">
       <div class="tv-antenna" aria-hidden="true">
         <svg viewBox="0 0 320 84" focusable="false">
@@ -160,32 +160,100 @@
     aria-live="polite"
     aria-atomic="true"
   >待机</p>
-</section>
-
-<script>
-  import '../scripts/snake-tv.ts';
-</script>
+  </div>
+</dialog>
 
 <style>
+  .snake-tv-dialog {
+    width: min(100% - 32px, 620px);
+    max-width: 620px;
+    max-height: 94dvh;
+    margin: auto;
+    padding: var(--space-6);
+    border: var(--border-width) solid var(--color-border-strong);
+    border-radius: var(--radius-lg);
+    background: var(--color-bg);
+    color: var(--color-text);
+    box-shadow: var(--shadow-popover), 0 24px 64px rgb(0 0 0 / 30%);
+    overflow: auto;
+    overscroll-behavior: contain;
+    transform-origin: var(--snake-origin-x, 50%) var(--snake-origin-y, 50%);
+  }
+
+  .snake-tv-dialog::backdrop {
+    background: rgb(20 18 14 / 62%);
+  }
+
+  .snake-tv-dialog.is-entering {
+    animation: snake-tv-dialog-in var(--motion-normal) var(--ease-enter) both;
+  }
+
+  @keyframes snake-tv-dialog-in {
+    from {
+      opacity: 0;
+      transform: scale(0.9) translateY(var(--space-2));
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .snake-tv-dialog-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-bottom: var(--space-3);
+  }
+
+  .snake-tv-dialog-bar h2 {
+    font-family: var(--font-serif);
+    font-size: var(--text-h3);
+    line-height: var(--leading-h3);
+    overflow-wrap: anywhere;
+  }
+
+  .snake-tv-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
+    flex: none;
+    min-width: 44px;
+    min-height: 44px;
+    padding: var(--space-2) var(--space-3);
+    border: var(--border-width) solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-size: var(--text-ui);
+    line-height: var(--leading-ui);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: border-color var(--motion-fast) var(--ease-standard),
+      color var(--motion-fast) var(--ease-standard),
+      background-color var(--motion-fast) var(--ease-standard);
+  }
+
+  .snake-tv-close:hover {
+    border-color: var(--color-accent);
+    color: var(--color-accent);
+    background: var(--color-surface-muted);
+  }
+
+  .snake-tv-close:focus-visible {
+    outline: var(--focus-width) solid var(--color-focus);
+    outline-offset: var(--focus-offset);
+  }
+
   .snake-tv {
-    border-top: var(--border-width) solid var(--color-border);
-    padding-block: var(--space-12);
+    color: var(--color-text);
   }
 
   .snake-tv [hidden] {
     display: none !important;
-  }
-
-  .tv-head {
-    margin-bottom: var(--space-8);
-  }
-
-  .tv-tagline {
-    margin-top: var(--space-2);
-    max-width: var(--reading-max);
-    color: var(--color-text-muted);
-    font-size: var(--text-summary);
-    line-height: var(--leading-summary);
   }
 
   /* ---------- TV hardware (cream / wood cabinet, identical in light & dark site themes) ---------- */
@@ -218,6 +286,11 @@
     .tv {
       max-width: none;
     }
+  }
+
+  /* Modal context: slightly smaller TV so the whole cabinet + controls fit a desktop viewport. */
+  .snake-tv-dialog .tv {
+    max-width: 540px;
   }
 
   .tv-antenna {
@@ -1148,17 +1221,37 @@
   }
 
   @media (max-width: 639px) {
-    .snake-tv {
-      padding-block: var(--space-8) var(--space-12);
+    .snake-tv-dialog {
+      width: 100%;
+      max-width: 100%;
+      height: 100dvh;
+      max-height: 100dvh;
+      margin: 0;
+      padding: var(--space-3) var(--space-4) var(--space-6);
+      border: 0;
+      border-radius: 0;
+    }
+
+    .snake-tv-dialog .tv {
+      max-width: none;
+    }
+
+    .snake-tv-dialog-bar {
+      margin-bottom: var(--space-2);
     }
 
     .tv-help {
-      margin-top: var(--space-8);
+      margin-top: var(--space-6);
       font-size: var(--text-summary);
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .snake-tv-dialog.is-entering {
+      animation: none !important;
+    }
+
+    .snake-tv-close,
     .tv-power,
     .tv-btn,
     .tv-led {
