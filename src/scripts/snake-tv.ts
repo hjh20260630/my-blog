@@ -9,13 +9,12 @@ const START_LENGTH = 3;
 const TICK_MS = 100;
 const SCORE_PER_FOOD = 10;
 const INPUT_QUEUE_MAX = 3;
-const INTRO_MS = 1360;
 const HIGH_SCORE_KEY = 'snakeTv.highScore';
 const SWIPE_MIN = 24;
 
 type Dir = 'up' | 'down' | 'left' | 'right';
-type State = 'standby' | 'boot' | 'ready' | 'playing' | 'paused' | 'gameover';
-type OverlayName = 'fallback' | 'standby' | 'paused' | 'gameover' | 'boot';
+type State = 'standby' | 'ready' | 'playing' | 'paused' | 'gameover';
+type OverlayName = 'fallback' | 'paused' | 'gameover';
 type SoundKind = 'eat' | 'over';
 
 interface Cell {
@@ -51,19 +50,6 @@ const KEY_DIR: Record<string, Dir> = {
   A: 'left',
   D: 'right',
 };
-
-const IGNORED_BOOT_KEYS = new Set([
-  'Shift',
-  'Control',
-  'Alt',
-  'Meta',
-  'OS',
-  'CapsLock',
-  'NumLock',
-  'ScrollLock',
-  'AltGraph',
-  'Tab',
-]);
 
 interface Palette {
   bg: string;
@@ -135,12 +121,14 @@ function formatScore(value: number): string {
 }
 
 export interface SnakeTvController {
-  /** Called when the hosting dialog closes: stops timers/audio and resets to standby. */
+  /** Stop timers/audio immediately (e.g. when CRT power-off starts) without changing the picture. */
+  halt(): void;
+  /** Called when the hosting dialog closes: stops everything and resets to standby. */
   suspend(): void;
 }
 
 export function initSnakeTv(root: HTMLElement): SnakeTvController {
-  const inactive: SnakeTvController = { suspend() {} };
+  const inactive: SnakeTvController = { halt() {}, suspend() {} };
   const q = <T extends Element>(selector: string): T | null => root.querySelector<T>(selector);
   const stage = q<HTMLElement>('#snake-tv-stage');
   const canvas = q<HTMLCanvasElement>('#snake-tv-canvas');
@@ -152,11 +140,9 @@ export function initSnakeTv(root: HTMLElement): SnakeTvController {
   const soundBtn = q<HTMLButtonElement>('[data-sound]');
   const scoreEl = q<HTMLElement>('[data-score]');
   const hiEl = q<HTMLElement>('[data-hiscore]');
-  const standbyHi = q<HTMLElement>('[data-standby-hi]');
   const finalScore = q<HTMLElement>('[data-final-score]');
   const finalHi = q<HTMLElement>('[data-final-hi]');
   const newRecordEl = q<HTMLElement>('[data-new-record]');
-  const bootYear = q<HTMLElement>('[data-boot-year]');
   const foodEl = q<HTMLElement>('[data-food]');
   const statusEl = q<HTMLElement>('#snake-tv-status');
   const fallbackTitle = q<HTMLElement>('[data-fallback-title]');
@@ -164,10 +150,8 @@ export function initSnakeTv(root: HTMLElement): SnakeTvController {
 
   const overlays: Record<OverlayName, HTMLElement | null> = {
     fallback: q<HTMLElement>('[data-overlay="fallback"]'),
-    standby: q<HTMLElement>('[data-overlay="standby"]'),
     paused: q<HTMLElement>('[data-overlay="paused"]'),
     gameover: q<HTMLElement>('[data-overlay="gameover"]'),
-    boot: q<HTMLElement>('[data-overlay="boot"]'),
   };
 
   if (
@@ -180,11 +164,9 @@ export function initSnakeTv(root: HTMLElement): SnakeTvController {
     !restartBtn ||
     !scoreEl ||
     !hiEl ||
-    !standbyHi ||
     !finalScore ||
     !finalHi ||
     !newRecordEl ||
-    !bootYear ||
     !foodEl ||
     !statusEl
   ) {
@@ -202,8 +184,6 @@ export function initSnakeTv(root: HTMLElement): SnakeTvController {
     return inactive;
   }
   const context = ctx;
-
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   function readToken(name: string): string {
     return getComputedStyle(root as HTMLElement).getPropertyValue(name).trim();
@@ -234,10 +214,6 @@ export function initSnakeTv(root: HTMLElement): SnakeTvController {
   let best = readHighScore();
   let recordBroken = false;
   let timer: number | null = null;
-  let bootTimer: number | null = null;
-  let yearTimer: number | null = null;
-  let bootStart = 0;
-  let bootTotal = INTRO_MS;
   let soundEnabled = false;
   let audioCtx: AudioContext | null = null;
   let swipeStart: { id: number; x: number; y: number } | null = null;
@@ -265,7 +241,6 @@ export function initSnakeTv(root: HTMLElement): SnakeTvController {
   function setScoreDisplay(): void {
     scoreEl!.textContent = formatScore(score);
     hiEl!.textContent = formatScore(best);
-    standbyHi!.textContent = formatScore(best);
   }
 
   function pulse(el: HTMLElement): void {
@@ -285,30 +260,6 @@ export function initSnakeTv(root: HTMLElement): SnakeTvController {
     }
   }
 
-  function readMs(token: string, fallback: number): number {
-    const raw = getComputedStyle(root as HTMLElement).getPropertyValue(token).trim();
-    if (!raw) return fallback;
-    if (raw.endsWith('ms')) {
-      const n = Number.parseFloat(raw);
-      return Number.isFinite(n) ? n : fallback;
-    }
-    if (raw.endsWith('s')) {
-      const n = Number.parseFloat(raw);
-      return Number.isFinite(n) ? n * 1000 : fallback;
-    }
-    return fallback;
-  }
-
-  function measureBootMs(): number {
-    const sum =
-      readMs('--motion-tv-line', 240) +
-      readMs('--motion-tv-static', 320) +
-      readMs('--motion-tv-year', 380) +
-      readMs('--motion-tv-aberration', 240) +
-      readMs('--motion-tv-screen-on', 180);
-    return sum > 0 ? sum : INTRO_MS;
-  }
-
   // ---------- Timers ----------
   function stopTimer(): void {
     if (timer !== null) {
@@ -322,17 +273,6 @@ export function initSnakeTv(root: HTMLElement): SnakeTvController {
     timer = window.setInterval(tick, TICK_MS);
   }
 
-  function clearBootTimers(): void {
-    if (bootTimer !== null) {
-      window.clearTimeout(bootTimer);
-      bootTimer = null;
-    }
-    if (yearTimer !== null) {
-      window.clearInterval(yearTimer);
-      yearTimer = null;
-    }
-  }
-
   // ---------- Overlays & state ----------
   function showOverlay(name: OverlayName, visible: boolean): void {
     const el = overlays[name];
@@ -342,11 +282,9 @@ export function initSnakeTv(root: HTMLElement): SnakeTvController {
   function setState(next: State): void {
     state = next;
     root!.dataset.snakeState = next;
-    showOverlay('standby', next === 'standby');
-    showOverlay('boot', next === 'boot');
     showOverlay('paused', next === 'paused');
     showOverlay('gameover', next === 'gameover');
-    const powered = next !== 'standby' && next !== 'boot';
+    const powered = next !== 'standby';
     controls!.hidden = !powered;
     stage!.tabIndex = powered ? 0 : -1;
     const pauseable = next === 'playing' || next === 'paused';
@@ -544,10 +482,10 @@ export function initSnakeTv(root: HTMLElement): SnakeTvController {
   }
 
   function restartGame(): void {
-    if (state === 'standby' || state === 'boot') return;
+    if (state === 'standby') return;
     stopTimer();
-    resetRound();
     setState('playing');
+    resetRound();
     startTimer();
     announce('重新开始，按方向键或 WASD 开始');
   }
@@ -612,52 +550,14 @@ export function initSnakeTv(root: HTMLElement): SnakeTvController {
     render();
   }
 
-  // ---------- Boot & power ----------
-  function readyAfterBoot(): void {
-    const hadFocus = root!.contains(document.activeElement);
-    if (hadFocus) {
-      stage!.tabIndex = 0;
-      stage!.focus({ preventScroll: true });
-    }
-    resetRound();
-    setState('ready');
-    announce('已开机，按方向键或 WASD 开始');
-    render();
-  }
-
-  function finishBoot(): void {
-    if (state !== 'boot') return;
-    clearBootTimers();
-    bootYear!.textContent = '198X';
-    readyAfterBoot();
-  }
-
-  function startBoot(): void {
+  // ---------- Direct start from standby ----------
+  function startPlay(): void {
     if (state !== 'standby') return;
-    // Keep focus inside the TV (on the stage) while the power button is swapped out for boot,
-    // so keyboard / screen-reader users land on the game stage once boot completes.
-    stage!.focus({ preventScroll: true });
-    if (reduceMotion.matches) {
-      readyAfterBoot();
-      return;
-    }
-    setState('boot');
-    bootTotal = measureBootMs();
-    bootStart = performance.now();
-    bootYear!.textContent = '1970';
-    const roll = ['1972', '1968', '1979', '1975', '1983', '1971', '1988', '1976'];
-    let index = 0;
-    const yearEnd = bootTotal - readMs('--motion-tv-aberration', 240) - readMs('--motion-tv-screen-on', 180);
-    yearTimer = window.setInterval(() => {
-      if (performance.now() - bootStart >= yearEnd - 80) {
-        bootYear!.textContent = '198X';
-        return;
-      }
-      bootYear!.textContent = roll[index % roll.length];
-      index += 1;
-    }, 55);
-    bootTimer = window.setTimeout(finishBoot, bootTotal);
-    announce('正在开机');
+    setState('playing');
+    resetRound();
+    focusStage();
+    startTimer();
+    announce('进行中');
   }
 
   // ---------- Audio (optional, muted by default) ----------
@@ -713,14 +613,14 @@ export function initSnakeTv(root: HTMLElement): SnakeTvController {
     const target = event.target instanceof Element ? event.target : null;
     const onButton = target !== null && target.closest('button') !== null;
 
-    if (state === 'boot') {
-      if (event.repeat || IGNORED_BOOT_KEYS.has(key)) return;
-      event.preventDefault();
-      finishBoot();
+    if (state === 'standby') {
+      if (key === ' ' || key === 'Spacebar' || key === 'Enter') {
+        if (target !== null && target.closest('[data-snake-close]')) return;
+        event.preventDefault();
+        startPlay();
+      }
       return;
     }
-
-    if (state === 'standby') return;
 
     const dir = KEY_DIR[key];
     if (dir) {
@@ -774,20 +674,14 @@ export function initSnakeTv(root: HTMLElement): SnakeTvController {
   function onScreenClick(event: MouseEvent): void {
     const target = event.target instanceof Element ? event.target : null;
     if (target !== null && target.closest('button') !== null) return;
-    if (state === 'standby') startBoot();
-    else if (state === 'boot') finishBoot();
+    if (state === 'standby') startPlay();
     else if (state === 'ready' || state === 'playing' || state === 'paused') focusStage();
   }
 
   root.addEventListener('keydown', onKeyDown);
   screenView.addEventListener('click', onScreenClick);
-  root.addEventListener('pointerdown', () => {
-    if (state === 'boot') finishBoot();
-  });
 
-  powerBtn.addEventListener('click', () => {
-    if (state === 'standby') startBoot();
-  });
+  powerBtn.addEventListener('click', startPlay);
 
   pauseBtn.addEventListener('click', () => {
     if (state === 'playing') pause();
@@ -795,7 +689,7 @@ export function initSnakeTv(root: HTMLElement): SnakeTvController {
   });
 
   restartBtn.addEventListener('click', () => {
-    if (state !== 'standby' && state !== 'boot') restartGame();
+    if (state !== 'standby') restartGame();
   });
 
   const AudioCtor =
@@ -871,47 +765,264 @@ export function initSnakeTv(root: HTMLElement): SnakeTvController {
   }
 
   window.addEventListener('resize', () => {
-    if (state !== 'standby' && state !== 'boot') render();
+    if (state !== 'standby') render();
   });
-
-  const onReduceChange = (): void => {
-    if (reduceMotion.matches && state === 'boot') finishBoot();
-  };
-  if (typeof reduceMotion.addEventListener === 'function') {
-    reduceMotion.addEventListener('change', onReduceChange);
-  }
 
   window.addEventListener(
     'pagehide',
     () => {
       stopTimer();
-      clearBootTimers();
       intersectionObserver?.disconnect();
-      if (typeof reduceMotion.removeEventListener === 'function') {
-        reduceMotion.removeEventListener('change', onReduceChange);
+      stopCrtNodes();
+      if (crtCtx) {
+        try {
+          void crtCtx.close();
+        } catch {
+          // best-effort teardown
+        }
+        crtCtx = null;
       }
     },
     { once: true },
   );
 
+  // ---------- CRT power-on / power-off sounds (synthesized with WebAudio, no audio files) ----------
+  // The eager launcher only toggles the dialog (.is-powering-on / .is-powering-off / open); this lazy
+  // module watches those and plays the matching sound, so the homepage script stays untouched and no
+  // AudioContext exists before the first open.
+  const dialog = root.closest('dialog');
+  let crtCtx: AudioContext | null = null;
+  let crtNodes: AudioNode[] = [];
+  const powerState = { open: false, on: false, off: false };
+
+  function crtAudioContext(): AudioContext | null {
+    if (crtCtx && crtCtx.state !== 'closed') {
+      if (crtCtx.state === 'suspended') void crtCtx.resume().catch(() => {});
+      return crtCtx;
+    }
+    const Ctor =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctor) return null;
+    try {
+      crtCtx = new Ctor();
+      if (crtCtx.state === 'suspended') void crtCtx.resume().catch(() => {});
+      return crtCtx;
+    } catch {
+      crtCtx = null;
+      return null;
+    }
+  }
+
+  function stopCrtNodes(): void {
+    for (const node of crtNodes) {
+      const source = node as AudioScheduledSourceNode;
+      if (typeof source.stop === 'function') {
+        try {
+          source.stop();
+        } catch {
+          // already stopped
+        }
+      }
+      try {
+        node.disconnect();
+      } catch {
+        // already disconnected
+      }
+    }
+    crtNodes = [];
+  }
+
+  function keepNode<T extends AudioNode>(node: T): T {
+    crtNodes.push(node);
+    return node;
+  }
+
+  function noiseBuffer(ac: AudioContext, seconds: number): AudioBuffer {
+    const length = Math.max(1, Math.floor(ac.sampleRate * seconds));
+    const buffer = ac.createBuffer(1, length, ac.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
+    return buffer;
+  }
+
+  // ~0.63 s, follows crt-power-on (650 ms): relay click -> degauss thump -> raster bloom -> rising whine.
+  function playPowerOn(): void {
+    const ac = crtAudioContext();
+    if (!ac) return;
+    stopCrtNodes();
+    const t = ac.currentTime + 0.01;
+
+    const click = keepNode(ac.createBufferSource());
+    click.buffer = noiseBuffer(ac, 0.03);
+    const clickBp = keepNode(ac.createBiquadFilter());
+    clickBp.type = 'bandpass';
+    clickBp.frequency.value = 2600;
+    clickBp.Q.value = 1.3;
+    const clickGain = keepNode(ac.createGain());
+    clickGain.gain.setValueAtTime(0.0001, t);
+    clickGain.gain.exponentialRampToValueAtTime(0.08, t + 0.004);
+    clickGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.03);
+    click.connect(clickBp).connect(clickGain).connect(ac.destination);
+    click.start(t);
+    click.stop(t + 0.035);
+
+    const thump = keepNode(ac.createOscillator());
+    thump.type = 'sine';
+    thump.frequency.setValueAtTime(120, t);
+    thump.frequency.exponentialRampToValueAtTime(52, t + 0.2);
+    const thumpGain = keepNode(ac.createGain());
+    thumpGain.gain.setValueAtTime(0.0001, t);
+    thumpGain.gain.exponentialRampToValueAtTime(0.1, t + 0.02);
+    thumpGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
+    thump.connect(thumpGain).connect(ac.destination);
+    thump.start(t);
+    thump.stop(t + 0.42);
+
+    const bloom = keepNode(ac.createBufferSource());
+    bloom.buffer = noiseBuffer(ac, 0.36);
+    const bloomBp = keepNode(ac.createBiquadFilter());
+    bloomBp.type = 'bandpass';
+    bloomBp.Q.value = 0.7;
+    bloomBp.frequency.setValueAtTime(900, t + 0.16);
+    bloomBp.frequency.exponentialRampToValueAtTime(3200, t + 0.46);
+    const bloomGain = keepNode(ac.createGain());
+    bloomGain.gain.setValueAtTime(0.0001, t + 0.14);
+    bloomGain.gain.exponentialRampToValueAtTime(0.03, t + 0.23);
+    bloomGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+    bloom.connect(bloomBp).connect(bloomGain).connect(ac.destination);
+    bloom.start(t + 0.14);
+    bloom.stop(t + 0.52);
+
+    const whine = keepNode(ac.createOscillator());
+    whine.type = 'triangle';
+    whine.frequency.setValueAtTime(1700, t + 0.12);
+    whine.frequency.exponentialRampToValueAtTime(7400, t + 0.55);
+    const whineGain = keepNode(ac.createGain());
+    whineGain.gain.setValueAtTime(0.0001, t + 0.12);
+    whineGain.gain.exponentialRampToValueAtTime(0.042, t + 0.3);
+    whineGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.62);
+    whine.connect(whineGain).connect(ac.destination);
+    whine.start(t + 0.12);
+    whine.stop(t + 0.64);
+  }
+
+  // ~0.45 s, follows crt-power-off (450 ms): relay click -> descending whine + body -> closing pop.
+  function playPowerOff(): void {
+    const ac = crtAudioContext();
+    if (!ac) return;
+    stopCrtNodes();
+    const t = ac.currentTime + 0.005;
+
+    const click = keepNode(ac.createBufferSource());
+    click.buffer = noiseBuffer(ac, 0.025);
+    const clickBp = keepNode(ac.createBiquadFilter());
+    clickBp.type = 'bandpass';
+    clickBp.frequency.value = 2200;
+    clickBp.Q.value = 1.2;
+    const clickGain = keepNode(ac.createGain());
+    clickGain.gain.setValueAtTime(0.0001, t);
+    clickGain.gain.exponentialRampToValueAtTime(0.07, t + 0.004);
+    clickGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.028);
+    click.connect(clickBp).connect(clickGain).connect(ac.destination);
+    click.start(t);
+    click.stop(t + 0.03);
+
+    const whine = keepNode(ac.createOscillator());
+    whine.type = 'triangle';
+    whine.frequency.setValueAtTime(6600, t + 0.02);
+    whine.frequency.exponentialRampToValueAtTime(150, t + 0.34);
+    const whineGain = keepNode(ac.createGain());
+    whineGain.gain.setValueAtTime(0.0001, t + 0.01);
+    whineGain.gain.exponentialRampToValueAtTime(0.048, t + 0.03);
+    whineGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.36);
+    whine.connect(whineGain).connect(ac.destination);
+    whine.start(t + 0.01);
+    whine.stop(t + 0.37);
+
+    const body = keepNode(ac.createOscillator());
+    body.type = 'sine';
+    body.frequency.setValueAtTime(130, t);
+    body.frequency.exponentialRampToValueAtTime(48, t + 0.18);
+    const bodyGain = keepNode(ac.createGain());
+    bodyGain.gain.setValueAtTime(0.0001, t);
+    bodyGain.gain.exponentialRampToValueAtTime(0.075, t + 0.02);
+    bodyGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.26);
+    body.connect(bodyGain).connect(ac.destination);
+    body.start(t);
+    body.stop(t + 0.28);
+
+    const pop = keepNode(ac.createOscillator());
+    pop.type = 'sine';
+    pop.frequency.setValueAtTime(210, t + 0.37);
+    pop.frequency.exponentialRampToValueAtTime(60, t + 0.43);
+    const popGain = keepNode(ac.createGain());
+    popGain.gain.setValueAtTime(0.0001, t + 0.365);
+    popGain.gain.exponentialRampToValueAtTime(0.09, t + 0.375);
+    popGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.445);
+    pop.connect(popGain).connect(ac.destination);
+    pop.start(t + 0.365);
+    pop.stop(t + 0.45);
+  }
+
+  // Mirrors the dialog's power state (open / .is-powering-on / .is-powering-off) to the sounds.
+  function syncPowerSound(): void {
+    if (!dialog) return;
+    const isOpen = dialog.hasAttribute('open');
+    if (isOpen && !powerState.open) {
+      powerState.open = true;
+      powerState.on = false;
+      powerState.off = false;
+    }
+    if (isOpen && !powerState.on) {
+      let missed = false;
+      if (dialog.classList.contains('is-powering-on')) {
+        // Non-reduced-motion open: only play while crt-power-on is still running (slow chunk load -> skip).
+        missed = !dialog.getAnimations().some((anim) => (anim as CSSAnimation).animationName === 'crt-power-on');
+      }
+      if (!missed) {
+        powerState.on = true;
+        playPowerOn();
+      }
+    }
+    if (isOpen && !powerState.off && dialog.classList.contains('is-powering-off')) {
+      powerState.off = true;
+      playPowerOff();
+    }
+    if (!isOpen && powerState.open) {
+      powerState.open = false;
+      if (!powerState.off) {
+        // Reduced-motion close (no power-off animation) still gets the click-off sound.
+        powerState.off = true;
+        playPowerOff();
+      } else {
+        // Animated close finished: whatever is left of the sound must not outlive the dialog.
+        stopCrtNodes();
+      }
+    }
+  }
+
   // ---------- Dialog close / suspend ----------
-  function suspend(): void {
-    clearBootTimers();
+  function halt(): void {
     stopTimer();
     pendingDirs = [];
     swipeStart = null;
-    soundEnabled = false;
-    if (soundBtn) {
-      soundBtn.textContent = '声音：关';
-      soundBtn.setAttribute('aria-pressed', 'false');
-      soundBtn.setAttribute('aria-label', '开启声音');
-    }
     if (audioCtx) {
       try {
         void audioCtx.suspend();
       } catch {
         // Audio teardown is best-effort.
       }
+    }
+  }
+
+  function suspend(): void {
+    halt();
+    soundEnabled = false;
+    if (soundBtn) {
+      soundBtn.textContent = '声音：关';
+      soundBtn.setAttribute('aria-pressed', 'false');
+      soundBtn.setAttribute('aria-label', '开启声音');
     }
     resetRound();
     setState('standby');
@@ -925,5 +1036,13 @@ export function initSnakeTv(root: HTMLElement): SnakeTvController {
   showOverlay('fallback', false);
   root.dataset.snakeReady = 'true';
 
-  return { suspend };
+  if (dialog) {
+    const powerObserver = new MutationObserver(syncPowerSound);
+    powerObserver.observe(dialog, { attributes: true, attributeFilter: ['open', 'class'] });
+    dialog.addEventListener('close', syncPowerSound);
+    // First open: the dialog was already switched on while this chunk was loading.
+    syncPowerSound();
+  }
+
+  return { halt, suspend };
 }
