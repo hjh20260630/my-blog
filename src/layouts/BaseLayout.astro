@@ -13,6 +13,8 @@ interface Props {
   publishedTime?: Date;
   modifiedTime?: Date;
   noindex?: boolean;
+  /** Homepage only: arm the first-load curtain reveal (v1.12). */
+  curtain?: boolean;
 }
 
 const {
@@ -23,6 +25,7 @@ const {
   publishedTime,
   modifiedTime,
   noindex = false,
+  curtain = false,
 } = Astro.props;
 
 const homeTitle = `${SITE.title} — ${SITE.description}`;
@@ -49,6 +52,32 @@ const resolvedDescription = description ?? SITE.description;
     />
   </head>
   <body>
+    {curtain && (
+      <script is:inline>
+        (function () {
+          var d = document.documentElement;
+          try {
+            if (matchMedia('(prefers-reduced-motion: reduce)').matches || sessionStorage.getItem('lh-curtain')) return;
+            try { sessionStorage.setItem('lh-curtain', '1'); } catch (e2) {}
+            var c = document.createElement('div');
+            c.className = 'curtain';
+            c.setAttribute('aria-hidden', 'true');
+            c.dataset.t0 = String(performance.now());
+            c.innerHTML = '<span class="curtain-word">LIUHUANG</span>';
+            document.body.insertBefore(c, document.body.firstChild);
+            d.classList.add('curtain-armed');
+            setTimeout(function () {
+              d.classList.remove('curtain-armed');
+              if (c.parentNode) c.parentNode.removeChild(c);
+            }, 2100);
+          } catch (e) {
+            d.classList.remove('curtain-armed');
+            var old = document.querySelector('.curtain');
+            if (old && old.parentNode) old.parentNode.removeChild(old);
+          }
+        })();
+      </script>
+    )}
     <a class="skip-link" href="#main">跳到正文</a>
     <SiteHeader />
     <main id="main" class="site-main">

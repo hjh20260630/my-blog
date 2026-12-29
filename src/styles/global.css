@@ -26,11 +26,99 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background-color: var(--color-bg);
+  /* Base paper color comes from <html>; body stays transparent so the v1.12 glow layer (body::before, z-index -1) sits above the paper and below all content. */
   color: var(--color-text);
   font-family: var(--font-sans);
   font-size: var(--text-ui);
   line-height: var(--leading-ui);
+}
+
+/*
+ * v1.12: two very faint ambient glows — top-left sky blue, top-right purple.
+ * Pure CSS, static (no animation), fixed behind the content, zero layout/scroll impact.
+ * Light theme uses half the alpha of dark.
+ */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(600px circle at 0% 0%, rgb(56 189 248 / 0.07), transparent 70%),
+    radial-gradient(560px circle at 100% 0%, rgb(168 85 247 / 0.06), transparent 70%);
+}
+
+[data-theme="dark"] body::before {
+  background:
+    radial-gradient(600px circle at 0% 0%, rgb(56 189 248 / 0.14), transparent 70%),
+    radial-gradient(560px circle at 100% 0%, rgb(168 85 247 / 0.12), transparent 70%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-theme="dark"]) body::before {
+    background:
+      radial-gradient(600px circle at 0% 0%, rgb(56 189 248 / 0.14), transparent 70%),
+      radial-gradient(560px circle at 100% 0%, rgb(168 85 247 / 0.12), transparent 70%);
+  }
+}
+
+/*
+ * v1.12: curtain reveal (homepage first load per session).
+ * The .curtain element and html.curtain-armed are added by the tiny inline script at the
+ * top of <body> (BaseLayout) — without JS nothing is armed and no DOM is injected, so the
+ * page is never hidden or covered. The curtain is a pure CSS animation (holds 0.9 s, then
+ * lifts 0.8 s with cubic-bezier(.76,0,.24,1)) and slides off-screen regardless of the
+ * module script; the inline script removes it and unlocks scrolling after 2.1 s.
+ */
+html.curtain-armed {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
+.curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(62% 46% at 50% 50%, #10241d 0%, #081411 60%, #050b09 100%);
+  color: #eaf6ee;
+  font-family: var(--font-mono);
+  will-change: transform;
+  animation: curtain-lift 800ms cubic-bezier(0.76, 0, 0.24, 1) 900ms both;
+}
+
+.curtain-word {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(12px, 2.4vw, 18px);
+  color: #e9f5ee;
+  font-size: clamp(1.45rem, 6.4vw, 2.6rem);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.46em;
+  text-indent: 0.46em;
+  white-space: nowrap;
+  text-shadow: 0 0 24px rgb(184 255 220 / 22%);
+}
+
+.curtain-word::before {
+  content: "";
+  width: clamp(26px, 5vw, 40px);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgb(233 245 238 / 55%) 50%, transparent);
+}
+
+@keyframes curtain-lift {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-100%);
+  }
 }
 
 ::selection {
@@ -499,6 +587,15 @@ html.motion-js .reveal-pending {
   html.motion-js .reveal-pending {
     opacity: 1 !important;
     translate: none !important;
+  }
+
+  .curtain {
+    display: none !important;
+  }
+
+  html.curtain-armed {
+    overflow: visible;
+    scrollbar-gutter: auto;
   }
 
   *,

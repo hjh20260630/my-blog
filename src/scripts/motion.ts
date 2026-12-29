@@ -1,5 +1,7 @@
 /*
- * v1.11 page motion (no dependencies):
+ * v1.11/v1.12 page motion (no dependencies):
+ * - curtain reveal staircase on the first homepage load of a session (curtain DOM + html.curtain-armed
+ *   come from the tiny inline script in BaseLayout; we only time the content tiers)
  * - one-shot scroll reveal for [data-reveal] elements (fade + 14px rise, IntersectionObserver, once)
  * - pointer-following 3D tilt + shine for .project-item cards on fine pointers
  * Hidden states only exist while this script runs; reduced motion disables everything.
@@ -9,13 +11,19 @@ const root = document.documentElement;
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 const fine = window.matchMedia('(hover: hover) and (pointer: fine)');
 
-// ---------- one-shot reveal ----------
+// ---------- one-shot reveal + curtain staircase ----------
 const revealEls = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal]'));
 const REVEAL_MS = 520;
 const REVEAL_EASE = 'cubic-bezier(0.16, 1, 0.3, 1)';
 const REVEAL_RISE = '0 14px';
 const STAGGER_MS = 70;
+// Curtain: holds 0.9 s, then lifts over 0.8 s (CSS); tiers rise 0.12 s apart starting with the lift.
+const CURTAIN_HOLD = 900;
+const CURTAIN_STEP = 120;
+const CURTAIN_MS = 600;
+const CURTAIN_RISE = '0 20px';
 let revealOn = false;
+let tierAnims: Animation[] = [];
 
 function stagger(el: HTMLElement): number {
   return (Number(el.style.getPropertyValue('--card-index')) || 0) * STAGGER_MS;
@@ -33,10 +41,43 @@ function reveal(el: HTMLElement): void {
   );
 }
 
+function riseTier(el: Element, delay: number): void {
+  if (typeof el.animate !== 'function') return;
+  tierAnims.push(
+    el.animate(
+      [
+        { opacity: 0, translate: CURTAIN_RISE },
+        { opacity: 1, translate: '0 0' },
+      ],
+      { duration: CURTAIN_MS, delay, easing: REVEAL_EASE, fill: 'backwards' },
+    ),
+  );
+}
+
+function playCurtainStaircase(curtain: HTMLElement, firstScreen: HTMLElement[]): void {
+  // All delays are aligned to the moment the inline script armed the curtain (data-t0).
+  const t0 = Number(curtain.dataset.t0) || performance.now();
+  const at = (offset: number): number => Math.max(0, t0 + CURTAIN_HOLD + offset - performance.now());
+  // Tier 1: hero kicker + identity line (0.00 s) · Tier 2: hero name + actions (+0.12 s)
+  for (const el of Array.from(document.querySelectorAll<HTMLElement>('.hero-enter'))) {
+    const index = Number(el.style.getPropertyValue('--enter-index')) || 0;
+    riseTier(el, at(index < 2 ? 0 : CURTAIN_STEP));
+  }
+  // Tier 3: 简介 (+0.24 s) · Tier 4: 项目 heading + cards (+0.36 s, cards keep their 70 ms stagger)
+  for (const el of firstScreen) {
+    const kind = el.dataset.reveal;
+    if (kind === 'summary') riseTier(el, at(CURTAIN_STEP * 2));
+    else if (kind === 'projects-head') riseTier(el, at(CURTAIN_STEP * 3));
+    else riseTier(el, at(CURTAIN_STEP * 3 + stagger(el)));
+  }
+}
+
 function startReveal(): void {
-  if (revealOn || reduced.matches || !revealEls.length || !('IntersectionObserver' in window)) return;
+  if (revealOn || reduced.matches || !('IntersectionObserver' in window)) return;
+  if (!revealEls.length && !root.classList.contains('curtain-armed')) return;
   revealOn = true;
   root.classList.add('motion-js');
+  const vh = window.innerHeight || 1;
   const io = new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
@@ -47,18 +88,26 @@ function startReveal(): void {
     },
     { rootMargin: '0px 0px -7% 0px', threshold: 0.1 },
   );
-  const vh = window.innerHeight || 1;
+  // Measure once up front, before any animation shifts the boxes.
+  const firstScreen: HTMLElement[] = [];
   for (const el of revealEls) {
     const rect = el.getBoundingClientRect();
-    if (rect.top < vh * 0.96 && rect.bottom > 0) reveal(el);
+    if (rect.top < vh * 0.96 && rect.bottom > 0) firstScreen.push(el);
     else {
       el.classList.add('reveal-pending');
       io.observe(el);
     }
   }
+  const curtain = root.classList.contains('curtain-armed')
+    ? document.querySelector<HTMLElement>('.curtain')
+    : null;
+  if (curtain) playCurtainStaircase(curtain, firstScreen);
+  else for (const el of firstScreen) reveal(el);
 }
 
 function stopReveal(): void {
+  for (const anim of tierAnims) anim.cancel();
+  tierAnims = [];
   for (const el of revealEls) {
     el.classList.remove('reveal-pending');
     el.getAnimations().forEach((anim) => anim.cancel());

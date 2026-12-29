@@ -110,9 +110,8 @@ const showLanguage = Boolean(project.language && !tags.includes(project.language
     border-radius: inherit;
     pointer-events: none;
     opacity: 0;
-    background:
-      radial-gradient(220px circle at var(--shine-x, 50%) var(--shine-y, 50%), rgb(255 255 255 / 0.34), transparent 70%),
-      radial-gradient(400px circle at var(--shine-x, 50%) var(--shine-y, 50%), color-mix(in srgb, var(--color-accent) 20%, transparent), transparent 72%);
+    /* v1.12: softened to a single faint white glow (≤10%) following the pointer */
+    background: radial-gradient(220px circle at var(--shine-x, 50%) var(--shine-y, 50%), rgb(255 255 255 / 0.1), transparent 70%);
     transition: opacity 320ms var(--ease-standard);
   }
 

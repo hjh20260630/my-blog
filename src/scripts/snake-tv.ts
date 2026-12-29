@@ -383,9 +383,15 @@ export function initSnakeTv(root: HTMLElement): SnakeTvController {
     context.fillStyle = palette.grid;
     for (let i = 1; i < GRID_COLS; i++) context.fillRect(i * unit, 0, 1, height);
     for (let j = 1; j < GRID_ROWS; j++) context.fillRect(0, j * unit, width, 1);
-    context.strokeStyle = palette.border;
-    context.lineWidth = 2;
-    context.strokeRect(1, 1, width - 2, height - 2);
+    // v1.12: soft board edge — a thin mint/white gradient fading to transparent instead of a solid outline.
+    const edge = Math.max(1, Math.round((1.5 * width) / Math.max(1, stage!.clientWidth)));
+    const edgeFill = context.createLinearGradient(0, 0, width, height);
+    edgeFill.addColorStop(0, rgba(palette.primaryStrong, 0.4));
+    edgeFill.addColorStop(0.38, rgba(palette.primary, 0.14));
+    edgeFill.addColorStop(1, rgba(palette.primary, 0));
+    context.strokeStyle = edgeFill;
+    context.lineWidth = edge;
+    context.strokeRect(edge / 2, edge / 2, width - edge, height - edge);
 
     context.setTransform(unit, 0, 0, unit, 0, 0);
     for (let i = snake.length - 1; i >= 0; i--) {
