@@ -462,12 +462,6 @@ body,
 
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    .reveal {
-      animation: reveal-up var(--motion-reveal) var(--ease-enter) both;
-      animation-timeline: view();
-      animation-range: entry 0% cover 28%;
-    }
-
     .section-head::before {
       transform: scaleX(0.2);
       transform-origin: left;
@@ -478,15 +472,14 @@ body,
   }
 }
 
-@keyframes reveal-up {
-  from {
-    opacity: 0;
-    transform: translateY(var(--motion-reveal-offset));
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+/*
+ * v1.11: JS-driven one-shot scroll reveal (src/scripts/motion.ts).
+ * The hidden state is added by JS only (html.motion-js + .reveal-pending), so without
+ * JavaScript every section and card stays fully visible.
+ */
+html.motion-js .reveal-pending {
+  opacity: 0;
+  translate: 0 14px;
 }
 
 @keyframes line-expand {
@@ -501,6 +494,11 @@ body,
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  html.motion-js .reveal-pending {
+    opacity: 1 !important;
+    translate: none !important;
   }
 
   *,

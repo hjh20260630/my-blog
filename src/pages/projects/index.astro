@@ -25,7 +25,7 @@ const projects = getAllProjects();
     {projects.length > 0 ? (
       <ul class="projects-grid" aria-label="项目列表">
         {projects.map((project, index) => (
-          <ProjectCard project={project} index={index} headingLevel="h2" />
+          <ProjectCard project={project} index={index} headingLevel="h2" reveal />
         ))}
       </ul>
     ) : (
@@ -33,6 +33,10 @@ const projects = getAllProjects();
     )}
   </div>
 </BaseLayout>
+
+<script>
+  import '../../scripts/motion';
+</script>
 
 <style>
   .projects-head {

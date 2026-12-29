@@ -7,16 +7,18 @@ interface Props {
   headingLevel?: 'h2' | 'h3';
   /** Homepage easter egg: show the snake-TV launcher button beside the card link. */
   playable?: boolean;
+  /** One-shot scroll reveal (JS-driven; content stays visible without JS). */
+  reveal?: boolean;
 }
 
-const { project, index, headingLevel = 'h3', playable = false } = Astro.props;
+const { project, index, headingLevel = 'h3', playable = false, reveal = false } = Astro.props;
 const Heading = headingLevel;
 const number = String(index + 1).padStart(2, '0');
 const tags = project.tags ?? [];
 const showLanguage = Boolean(project.language && !tags.includes(project.language));
 ---
 
-<li class="project-item" style={`--card-index: ${index}`}>
+<li class="project-item" style={`--card-index: ${index}`} data-reveal={reveal ? 'card' : undefined}>
   <a
     class="project-card"
     href={project.repoUrl}
@@ -61,6 +63,67 @@ const showLanguage = Boolean(project.language && !tags.includes(project.language
     display: flex;
     min-width: 0;
     list-style: none;
+    isolation: isolate;
+  }
+
+  /* v1.11: 3D tilt + pointer-following shine (html.tilt-ready is set by JS on fine pointers) */
+  :global(html.tilt-ready) .project-item {
+    transition: transform 420ms var(--ease-enter);
+    will-change: transform;
+  }
+
+  :global(html.tilt-ready) .project-item.is-tilting {
+    z-index: 2;
+    transition: transform 90ms linear;
+    transform: perspective(900px) translateY(var(--motion-card-lift)) rotateX(var(--tilt-x, 0deg))
+      rotateY(var(--tilt-y, 0deg)) scale(1.008);
+  }
+
+  /* Soft elevation shadow layer behind the card; fades in via opacity while tilting. */
+  :global(html.tilt-ready) .project-item::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: var(--radius-md);
+    box-shadow: 0 24px 44px -18px rgb(20 16 10 / 0.3), 0 8px 18px -10px rgb(20 16 10 / 0.16);
+    opacity: 0;
+    transition: opacity 320ms var(--ease-standard);
+    pointer-events: none;
+  }
+
+  :global(html.tilt-ready) .project-item.is-tilting::before {
+    opacity: 1;
+  }
+
+  :global(html.tilt-ready) .project-card {
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  /* Pointer-following highlight: sits above the card surface, below its content (text stays crisp). */
+  :global(html.tilt-ready) .project-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background:
+      radial-gradient(220px circle at var(--shine-x, 50%) var(--shine-y, 50%), rgb(255 255 255 / 0.34), transparent 70%),
+      radial-gradient(400px circle at var(--shine-x, 50%) var(--shine-y, 50%), color-mix(in srgb, var(--color-accent) 20%, transparent), transparent 72%);
+    transition: opacity 320ms var(--ease-standard);
+  }
+
+  :global(html.tilt-ready) .project-item.is-tilting .project-card::after {
+    opacity: 1;
+  }
+
+  /* The lift is handled by the tilting list item, so the card link itself stays untranslated. */
+  :global(html.tilt-ready) .project-card:hover,
+  :global(html.tilt-ready) .project-card:active {
+    transform: none;
   }
 
   /* v1.9: snake-TV easter-egg launcher (sibling of the card link, never nested inside <a>) */
@@ -319,6 +382,23 @@ const showLanguage = Boolean(project.language && !tags.includes(project.language
       transition: none !important;
     }
 
+    .project-item {
+      opacity: 1 !important;
+      translate: none !important;
+    }
+
+    .project-item,
+    .project-item.is-tilting {
+      transform: none !important;
+      transition: none !important;
+      will-change: auto;
+    }
+
+    .project-item::before,
+    .project-card::after {
+      display: none;
+    }
+
     .tv-launch,
     .project-item:hover .tv-launch,
     .project-item:focus-within .tv-launch,
@@ -334,28 +414,6 @@ const showLanguage = Boolean(project.language && !tags.includes(project.language
     .project-card:hover .arrow,
     .project-card:focus-visible .arrow {
       transform: none;
-    }
-  }
-
-  @supports (animation-timeline: view()) {
-    @media (prefers-reduced-motion: no-preference) {
-      .project-item {
-        animation: card-reveal var(--motion-reveal) var(--ease-enter) both;
-        animation-delay: calc(var(--card-index) * var(--motion-stagger));
-        animation-timeline: view();
-        animation-range: entry 0% cover 30%;
-      }
-    }
-  }
-
-  @keyframes card-reveal {
-    from {
-      opacity: 0;
-      transform: translateY(var(--motion-reveal-offset));
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
     }
   }
 </style>
