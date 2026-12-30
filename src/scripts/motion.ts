@@ -1,10 +1,12 @@
 /*
- * v1.11–v1.15 page motion (no dependencies):
- * - homepage curtain entry (first load per session): the DOM + html.curtain-armed come from the tiny
- *   inline script in BaseLayout. v1.15 is two-stage: an idle curtain (slow drifting motes + "click or
- *   scroll to enter" hint, auto after 4.5 s) waits for a click / wheel / touch / key trigger, then
- *   dissolves into short-lived canvas particles (0.8 s) that drift toward the two ambient light
- *   sources while the content staircase rises; the backdrop and glows fade on the same easing curve
+ * v1.11–v1.16 page motion (no dependencies):
+ * - homepage curtain intro (first load per session; DOM + html.curtain-armed come from the tiny
+ *   inline script in BaseLayout). v1.16 has three stages sharing ONE particle batch (sampled once
+ *   from LIUHUANG): (0) scattered stars gather into the word over 0.9 s, (1) the particle word idles
+ *   with a faint breathing glow for up to 4.5 s (no hint text; click / touch / wheel / touch scroll
+ *   / a non-Esc key or the auto timer triggers — armed once the gather completes), (2) the same
+ *   particles dissolve over 1.4 s drifting toward the two ambient light sources while the content
+ *   staircase rises and the backdrop + glows fade on the same easing curve.
  * - one-shot scroll reveal for [data-reveal] elements (fade + 14px rise, IntersectionObserver, once)
  * - pointer-following 3D tilt + shine for .project-item cards on fine pointers
  * Hidden states only exist while this script runs; reduced motion disables everything.
@@ -21,10 +23,11 @@ const REVEAL_MS = 520;
 const REVEAL_EASE = 'cubic-bezier(0.16, 1, 0.3, 1)';
 const REVEAL_RISE = '0 14px';
 const STAGGER_MS = 70;
-// v1.15 timing (all relative to the trigger moment t1): the curtain idles up to 4.5 s, then the
-// particle dissolve runs 0.8 s; content tiers start rising 150 ms after the trigger and step 80 ms
-// apart. The rise uses the same easing curve as the particles (cubic-bezier(0.33, 1, 0.68, 1) == JS
-// easeOutCubic below) and 760 ms so the last tier settles at t1 + 1.15 s.
+// v1.16 curtain timing: gather 0.9 s from t0 → idle up to 4.5 s → dissolve 1.4 s from the trigger
+// moment t1. Content tiers still start rising at t1+150 ms, step 80 ms apart, rise for 760 ms on
+// the same easing as the particles (cubic-bezier(0.33, 1, 0.68, 1) == JS easeOutCubic below), so
+// the last tier settles at t1 + 1.15 s; finish() removes everything at t1 + ~1.4 s.
+const ASSEMBLE_MS = 900;
 const IDLE_MS = 4500;
 const STAIR_DELAY = 150;
 const CURTAIN_STEP = 80;
@@ -81,12 +84,12 @@ function playCurtainStaircase(firstScreen: HTMLElement[], triggerAt: number): vo
   }
 }
 
-// ---------- v1.13–v1.15 curtain particles ----------
+// ---------- v1.13–v1.16 curtain particles ----------
 const CURTAIN_WORD = 'LIUHUANG';
-const DISSOLVE_MS = 800;
+const DISSOLVE_MS = 1400;
 const MAX_DPR = 1.5;
-const IDLE_DESKTOP = 170;
-const IDLE_MOBILE = 100;
+const DUST_DESKTOP = 36;
+const DUST_MOBILE = 22;
 // Palette: sky-blue / purple / mint / soft white, matching the two ambient glow sources (top-left
 // blue `#38bdf8`, top-right purple `#a855f7`). Particles are grouped by colour index for batching.
 const FILLS = ['#eaf6ee', '#f4fffa', '#b8ffdc', '#7dd3fc', '#38bdf8', '#c4b5fd', '#c084fc', '#8fe6cc'];
@@ -95,64 +98,60 @@ const BLUE_TEXT = [0, 0, 2, 3, 3, 1];
 const PURPLE_TEXT = [0, 0, 2, 5, 6, 1];
 const BLUE_DUST = [3, 3, 4, 2, 7];
 const PURPLE_DUST = [5, 5, 6, 2, 0];
-const IDLE_COLORS = [2, 2, 2, 3, 3, 4, 5, 5, 6, 7, 0];
 
 /**
- * Dissolve particle field (structure of arrays). Positions follow a quadratic drift in the shared
- * eased progress `e = easeOutCubic(u)` toward one of the two glow centres:
- *   x(e) = x0 + ax*e + bx*e²,  y(e) = y0 + ay*e + by*e²
- * Opacity is monotonic: alpha = alpha0 * (1 - e) = alpha0 * (1 - u)^3.
+ * One shared particle batch (structure of arrays) used for all three stages.
+ * - Gather:  pos(eA) = S + aA*eA + bA*eA²  (S = scattered start, eA = easeOutCubic of gather
+ *            progress) landing on the settled position T (glyph pixel for text, settled spot for dust)
+ * - Idle:    pos = T (static), opacity breathes slowly: alpha0 * (0.93 + 0.07·sin(ω·t + φ))
+ * - Dissolve: pos(eD) = T + aD*eD + bD*eD² (short drift toward the blue/purple light source),
+ *            opacity = alpha0 · (1 - eD) = alpha0 · (1 - u)^3  (monotonic fade)
+ * Text particles were sampled once from the LIUHUANG glyph mask (~30%); a few dust motes ride in
+ * the same batch. No second particle set, no re-sampling, no per-frame allocation.
  */
-interface DissolveField {
-  x0: Float32Array;
-  y0: Float32Array;
-  ax: Float32Array;
-  bx: Float32Array;
-  ay: Float32Array;
-  by: Float32Array;
-  delay: Float32Array;
-  dur: Float32Array;
+interface CurtainField {
+  sx: Float32Array;
+  sy: Float32Array;
+  aax: Float32Array;
+  abx: Float32Array;
+  aay: Float32Array;
+  aby: Float32Array;
+  tx: Float32Array;
+  ty: Float32Array;
+  dax: Float32Array;
+  dbx: Float32Array;
+  day: Float32Array;
+  dby: Float32Array;
+  delayA: Float32Array;
+  durA: Float32Array;
+  delayD: Float32Array;
+  durD: Float32Array;
+  phase: Float32Array;
   size: Float32Array;
   alpha: Float32Array;
   groupStart: Int32Array;
   dpr: number;
 }
 
-/** Idle motes (v1.15): slow upward drift + gentle sway + faint breathing, grouped by colour. */
-interface IdleField {
-  x0: Float32Array;
-  y0: Float32Array;
-  amp: Float32Array;
-  freq: Float32Array;
-  phase: Float32Array;
-  speed: Float32Array;
-  size: Float32Array;
-  alpha: Float32Array;
-  groupStart: Int32Array;
-}
-
 interface DraftParticle {
   c: number;
-  x: number;
-  y: number;
-  ax: number;
-  bx: number;
-  ay: number;
-  by: number;
-  delay: number;
-  dur: number;
-  size: number;
-  alpha: number;
-}
-
-interface DraftMote {
-  c: number;
-  x: number;
-  y: number;
-  amp: number;
-  freq: number;
+  sx: number;
+  sy: number;
+  aax: number;
+  abx: number;
+  aay: number;
+  aby: number;
+  tx: number;
+  ty: number;
+  dax: number;
+  dbx: number;
+  day: number;
+  dby: number;
+  delayA: number;
+  durA: number;
+  delayD: number;
+  durD: number;
   phase: number;
-  speed: number;
   size: number;
   alpha: number;
 }
@@ -176,80 +175,13 @@ function mulberry32(seed: number): () => number {
   };
 }
 
-/** Idle motes: ≤170 desktop / ≤100 mobile, tiny, dim, drifting upward with a slow sway. */
-function sampleIdle(vw: number, vh: number): IdleField {
-  const mobile = vw < 640 || coarse.matches;
-  const n = mobile ? IDLE_MOBILE : IDLE_DESKTOP;
-  const rand = mulberry32(((vw * 83492791) ^ (vh * 2971215073) ^ 0x51ed270b) >>> 0);
-  const cx = vw * 0.5;
-  const cy = vh * 0.5;
-  const drafts: DraftMote[] = [];
-  for (let i = 0; i < n; i++) {
-    let x: number;
-    let y: number;
-    if (rand() < 0.55) {
-      // Most motes sit inside the soft central glow of the curtain backdrop.
-      x = cx + (rand() + rand() - 1) * vw * 0.62;
-      y = cy + (rand() + rand() - 1) * vh * 0.46;
-    } else {
-      x = rand() * vw;
-      y = rand() * vh;
-    }
-    x = Math.min(vw, Math.max(0, x));
-    y = Math.min(vh, Math.max(0, y));
-    drafts.push({
-      c: IDLE_COLORS[(rand() * IDLE_COLORS.length) | 0],
-      x,
-      y,
-      amp: 4 + rand() * 11,
-      freq: 0.45 + rand() * 0.9,
-      phase: rand() * Math.PI * 2,
-      speed: 5 + rand() * 11,
-      size: 0.85 + rand() * 1.15,
-      alpha: 0.14 + rand() * 0.28,
-    });
-  }
-  drafts.sort((p, q) => p.c - q.c);
-  const field: IdleField = {
-    x0: new Float32Array(n),
-    y0: new Float32Array(n),
-    amp: new Float32Array(n),
-    freq: new Float32Array(n),
-    phase: new Float32Array(n),
-    speed: new Float32Array(n),
-    size: new Float32Array(n),
-    alpha: new Float32Array(n),
-    groupStart: new Int32Array(GROUPS + 1),
-  };
-  const counts = new Int32Array(GROUPS);
-  for (let i = 0; i < n; i++) {
-    const p = drafts[i];
-    field.x0[i] = p.x;
-    field.y0[i] = p.y;
-    field.amp[i] = p.amp;
-    field.freq[i] = p.freq;
-    field.phase[i] = p.phase;
-    field.speed[i] = p.speed;
-    field.size[i] = p.size;
-    field.alpha[i] = p.alpha;
-    counts[p.c]++;
-  }
-  let acc = 0;
-  for (let g = 0; g < GROUPS; g++) {
-    field.groupStart[g] = acc;
-    acc += counts[g];
-  }
-  field.groupStart[GROUPS] = acc;
-  return field;
-}
-
 /*
- * Rasterise the curtain word (and its thin rule) once; keep ~30% of the glyph pixels (hard particle
- * budget: 1200 desktop / 600 mobile, text + dust) plus halved ambient dust. Every particle drifts a
- * short distance toward the nearest ambient light source (top-left blue or top-right purple) along a
- * gently bowed path. All results are copied into typed arrays before the rAF loop starts.
+ * Rasterise LIUHUANG (and its thin rule) once; keep ~30% of the glyph pixels (desktop target 540 /
+ * mobile 230, total hard cap 1200 / 600) plus a few ambient dust motes. Every particle gets a
+ * scattered start, a curved gather path to its settled position and a short curved dissolve drift
+ * toward the nearer light source. Everything is copied into typed arrays before the rAF loop.
  */
-function sampleDissolve(curtain: HTMLElement, word: HTMLElement | null, vw: number, vh: number): DissolveField | null {
+function sampleCurtainField(curtain: HTMLElement, word: HTMLElement | null, vw: number, vh: number): CurtainField | null {
   const textNode = word?.firstChild;
   if (!curtain.isConnected || !word || !textNode || textNode.nodeType !== 3) return null;
   const dpr = Math.min(MAX_DPR, Math.max(1, window.devicePixelRatio || 1));
@@ -288,7 +220,7 @@ function sampleDissolve(curtain: HTMLElement, word: HTMLElement | null, vw: numb
   mctx.fillStyle = grad;
   mctx.fillRect(lineX, lineY, lineW, 1);
 
-  // Text: draw it where the DOM text sits so particles start exactly on the letters.
+  // Text: draw it where the DOM text sits so the settled particles land exactly on the letters.
   mctx.fillStyle = '#fff';
   mctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
   mctx.textAlign = 'left';
@@ -337,98 +269,161 @@ function sampleDissolve(curtain: HTMLElement, word: HTMLElement | null, vw: numb
   if (!candX.length) return null;
 
   // Budget: desktop 1200 / mobile 600 particles in total; text keeps ~30% of v1.13's count
-  // (540 / 230) and dust is halved (240–480 / 180–250); the total is hard-clamped to the budget.
+  // (540 / 230) and a few dust motes share the same batch; total is hard-clamped to the budget.
   const mobile = vw < 640 || coarse.matches;
   const cap = mobile ? 600 : 1200;
   const textTarget = mobile ? 230 : 540;
-  const area = vw * vh;
-  const rawDust = mobile ? Math.round(area / 1400) : Math.round(area / 2300);
-  const dustTarget = Math.min(cap, mobile ? Math.min(250, Math.max(180, rawDust)) : Math.min(480, Math.max(240, rawDust)));
+  const dustTarget = mobile ? DUST_MOBILE : DUST_DESKTOP;
   const textCap = Math.max(0, Math.min(textTarget, cap - dustTarget));
   const pick = Math.min(1, textCap / candX.length);
 
   const cx = vw * 0.5;
   const cy = vh * 0.5;
-  // Short drift lengths scale with the viewport (desktop 1.0, narrow screens down to 0.62).
+  // Scattered start region: a wide ellipse around the word (centre of the screen).
+  const scatterX = Math.min(vw * 0.42, 520);
+  const scatterY = Math.min(vh * 0.32, 280);
+  // Short dissolve drift lengths scale with the viewport (desktop 1.0, narrow screens down to .62).
   const driftScale = Math.min(1, Math.max(0.62, vw / 1280));
   const drafts: DraftParticle[] = [];
 
-  const pushDraft = (c: number, x: number, y: number, left: boolean, len: number, delay: number, size: number, alpha: number): void => {
-    // Direction toward the chosen glow centre: top-left (0, 0) blue or top-right (vw, 0) purple.
-    let vx = (left ? 0 : vw) - x;
-    let vy = -y;
+  const clampX = (v: number): number => Math.min(vw - 8, Math.max(8, v));
+  const clampY = (v: number): number => Math.min(vh - 8, Math.max(8, v));
+  const scatterPoint = (ax: number, ay: number, minDist: number): [number, number] => {
+    let px = cx;
+    let py = cy;
+    for (let k = 0; k < 4; k++) {
+      const th = rand() * Math.PI * 2;
+      const rad = Math.sqrt(rand());
+      px = clampX(cx + Math.cos(th) * scatterX * rad);
+      py = clampY(cy + Math.sin(th) * scatterY * rad);
+      const dx = px - ax;
+      const dy = py - ay;
+      if (dx * dx + dy * dy >= minDist * minDist) break;
+    }
+    return [px, py];
+  };
+
+  const pushDraft = (
+    c: number,
+    sx: number,
+    sy: number,
+    tx: number,
+    ty: number,
+    gatherBow: number,
+    delayA: number,
+    left: boolean,
+    driftLen: number,
+    driftBow: number,
+    delayD: number,
+    phase: number,
+    size: number,
+    alpha: number,
+  ): void => {
+    // Gather path: scattered start → settled target with a gentle perpendicular bow (arc).
+    const gx = tx - sx;
+    const gy = ty - sy;
+    const chord = Math.sqrt(gx * gx + gy * gy) || 1;
+    const sign = rand() < 0.5 ? -1 : 1;
+    const bow = sign * (chord * gatherBow + 6);
+    const qx = (sx + tx) * 0.5 - (gy / chord) * bow;
+    const qy = (sy + ty) * 0.5 + (gx / chord) * bow;
+    // Dissolve path: settled position → short drift toward the chosen light source (top-left blue
+    // at (0,0) or top-right purple at (vw,0)), bowed slightly.
+    let vx = (left ? 0 : vw) - tx;
+    let vy = -ty;
     const d = Math.sqrt(vx * vx + vy * vy) || 1;
     vx /= d;
     vy /= d;
-    const x1 = x + vx * len;
-    const y1 = y + vy * len;
-    // Small perpendicular bow so the drift curves gently instead of running in straight lines.
-    const bow = (rand() * 2 - 1) * (3 + rand() * 8) * driftScale;
-    const qx = (x + x1) * 0.5 - vy * bow;
-    const qy = (y + y1) * 0.5 + vx * bow;
+    const x1 = tx + vx * driftLen;
+    const y1 = ty + vy * driftLen;
+    const q2x = (tx + x1) * 0.5 - vy * driftBow;
+    const q2y = (ty + y1) * 0.5 + vx * driftBow;
     drafts.push({
       c,
-      x,
-      y,
-      ax: 2 * (qx - x),
-      bx: x - 2 * qx + x1,
-      ay: 2 * (qy - y),
-      by: y - 2 * qy + y1,
-      delay,
-      dur: DISSOLVE_MS - delay,
+      sx,
+      sy,
+      aax: 2 * (qx - sx),
+      abx: sx - 2 * qx + tx,
+      aay: 2 * (qy - sy),
+      aby: sy - 2 * qy + ty,
+      tx,
+      ty,
+      dax: 2 * (q2x - tx),
+      dbx: tx - 2 * q2x + x1,
+      day: 2 * (q2y - ty),
+      dby: ty - 2 * q2y + y1,
+      delayA,
+      durA: ASSEMBLE_MS - delayA,
+      delayD,
+      durD: DISSOLVE_MS - delayD,
+      phase,
       size,
       alpha,
     });
   };
 
-  // Text particles: start on the thinned glyph pixels and drift toward the nearer light source.
-  for (let i = 0; i < candX.length && drafts.length < textCap; i++) {
+  // Text particles: start scattered around the word, gather onto the thinned glyph pixels.
+  let textCount = 0;
+  for (let i = 0; i < candX.length && textCount < textCap; i++) {
     if (pick < 1 && rand() > pick) continue;
-    const x = rx + candX[i] + (rand() - 0.5) * 0.8;
-    const y = ry + candY[i] + (rand() - 0.5) * 0.8;
-    const left = x < cx ? rand() > 0.08 : rand() < 0.08;
+    const tx = clampX(rx + candX[i] + (rand() - 0.5) * 0.8);
+    const ty = clampY(ry + candY[i] + (rand() - 0.5) * 0.8);
+    const [sx, sy] = scatterPoint(tx, ty, 26);
+    const left = tx < cx ? rand() > 0.08 : rand() < 0.08;
     const table = left ? BLUE_TEXT : PURPLE_TEXT;
     pushDraft(
       table[(rand() * table.length) | 0],
-      x,
-      y,
+      sx,
+      sy,
+      tx,
+      ty,
+      0.08 + rand() * 0.2,
+      rand() * 140,
       left,
       (26 + rand() * 48) * driftScale,
-      rand() * 50,
-      1.15 + rand() * 0.8,
-      Math.min(1, 0.72 + (candA[i] / 255) * 0.34),
+      (rand() * 2 - 1) * (3 + rand() * 8) * driftScale,
+      rand() * 60,
+      rand() * Math.PI * 2,
+      1.45 + rand() * 0.85,
+      Math.min(1, 0.88 + (candA[i] / 255) * 0.2),
     );
+    textCount++;
   }
 
-  // Ambient dust: a few motes, mostly around the central glow, pulled toward the same two sources.
-  const textCount = drafts.length;
-  const dustCount = Math.max(0, Math.min(dustTarget, cap - textCount));
+  // A few ambient dust motes ride in the same batch (same arrays, same rAF loop).
+  const dustCount = Math.max(0, Math.min(dustTarget, cap - drafts.length));
   for (let i = 0; i < dustCount; i++) {
-    let x: number;
-    let y: number;
-    if (rand() < 0.45) {
-      x = cx + (rand() + rand() - 1) * vw * 0.62;
-      y = cy + (rand() + rand() - 1) * vh * 0.46;
+    let sx: number;
+    let sy: number;
+    if (rand() < 0.5) {
+      sx = clampX(cx + (rand() + rand() - 1) * scatterX * 1.05);
+      sy = clampY(cy + (rand() + rand() - 1) * scatterY * 1.05);
     } else {
-      x = rand() * vw;
-      y = rand() * vh;
+      sx = clampX(cx + Math.cos(rand() * Math.PI * 2) * scatterX * Math.sqrt(rand()));
+      sy = clampY(cy + Math.sin(rand() * Math.PI * 2) * scatterY * Math.sqrt(rand()));
     }
-    x = Math.min(vw, Math.max(0, x));
-    y = Math.min(vh, Math.max(0, y));
-    const gx = (x - cx) / (vw * 0.5);
-    const gy = (y - cy) / (vh * 0.38);
+    const tx = clampX(sx + (cx - sx) * (0.04 + rand() * 0.06) + (rand() * 2 - 1) * 10);
+    const ty = clampY(sy + (cy - sy) * (0.03 + rand() * 0.05) + (rand() * 2 - 1) * 8 - rand() * 10);
+    const gx = (tx - cx) / (vw * 0.5);
+    const gy = (ty - cy) / (vh * 0.38);
     const glow = Math.min(1, Math.sqrt(gx * gx + gy * gy));
-    const left = x < cx ? rand() > 0.1 : rand() < 0.1;
+    const left = tx < cx ? rand() > 0.1 : rand() < 0.1;
     const table = left ? BLUE_DUST : PURPLE_DUST;
     pushDraft(
       table[(rand() * table.length) | 0],
-      x,
-      y,
+      sx,
+      sy,
+      tx,
+      ty,
+      0.06 + rand() * 0.1,
+      rand() * 220,
       left,
       (20 + rand() * 44) * driftScale,
-      20 + rand() * 110,
-      1.0 + rand() * 1.5,
-      (0.26 + 0.3 * (1 - glow)) * (0.7 + rand() * 0.5),
+      (rand() * 2 - 1) * (3 + rand() * 8) * driftScale,
+      40 + rand() * 180,
+      rand() * Math.PI * 2,
+      1.0 + rand() * 1.3,
+      (0.2 + 0.25 * (1 - glow)) * (0.7 + rand() * 0.5),
     );
   }
 
@@ -437,15 +432,24 @@ function sampleDissolve(curtain: HTMLElement, word: HTMLElement | null, vw: numb
   drafts.length = n;
   drafts.sort((p, q) => p.c - q.c);
 
-  const field: DissolveField = {
-    x0: new Float32Array(n),
-    y0: new Float32Array(n),
-    ax: new Float32Array(n),
-    bx: new Float32Array(n),
-    ay: new Float32Array(n),
-    by: new Float32Array(n),
-    delay: new Float32Array(n),
-    dur: new Float32Array(n),
+  const f: CurtainField = {
+    sx: new Float32Array(n),
+    sy: new Float32Array(n),
+    aax: new Float32Array(n),
+    abx: new Float32Array(n),
+    aay: new Float32Array(n),
+    aby: new Float32Array(n),
+    tx: new Float32Array(n),
+    ty: new Float32Array(n),
+    dax: new Float32Array(n),
+    dbx: new Float32Array(n),
+    day: new Float32Array(n),
+    dby: new Float32Array(n),
+    delayA: new Float32Array(n),
+    durA: new Float32Array(n),
+    delayD: new Float32Array(n),
+    durD: new Float32Array(n),
+    phase: new Float32Array(n),
     size: new Float32Array(n),
     alpha: new Float32Array(n),
     groupStart: new Int32Array(GROUPS + 1),
@@ -454,44 +458,52 @@ function sampleDissolve(curtain: HTMLElement, word: HTMLElement | null, vw: numb
   const counts = new Int32Array(GROUPS);
   for (let i = 0; i < n; i++) {
     const p = drafts[i];
-    field.x0[i] = p.x;
-    field.y0[i] = p.y;
-    field.ax[i] = p.ax;
-    field.bx[i] = p.bx;
-    field.ay[i] = p.ay;
-    field.by[i] = p.by;
-    field.delay[i] = p.delay;
-    field.dur[i] = p.dur;
-    field.size[i] = p.size;
-    field.alpha[i] = p.alpha;
+    f.sx[i] = p.sx;
+    f.sy[i] = p.sy;
+    f.aax[i] = p.aax;
+    f.abx[i] = p.abx;
+    f.aay[i] = p.aay;
+    f.aby[i] = p.aby;
+    f.tx[i] = p.tx;
+    f.ty[i] = p.ty;
+    f.dax[i] = p.dax;
+    f.dbx[i] = p.dbx;
+    f.day[i] = p.day;
+    f.dby[i] = p.dby;
+    f.delayA[i] = p.delayA;
+    f.durA[i] = p.durA;
+    f.delayD[i] = p.delayD;
+    f.durD[i] = p.durD;
+    f.phase[i] = p.phase;
+    f.size[i] = p.size;
+    f.alpha[i] = p.alpha;
     counts[p.c]++;
   }
   let acc = 0;
   for (let g = 0; g < GROUPS; g++) {
-    field.groupStart[g] = acc;
+    f.groupStart[g] = acc;
     acc += counts[g];
   }
-  field.groupStart[GROUPS] = acc;
-  return field;
+  f.groupStart[GROUPS] = acc;
+  return f;
 }
 
 /*
- * v1.15 two-stage curtain controller.
- * Stage 1 (idle): idle motes drift on the shared canvas; the hint breathes. Any of click / touch,
- * wheel, touch scroll, a non-Esc key or the 4.5 s auto timer triggers.
- * Stage 2 (dissolve, 0.8 s from the trigger): backdrop + glows fade via CSS `curtain-release`,
- * text particles drift toward the light sources, content tiers rise from t1+150 ms, then finish()
- * removes the canvas/curtain and unlocks scrolling.
+ * v1.16 curtain controller: gather (0.9 s from t0) → idle (up to 4.5 s; interactions and the auto
+ * timer are armed once the gather completes) → dissolve (1.4 s from the trigger t1).
+ * All stages share the same CurtainField and canvas; finish() removes everything and unlocks.
  */
 function setupCurtain(curtain: HTMLElement, firstScreen: HTMLElement[]): void {
   if (curtainCleanup || !curtain.isConnected) return;
-  const idleStart = Number(curtain.dataset.t0) || performance.now();
+  const t0 = Number(curtain.dataset.t0) || performance.now();
+  const idleAt = t0 + ASSEMBLE_MS;
   const word = curtain.querySelector<HTMLElement>('.curtain-word');
   let alive = true;
   let raf = 0;
   let timer = 0;
   let hardStop = 0;
   let watchdog = 0;
+  let armTimer = 0;
   let autoTimer = 0;
   let rafBroken = false;
   let triggered = false;
@@ -500,8 +512,7 @@ function setupCurtain(curtain: HTMLElement, firstScreen: HTMLElement[]): void {
   let triggersOn = false;
   let canvas: HTMLCanvasElement | null = null;
   let ctx: CanvasRenderingContext2D | null = null;
-  let field: DissolveField | null = null;
-  let idle: IdleField | null = null;
+  let field: CurtainField | null = null;
   let vw = 0;
   let vh = 0;
   let wordHidden = false;
@@ -513,11 +524,13 @@ function setupCurtain(curtain: HTMLElement, firstScreen: HTMLElement[]): void {
     if (timer) clearTimeout(timer);
     if (hardStop) clearTimeout(hardStop);
     if (watchdog) clearTimeout(watchdog);
+    if (armTimer) clearTimeout(armTimer);
     if (autoTimer) clearTimeout(autoTimer);
     raf = 0;
     timer = 0;
     hardStop = 0;
     watchdog = 0;
+    armTimer = 0;
     autoTimer = 0;
     if (triggersOn) removeTriggers();
     document.removeEventListener('visibilitychange', onVisibility);
@@ -529,7 +542,6 @@ function setupCurtain(curtain: HTMLElement, firstScreen: HTMLElement[]): void {
     canvas = null;
     ctx = null;
     field = null;
-    idle = null;
     curtain.remove();
     root.classList.remove('curtain-release', 'curtain-live', 'curtain-armed');
     if (curtainCleanup === finish) curtainCleanup = null;
@@ -545,9 +557,9 @@ function setupCurtain(curtain: HTMLElement, firstScreen: HTMLElement[]): void {
   }
 
   // CSS fallback path (no canvas / 2D / sampling / rAF at setup): the CSS fallback animations idle
-  // for 4.5 s and then fade the curtain + glows; this timer only removes the DOM and unlocks.
+  // for 0.9 s gather + 4.5 s wait and then fade the curtain + glows; this timer only cleans up.
   const deferredCleanup = (): void => {
-    timer = window.setTimeout(finish, Math.max(0, idleStart + IDLE_MS + 700 - performance.now()));
+    timer = window.setTimeout(finish, Math.max(0, t0 + ASSEMBLE_MS + IDLE_MS + DISSOLVE_MS + 80 - performance.now()));
   };
   // Live failures after the trigger (rAF threw / stalled): CSS fades via curtain-release; clean up.
   const fallback = (): void => {
@@ -555,7 +567,7 @@ function setupCurtain(curtain: HTMLElement, firstScreen: HTMLElement[]): void {
       clearTimeout(watchdog);
       watchdog = 0;
     }
-    timer = window.setTimeout(finish, Math.max(0, triggerAt + 860 - performance.now()));
+    timer = window.setTimeout(finish, Math.max(0, triggerAt + DISSOLVE_MS + 80 - performance.now()));
   };
 
   try {
@@ -571,7 +583,7 @@ function setupCurtain(curtain: HTMLElement, firstScreen: HTMLElement[]): void {
     const box = cv.getBoundingClientRect();
     const w = Math.round(box.width) || window.innerWidth || 1;
     const h = Math.round(box.height) || window.innerHeight || 1;
-    const sampled = sampleDissolve(curtain, word, w, h);
+    const sampled = sampleCurtainField(curtain, word, w, h);
     const c2d = sampled ? cv.getContext('2d') : null;
     if (!sampled || !c2d) {
       cv.remove();
@@ -584,7 +596,6 @@ function setupCurtain(curtain: HTMLElement, firstScreen: HTMLElement[]): void {
     vw = w;
     vh = h;
     field = sampled;
-    idle = sampleIdle(w, h);
     canvas = cv;
     ctx = c2d;
     root.classList.add('curtain-live'); // disables the CSS fallback animations; CSS drives the fades
@@ -594,8 +605,10 @@ function setupCurtain(curtain: HTMLElement, firstScreen: HTMLElement[]): void {
     return;
   }
 
-  // Trigger wiring (stage 1 → stage 2). First trigger wins; all listeners are removed afterwards.
+  // Interactions and the 4.5 s auto timer are armed only after the gather has completed (t0+0.9 s),
+  // so clicks during the gather never cause a half-formed dissolve. First trigger wins.
   const beginDissolve = (): void => {
+    if (!alive || triggered) return;
     triggered = true;
     triggerAt = performance.now();
     if (autoTimer) {
@@ -617,7 +630,7 @@ function setupCurtain(curtain: HTMLElement, firstScreen: HTMLElement[]): void {
       },
       Math.max(0, triggerAt + 320 - performance.now()),
     );
-    // Hard stop from the trigger: clears everything by t1 + 0.92 s even if rAF stalls.
+    // Hard stop from the trigger: clears everything by t1 + 1.52 s even if rAF stalls.
     hardStop = window.setTimeout(finish, Math.max(0, triggerAt + DISSOLVE_MS + 120 - performance.now()));
   };
   const onPointer = (e: PointerEvent): void => {
@@ -662,55 +675,70 @@ function setupCurtain(curtain: HTMLElement, firstScreen: HTMLElement[]): void {
     window.removeEventListener('click', onClick, true);
     window.removeEventListener('keydown', onKey, true);
   };
-  addTriggers();
-  // Auto-entry: 4.5 s after the curtain was shown, unless a manual trigger came first.
-  autoTimer = window.setTimeout(
+  armTimer = window.setTimeout(
     () => {
-      autoTimer = 0;
-      if (alive && !triggered) beginDissolve();
+      armTimer = 0;
+      if (!alive) return;
+      addTriggers();
+      // Auto-entry: 4.5 s after the gather completed and the word started idling.
+      autoTimer = window.setTimeout(
+        () => {
+          autoTimer = 0;
+          if (alive && !triggered) beginDissolve();
+        },
+        Math.max(0, idleAt + IDLE_MS - performance.now()),
+      );
     },
-    Math.max(0, idleStart + IDLE_MS - performance.now()),
+    Math.max(0, idleAt - performance.now()),
   );
 
-  // Zero-allocation rAF loop (idle and dissolve share it; typed arrays only, no per-frame objects,
+  // Zero-allocation rAF loop for all three stages (typed arrays only; no per-frame objects,
   // strings or closures; CSS handles the backdrop/glow fades, the loop only draws canvas pixels).
   const frame = (now: number): void => {
-    if (!alive || !ctx) return;
+    if (!alive || !ctx || !field) return;
     try {
+      const f = field;
       if (!triggered) {
-        // Stage 1: slow drifting motes — upward drift with wrap + smooth edge fade, gentle sway,
-        // faint breathing; low alpha so they never compete with LIUHUANG or the hint.
-        if (idle) {
-          const t = Math.max(0, (now - idleStart) / 1000);
-          ctx.clearRect(0, 0, vw, vh);
-          const id = idle;
-          const range = vh + 16;
-          for (let g = 0; g < GROUPS; g++) {
-            ctx.fillStyle = FILLS[g];
-            const end = id.groupStart[g + 1];
-            for (let i = id.groupStart[g]; i < end; i++) {
-              let yy = (id.y0[i] - id.speed[i] * t) % range;
-              if (yy < 0) yy += range;
-              yy -= 8;
-              let edge = 1;
-              if (yy < 12) edge = (yy + 8) * 0.05;
-              else if (yy > vh - 12) edge = (vh + 8 - yy) * 0.05;
-              if (edge <= 0) continue;
-              const ph = id.phase[i];
-              const a = id.alpha[i] * (0.76 + 0.24 * Math.sin(ph * 1.7 + t * 0.8)) * edge;
+        // Stage 0 (gather) / stage 1 (idle): the same particle batch.
+        const tA = now - t0;
+        const assembling = tA < ASSEMBLE_MS;
+        const tIdle = assembling ? 0 : tA - ASSEMBLE_MS;
+        ctx.clearRect(0, 0, vw, vh);
+        for (let g = 0; g < GROUPS; g++) {
+          ctx.fillStyle = FILLS[g];
+          const end = f.groupStart[g + 1];
+          for (let i = f.groupStart[g]; i < end; i++) {
+            const s = f.size[i];
+            if (assembling) {
+              let u = (tA - f.delayA[i]) / f.durA[i];
+              if (u < 0) u = 0;
+              else if (u > 1) u = 1;
+              const q = 1 - u;
+              const e = 1 - q * q * q; // easeOutCubic gather progress (same curve as the fade/rise)
+              const e2 = e * e;
+              const a = f.alpha[i] * (0.25 + 0.75 * u);
               if (a <= 0.015) continue;
-              const xx = id.x0[i] + Math.sin(ph + t * id.freq[i]) * id.amp[i];
-              const s = id.size[i];
-              ctx.globalAlpha = a;
-              ctx.fillRect(xx - s * 0.5, yy - s * 0.5, s, s);
+              ctx.globalAlpha = a > 1 ? 1 : a;
+              ctx.fillRect(f.sx[i] + f.aax[i] * e + f.abx[i] * e2 - s * 0.5, f.sy[i] + f.aay[i] * e + f.aby[i] * e2 - s * 0.5, s, s);
+            } else {
+              // Idle: settled particles stay crisp; only a faint slow breathing of opacity.
+              const a = f.alpha[i] * (0.93 + 0.07 * Math.sin(tIdle * 0.0014 + f.phase[i] * 0.35));
+              if (a <= 0.015) continue;
+              ctx.globalAlpha = a > 1 ? 1 : a;
+              ctx.fillRect(f.tx[i] - s * 0.5, f.ty[i] - s * 0.5, s, s);
             }
           }
-          ctx.globalAlpha = 1;
+        }
+        ctx.globalAlpha = 1;
+        // The particle field replaces the DOM word from the very first frame (no ghosting).
+        if (!wordHidden) {
+          if (word) word.style.opacity = '0';
+          wordHidden = true;
         }
         raf = requestAnimationFrame(frame);
         return;
       }
-      // Stage 2: dissolve.
+      // Stage 2: dissolve (1.4 s from the trigger).
       dissolveStarted = true;
       const T = now - triggerAt;
       if (T >= DISSOLVE_MS) {
@@ -718,55 +746,34 @@ function setupCurtain(curtain: HTMLElement, firstScreen: HTMLElement[]): void {
         return;
       }
       const t = T > 0 ? T : 0;
-      const f = field;
-      if (!f) {
-        finish();
-        return;
-      }
-      const delay = f.delay;
-      const dur = f.dur;
-      const size = f.size;
-      const alpha = f.alpha;
-      const x0 = f.x0;
-      const y0 = f.y0;
-      const ax = f.ax;
-      const bx = f.bx;
-      const ay = f.ay;
-      const by = f.by;
-      // Clear first: each frame only shows the current particle positions (no trails / ghosts).
       ctx.clearRect(0, 0, vw, vh);
       for (let g = 0; g < GROUPS; g++) {
         ctx.fillStyle = FILLS[g];
         const end = f.groupStart[g + 1];
         for (let i = f.groupStart[g]; i < end; i++) {
-          const local = t - delay[i];
+          const local = t - f.delayD[i];
           let fade = 1;
           if (local > 0) {
-            const u = local / dur[i];
+            const u = local / f.durD[i];
             if (u >= 1) continue;
             const q = 1 - u;
             fade = q * q * q; // 1 - easeOutCubic(u), shared curve with the content tiers
           }
-          const a = alpha[i] * fade;
+          const a = f.alpha[i] * fade;
           if (a < 0.02) continue;
           const e = 1 - fade;
           const e2 = e * e;
-          const s = size[i];
-          ctx.globalAlpha = a;
-          ctx.fillRect(x0[i] + ax[i] * e + bx[i] * e2 - s * 0.5, y0[i] + ay[i] * e + by[i] * e2 - s * 0.5, s, s);
+          const s = f.size[i];
+          ctx.globalAlpha = a > 1 ? 1 : a;
+          ctx.fillRect(f.tx[i] + f.dax[i] * e + f.dbx[i] * e2 - s * 0.5, f.ty[i] + f.day[i] * e + f.dby[i] * e2 - s * 0.5, s, s);
         }
       }
       ctx.globalAlpha = 1;
-      // Swap the crisp DOM word for its particles in the same frame.
-      if (!wordHidden) {
-        if (word) word.style.opacity = '0';
-        wordHidden = true;
-      }
       raf = requestAnimationFrame(frame);
     } catch {
       if (triggered) finish();
       else {
-        // Idle drawing failed: keep waiting for click / auto entry with the static curtain.
+        // Drawing failed before any trigger: keep waiting for click / auto entry on the static curtain.
         rafBroken = true;
         raf = 0;
       }
