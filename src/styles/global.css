@@ -64,16 +64,16 @@ body::before {
 }
 
 /*
- * v1.12–v1.21: curtain intro (homepage first load per session).
+ * v1.12–v1.23: curtain intro (homepage first load per session).
  * The .curtain element (word + breathing entry hint) and html.curtain-armed are added by the tiny
  * inline script at the top of <body> (BaseLayout) — without JS nothing is armed and no DOM is
- * injected, so the page is never hidden or covered. v1.21: scattered particles gather into the
- * bigger LIUHUANG over 0.9 s (stage 0); the particle word then idles — desynced per-particle
- * "star swarm" micro-breathing, surrounded by sparse slow dust, with the entry hint breathing
- * below it — for as long as needed (stage 1; NO auto timer: only a click / touch, wheel / touch
- * swipe or a non-Esc key triggers); finally the same particles dissolve outward past the screen
- * edges over ~1.2 s while the backdrop (~1.2 s) and glows (~1.2 s) fade on the same easing curve
- * (cubic-bezier(0.33, 1, 0.68, 1) = JS easeOutCubic). The CSS fallback below is only for a module
+ * injected, so the page is never hidden or covered. v1.23: soft-dot particles (one horizontal
+ * sky-blue → mint-white → purple sweep) gather into LIUHUANG over 0.9 s (stage 0); the word then
+ * idles — synchronized radial breathing, sparse slow dust, breathing entry hint — for as long as
+ * needed (stage 1; NO auto timer: only a click / touch, wheel / touch swipe or a non-Esc key
+ * triggers); finally the particles charge briefly and fly outward past the screen edges over
+ * ~1.2 s while the live script melts the veil as (1-u)^1.6 (t1+40 → t1+1140 ms) and the glows fade
+ * in over 1.2 s on cubic-bezier(0.22, 1, 0.36, 1). The CSS fallback below is only for a module
  * that never runs / fails before taking over: it fades the curtain from 5.4 s (~1.2 s fades); the
  * inline 7.8 s safety timer removes leftover DOM only when <html> is NOT marked .curtain-managed.
  */
@@ -97,7 +97,7 @@ html.curtain-armed body {
  */
 html.curtain-armed body::before {
   opacity: 0;
-  animation: glow-fallback 1200ms cubic-bezier(0.33, 1, 0.68, 1) 5400ms forwards;
+  animation: glow-fallback 1200ms cubic-bezier(0.22, 1, 0.36, 1) 5400ms forwards;
 }
 
 html.curtain-armed.curtain-live body::before {
@@ -107,7 +107,7 @@ html.curtain-armed.curtain-live body::before {
 
 html.curtain-armed.curtain-live.curtain-release body::before {
   opacity: 1;
-  transition: opacity 1200ms cubic-bezier(0.33, 1, 0.68, 1);
+  transition: opacity 1200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .curtain {
@@ -124,17 +124,34 @@ html.curtain-armed.curtain-live.curtain-release body::before {
   font-family: var(--font-mono);
   will-change: opacity;
   /* fallback when motion.ts never runs: gather + idle 5.4 s, then fade out over 1.14 s (+60 ms) */
-  animation: curtain-fallback 1140ms cubic-bezier(0.33, 1, 0.68, 1) 5400ms forwards;
+  animation: curtain-fallback 1140ms cubic-bezier(0.22, 1, 0.36, 1) 5400ms forwards;
 }
 
-/* motion.ts has taken over the exit: CSS only fades the backdrop when the release class lands. */
+/* motion.ts has taken over the exit: the live loop drives inline opacity with the dissolve
+   ((1-u)^1.6, t1+40 → t1+1140 ms); this CSS transition is only applied by the JS fallback() path
+   when rAF breaks/stalls (class .curtain-veil-fallback), so it never competes with inline opacity. */
 html.curtain-live .curtain {
   animation: none;
 }
 
-html.curtain-release .curtain {
+html.curtain-veil-fallback .curtain {
   opacity: 0;
-  transition: opacity 1140ms cubic-bezier(0.33, 1, 0.68, 1) 60ms;
+  transition: opacity 1140ms cubic-bezier(0.22, 1, 0.36, 1) 60ms;
+}
+
+/*
+ * v1.23 dark theme: the veil uses a warm near-black close to the dark page (#1f201e) so the
+ * dissolve reveals the same darkness instead of a greenish block; the light theme keeps the deep
+ * green-black veil that melts toward the warm paper. Both only fade toward transparent.
+ */
+[data-theme="dark"] .curtain {
+  background: radial-gradient(62% 46% at 50% 50%, #20211e 0%, #191a17 60%, #131411 100%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-theme="dark"]) .curtain {
+    background: radial-gradient(62% 46% at 50% 50%, #20211e 0%, #191a17 60%, #131411 100%);
+  }
 }
 
 /* Full-viewport particle layer above the curtain; never intercepts input or focus. */

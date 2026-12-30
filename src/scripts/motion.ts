@@ -1,15 +1,17 @@
 /*
- * v1.11–v1.22 page motion (no dependencies):
+ * v1.11–v1.23 page motion (no dependencies):
  * - homepage curtain intro (first load per session; DOM + html.curtain-armed come from the tiny
- *   inline script in BaseLayout). v1.22 has three stages sharing ONE particle batch (sampled once
- *   from LIUHUANG: outline-priority glyphs + thinned interior + sparse slow environment dust):
- *   (0) particles gather into the bigger word over 0.9 s, (1) the word idles indefinitely with a
- *   synchronized radial breathing around the ink centre (3.0 s sine, ±1.5% scale, tiny per-particle
- *   phase/amplitude micro-variance; environment dust drifts independently) plus a breathing
+ *   inline script in BaseLayout). v1.23 has three stages sharing ONE particle batch (sampled once
+ *   from LIUHUANG: outline-priority glyphs + thinned interior + sparse slow environment dust),
+ *   drawn as soft radial-dot sprites coloured by one horizontal sweep (sky blue → mint white →
+ *   purple): (0) particles gather into the bigger word over 0.9 s, (1) the word idles indefinitely
+ *   with a synchronized radial breathing around the ink centre (3.0 s sine, ±1.5% scale, tiny
+ *   per-particle variance; environment dust drifts independently) plus a breathing
  *   "点击或滚动进入 / CLICK OR SCROLL TO ENTER" hint; a click / touch / wheel / touch scroll or a
- *   non-Esc key triggers (no auto timer), (2) the same particles dissolve outward past the
- *   viewport edges in a staggered, curved, accelerating wave over ~1.2 s while the content
- *   staircase (starting at t1+150 ms) and the backdrop/glow fades run.
+ *   non-Esc key triggers (no auto timer), (2) the same particles charge briefly (glow + radius
+ *   lift), then fly outward past the viewport edges in a brighter staggered arc wave over ~1.2 s
+ *   while the dark veil melts as (1-u)^1.6 and the content staircase (t1+150 ms, 70 ms steps,
+ *   900 ms, cubic-bezier(0.22, 1, 0.36, 1), +24px + light scale) rises with the glow fading in.
  * - one-shot scroll reveal for [data-reveal] elements (fade + 14px rise, IntersectionObserver, once)
  * - pointer-following 3D tilt + shine for .project-item cards on fine pointers
  * Hidden states only exist while this script runs; reduced motion disables everything.
@@ -26,20 +28,21 @@ const REVEAL_MS = 520;
 const REVEAL_EASE = 'cubic-bezier(0.16, 1, 0.3, 1)';
 const REVEAL_RISE = '0 14px';
 const STAGGER_MS = 70;
-// Curtain timing (v1.22): gather 0.9 s from t0 → idle until the user enters (no auto timer: only a
+// Curtain timing (v1.23): gather 0.9 s from t0 → idle until the user enters (no auto timer: only a
 // click / touch / scroll / touch swipe / non-Esc key triggers) → dissolve 1.2 s from the trigger
-// moment t1. Content tiers start rising at t1+150 ms, step 80 ms apart, rise for 760 ms on
-// cubic-bezier(0.33, 1, 0.68, 1) == easeOutCubic, so content is fully in by t1 + 1.15 s while the
-// last particles cross the screen edge; finish() removes everything at t1 + ~1.2 s. CSS fallback
-// (module never takes over) fades the curtain + glows from FALLBACK_IDLE_MS (5.4 s) over ~1.2 s;
-// the inline 7.8 s safety timer only clears non-managed ones.
+// moment t1. Content tiers start rising at t1+150 ms, step 70 ms apart (150/220/290/360), rise for
+// 900 ms on cubic-bezier(0.22, 1, 0.36, 1) with a 24 px lift and a tiny 0.992→1 scale, so the
+// content settles by ~t1+1.26 s while the last particles cross the screen edge; the veil is driven
+// by the dissolve progress and reaches 0 at t1+1140 ms, finish() removes everything at t1+~1.2 s.
+// CSS fallback (module never takes over) fades the curtain + glows from FALLBACK_IDLE_MS (5.4 s)
+// over ~1.2 s; the inline 7.8 s safety timer only clears non-managed ones.
 const ASSEMBLE_MS = 900;
 const FALLBACK_IDLE_MS = 5400;
 const STAIR_DELAY = 150;
-const CURTAIN_STEP = 80;
-const CURTAIN_MS = 760;
-const CURTAIN_RISE = '0 20px';
-const CURTAIN_EASE = 'cubic-bezier(0.33, 1, 0.68, 1)';
+const CURTAIN_STEP = 70;
+const CURTAIN_MS = 900;
+const CURTAIN_RISE = '0 24px';
+const CURTAIN_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
 let revealOn = false;
 let tierAnims: Animation[] = [];
 
@@ -67,8 +70,8 @@ function riseTier(el: Element, delay: number): void {
   tierAnims.push(
     el.animate(
       [
-        { opacity: 0, translate: CURTAIN_RISE },
-        { opacity: 1, translate: '0 0' },
+        { opacity: 0, translate: CURTAIN_RISE, scale: '0.992' },
+        { opacity: 1, translate: '0 0', scale: '1' },
       ],
       { duration: CURTAIN_MS, delay, easing: CURTAIN_EASE, fill: 'backwards' },
     ),
@@ -78,27 +81,27 @@ function riseTier(el: Element, delay: number): void {
 function playCurtainStaircase(firstScreen: HTMLElement[], triggerAt: number): void {
   const base = triggerAt + STAIR_DELAY;
   const at = (offset: number): number => Math.max(0, base + offset - performance.now());
-  // Tier 1: hero kicker + identity line (t1+150) · Tier 2: hero name + actions (+80 ms)
+  // Tier 1: hero kicker + identity line (t1+150) · Tier 2: hero name + actions (+70 ms)
   for (const el of Array.from(document.querySelectorAll<HTMLElement>('.hero-enter'))) {
     const index = Number(el.style.getPropertyValue('--enter-index')) || 0;
     riseTier(el, at(index < 2 ? 0 : CURTAIN_STEP));
   }
-  // Tier 3: 简介 (+160 ms) · Tier 4: 项目 heading + cards (+240 ms, same beat so all settle by 1.15 s)
+  // Tier 3: 简介 (+140 ms) · Tier 4: 项目 heading + cards (+210 ms; all settle by ~t1+1.26 s)
   for (const el of firstScreen) {
     const kind = el.dataset.reveal;
     riseTier(el, at(kind === 'summary' ? CURTAIN_STEP * 2 : CURTAIN_STEP * 3));
   }
 }
 
-// ---------- v1.13–v1.22 curtain particles ----------
+// ---------- v1.13–v1.23 curtain particles ----------
 const CURTAIN_WORD = 'LIUHUANG';
 const DISSOLVE_MS = 1200;
 const MAX_DPR = 1.5;
-// v1.21/1.22 budgets: outline glyph particles first, then thinned interior glyphs, then environment dust
-// (37% of the batch, always within 35–40%). Totals are capped at 1200 desktop / 600 mobile.
+// v1.23 budgets: outline glyph particles first, then thinned interior glyphs (density = 50% of the
+// outline rate), then environment dust at 36% (always kept within 35–40%). Caps 1200 desktop / 600 mobile.
 const CAP_DESKTOP = 1200;
 const CAP_MOBILE = 600;
-const DUST_FRACTION = 0.37;
+const DUST_FRACTION = 0.36;
 // Idle synchronized breathing (v1.22): every glyph particle scales radially around the ink bbox
 // centre by k_i(t) = A_i * 1.5% * (sin(ω t + φ_i) - sin(φ_i)) — one shared 3.0 s sine phase, with
 // only tiny per-particle variance: phase offset φ_i within ±0.15 cycle, amplitude A_i 85–100%.
@@ -107,36 +110,88 @@ const BREATH_T = 3.0;
 const BREATH_OMEGA = (Math.PI * 2) / BREATH_T;
 const BREATH_AMP = 0.015;
 const BREATH_PHI = 0.15 * Math.PI * 2;
-// Palette: sky-blue / purple / mint / soft white, matching the two ambient glow sources (top-left
-// blue `#38bdf8`, top-right purple `#a855f7`). Particles are grouped by colour index for batching.
-const FILLS = ['#eaf6ee', '#f4fffa', '#b8ffdc', '#7dd3fc', '#38bdf8', '#c4b5fd', '#c084fc', '#8fe6cc'];
-const GROUPS = FILLS.length;
-const BLUE_TEXT = [0, 0, 2, 3, 3, 1];
-const PURPLE_TEXT = [0, 0, 2, 5, 6, 1];
-const BLUE_DUST = [3, 3, 4, 2, 7];
-const PURPLE_DUST = [5, 5, 6, 2, 0];
+// v1.23 "stardust outline": every particle is a pre-rendered soft radial-dot sprite. Its colour
+// follows one horizontal sweep across the word (sky blue rgb(56,189,248) → mint/soft white
+// rgb(214,244,255) → purple rgb(168,85,247)), matching the page's two ambient glows. Particles are
+// grouped by colour bucket so each frame draws bucket by bucket with no colour state churn.
+const SPRITE_N = 10;
 const KIND_OUTLINE = 0;
 const KIND_INNER = 1;
 const KIND_DUST = 2;
+
+interface SpriteSet {
+  dots: HTMLCanvasElement[];
+  glow: HTMLCanvasElement;
+}
+
+/** Colour across the sweep: 0 → sky blue, 0.5 → mint white, 1 → purple. */
+function sweepRgb(t: number): [number, number, number] {
+  const u = t < 0 ? 0 : t > 1 ? 1 : t;
+  const a: [number, number, number] = [56, 189, 248];
+  const m: [number, number, number] = [214, 244, 255];
+  const b: [number, number, number] = [168, 85, 247];
+  if (u <= 0.5) {
+    const k = u * 2;
+    return [Math.round(a[0] + (m[0] - a[0]) * k), Math.round(a[1] + (m[1] - a[1]) * k), Math.round(a[2] + (m[2] - a[2]) * k)];
+  }
+  const k = (u - 0.5) * 2;
+  return [Math.round(m[0] + (b[0] - m[0]) * k), Math.round(m[1] + (b[1] - m[1]) * k), Math.round(m[2] + (b[2] - m[2]) * k)];
+}
+
+/** Pre-render the colour dots (solid core, outer ~30% softened to transparent) + one centre glow. */
+function buildSprites(): SpriteSet | null {
+  const dots: HTMLCanvasElement[] = [];
+  for (let i = 0; i < SPRITE_N; i++) {
+    const [r, g, b] = sweepRgb(i / (SPRITE_N - 1));
+    const c = document.createElement('canvas');
+    c.width = 32;
+    c.height = 32;
+    const x = c.getContext('2d');
+    if (!x) return null;
+    const grad = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+    grad.addColorStop(0, `rgba(${r},${g},${b},1)`);
+    grad.addColorStop(0.68, `rgba(${r},${g},${b},0.98)`);
+    grad.addColorStop(0.85, `rgba(${r},${g},${b},0.55)`);
+    grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
+    x.fillStyle = grad;
+    x.beginPath();
+    x.arc(16, 16, 16, 0, Math.PI * 2);
+    x.fill();
+    dots.push(c);
+  }
+  const gc = document.createElement('canvas');
+  gc.width = 128;
+  gc.height = 128;
+  const gx = gc.getContext('2d');
+  if (!gx) return null;
+  const gg = gx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gg.addColorStop(0, 'rgba(230,250,255,0.95)');
+  gg.addColorStop(0.32, 'rgba(190,236,255,0.52)');
+  gg.addColorStop(0.66, 'rgba(140,200,255,0.15)');
+  gg.addColorStop(1, 'rgba(168,85,247,0)');
+  gx.fillStyle = gg;
+  gx.fillRect(0, 0, 128, 128);
+  return { dots, glow: gc };
+}
 
 /**
  * One shared particle batch (structure of arrays) used for all three stages.
  * - Gather:  pos(eA) = S + aA*eA + bA*eA²  (S = scattered start, eA = easeOutCubic of gather
  *            progress) landing on the settled position T (glyph pixel for text, home spot for dust)
- * - Idle:    v1.22 — synchronized radial breathing around the ink bbox centre C. Every glyph
+ * - Idle:    v1.22/1.23 — synchronized radial breathing around the ink bbox centre C. Every glyph
  *            particle moves to T + (T - C) * k_i(t) with k_i(t) = A_i * 0.015 * (sin(ω t + φ_i) -
- *            sin(φ_i)), shared 3.0 s ω, A_i 0.85–1.0, φ_i ∈ ±0.15 cycle (≈±0.94 rad). All gaps
- *            open and close together (desktop outer edge ≈ ±2.9 px); offsets are exactly 0 at
- *            tS = 0. Outline particles are brighter/larger than the thinned interior fill. Dust
- *            never participates: it drifts independently across the screen (slow sways + alpha/size
- *            breathing) and is faded out inside the word keep-out rect.
- * - Dissolve: v1.22 — about 1.2 s: particles leave in a staggered wave (0–15% delay), each along
- *            a radial direction from its letter centre (dust: from the word centre) perturbed
- *            ±35°, with a random curved bow,
- *            easeInQuad progress (gentle loosening first, then accelerating) to a point beyond the
- *            viewport edge (exit distance + 24–110 px margin), fading linearly with progress.
+ *            sin(φ_i)), shared 3.0 s ω, A_i 0.85–1.0, φ_i ∈ ±0.15 cycle (≈±0.94 rad). Dust never
+ *            participates: it drifts independently (slow sways + alpha/size breathing) and is faded
+ *            out inside the word keep-out rect. v1.23: every particle is drawn as a soft radial-dot
+ *            sprite swept sky blue → mint white → purple; outline dots 2.4–3.0 px alpha 1, interior
+ *            dots 0.8× alpha 0.50–0.68.
+ * - Dissolve: v1.23 — ~1.2 s: 0–120 ms charge (glyph alpha → 1, radius ×1.12–1.20, centre glow
+ *            0 → 0.30 → 0 by 380 ms), then staggered 0–150 ms outward flight (±35° from the letter
+ *            centre / word centre for dust, curved bow, duration 0.58–0.96 of the remaining
+ *            window, e = u^1.8, alpha = q^0.55–0.65, radius +10–15%, exit margin 40–160 px) while
+ *            the curtain veil fades as (1-u)^1.6 from t1+40 to t1+1140 ms.
  * Every particle gets all three trajectories up front and keeps the same identity throughout
- * (one set of typed arrays, one rAF loop, no per-frame allocation, DPR ≤ 1.5).
+ * (one set of typed arrays + pre-rendered sprites, one rAF loop, no per-frame allocation, DPR ≤ 1.5).
  */
 interface CurtainField {
   sx: Float32Array;
@@ -171,11 +226,14 @@ interface CurtainField {
   freqX: Float32Array;
   freqY: Float32Array;
   freqA: Float32Array;
-  // Dissolve direction (unit vector, radial ±35° outward) + curved-flight bow fraction.
+  // Dissolve direction (unit vector, radial ±35° outward) + curved-flight bow fraction and
+  // per-particle fade exponent (q^0.55–0.65).
   dux: Float32Array;
   duy: Float32Array;
   dbow: Float32Array;
+  fadeE: Float32Array;
   groupStart: Int32Array;
+  inkW: number;
   dpr: number;
   cxW: number;
   cyW: number;
@@ -214,6 +272,7 @@ interface DraftParticle {
   dux: number;
   duy: number;
   dbow: number;
+  fadeE: number;
 }
 
 let curtainCleanup: (() => void) | null = null;
@@ -238,9 +297,10 @@ function mulberry32(seed: number): () => number {
 /*
  * Rasterise LIUHUANG once from the real DOM text, classify ink pixels as outline (within ~1.5 px
  * of the glyph edge) or interior, then sample outline particles at the full quota and interior
- * particles at half that density inside the 1200 / 600 particle caps, plus environment dust (37%).
- * Every particle gets a scattered start, a curved gather path, a settled spot + idle motion params
- * and a radial outward dissolve direction; everything is copied into typed arrays before the loop.
+ * particles at half that density inside the 1200 / 600 particle caps, plus environment dust at 36%
+ * (kept within 35–40%). Every particle gets a colour bucket along one horizontal sweep, a scattered
+ * start, a curved gather path, a settled spot + idle breathing params and a radial outward
+ * dissolve direction; everything is copied into typed arrays before the loop.
  */
 function sampleCurtainField(curtain: HTMLElement, word: HTMLElement | null, vw: number, vh: number): CurtainField | null {
   const textNode = word?.firstChild;
@@ -452,6 +512,7 @@ function sampleCurtainField(curtain: HTMLElement, word: HTMLElement | null, vw: 
     delayA: number,
     delayD: number,
     durD: number,
+    fadeE: number,
     phase: number,
     phase2: number,
     size: number,
@@ -491,6 +552,7 @@ function sampleCurtainField(curtain: HTMLElement, word: HTMLElement | null, vw: 
       durA: ASSEMBLE_MS - delayA,
       delayD,
       durD,
+      fadeE,
       phase,
       phase2,
       size,
@@ -515,15 +577,16 @@ function sampleCurtainField(curtain: HTMLElement, word: HTMLElement | null, vw: 
     const tx = clampX(rx + x + (rand() - 0.5) * 0.8);
     const ty = clampY(ry + y + (rand() - 0.5) * 0.8);
     const [sx, sy] = scatterPoint(tx, ty, 26);
-    const left = tx < cx ? rand() > 0.08 : rand() < 0.08;
-    const table = left ? BLUE_TEXT : PURPLE_TEXT;
+    // v1.23 colour sweep by settled x across the word (sky blue → mint white → purple), not random.
+    const xT = Math.min(1, Math.max(0, (tx - inkMinX) / Math.max(1, inkMaxX - inkMinX)));
+    const bucket = Math.round(xT * (SPRITE_N - 1));
     // Shared radial breathing (v1.22): tiny per-particle variance only — phase offset within
     // ±0.15 cycle (φ rad) and amplitude coefficient A 85–100%. Direction is always radial from
     // the ink bbox centre (applied at draw/bake time), so gaps open and close together.
     const phase = (rand() * 2 - 1) * BREATH_PHI;
     const ampCoef = 0.85 + rand() * 0.15;
-    // Dissolve: radial outward from this letter's centre ±35° perturbation + curved bow;
-    // staggered start and slightly varied duration for per-particle speed variation.
+    // Dissolve (v1.23): radial outward from this letter's centre ±35°, random curved bow,
+    // staggered 0–150 ms, duration random 0.58–0.96 (finishes by ≈1160 ms) and fade q^0.55–0.65.
     const xOrig = rx + x;
     let gcx = glyphCenters[0];
     let gBest = 1e9;
@@ -536,19 +599,16 @@ function sampleCurtainField(curtain: HTMLElement, word: HTMLElement | null, vw: 
     }
     const rAng = Math.atan2(ty - cyW, tx - gcx);
     const dAng = rAng + (rand() * 2 - 1) * 35 * (Math.PI / 180);
-    const dbow = (rand() < 0.5 ? -1 : 1) * (outline ? 0.1 + rand() * 0.16 : 0.09 + rand() * 0.15);
-    const delayD = rand() * 0.15 * DISSOLVE_MS;
-    const durD = (DISSOLVE_MS - delayD) * (0.84 + rand() * 0.16);
-    const size = mobile
-      ? outline
-        ? 1.8 + rand() * 0.7
-        : 1.5 + rand() * 0.5
-      : outline
-        ? 2.1 + rand() * 0.8
-        : 1.75 + rand() * 0.55;
-    const alpha = outline ? 1 : 0.84 + rand() * 0.05;
+    const dbow = (rand() < 0.5 ? -1 : 1) * (outline ? 0.14 + rand() * 0.2 : 0.12 + rand() * 0.18);
+    const delayD = rand() * 150;
+    const durD = (DISSOLVE_MS - delayD) * (0.58 + rand() * 0.38);
+    const fadeE = 0.55 + rand() * 0.1;
+    // Soft-dot diameters (v1.23): outline ~2.4–3.0 px desktop / ~2.0–2.6 mobile (±10% jitter);
+    // interior 0.8× outline; outline alpha 1, interior alpha 0.50–0.68 (soft fill only).
+    const size = (outline ? (mobile ? 2.3 : 2.7) : mobile ? 1.84 : 2.16) * (0.9 + rand() * 0.2);
+    const alpha = outline ? 1 : 0.5 + rand() * 0.18;
     pushDraft(
-      table[(rand() * table.length) | 0],
+      bucket,
       sx,
       sy,
       tx,
@@ -557,6 +617,7 @@ function sampleCurtainField(curtain: HTMLElement, word: HTMLElement | null, vw: 
       rand() * 140,
       delayD,
       durD,
+      fadeE,
       phase,
       Math.sin(phase),
       size,
@@ -586,9 +647,8 @@ function sampleCurtainField(curtain: HTMLElement, word: HTMLElement | null, vw: 
   const ky0 = Math.min(wordRect.top, textRect.top) - 30;
   const ky1 = Math.max(wordRect.bottom, textRect.bottom) + 16;
 
-  // Environment particles: sparse, dim, slow. Kept within 35–40% of the batch: never more than the
-  // 37% target and never more than 2/3 of the glyph count (≤ 40%); since textCount ≤ 63% of the
-  // cap the share is always 37–40%.
+  // Environment particles: sparse, dim, slow, colour along the same sweep by viewport x. Kept
+  // within 35–40% of the batch: at most the 36% target and at most 2/3 of the glyph count.
   const dustCount = Math.min(dustTarget, Math.floor((textCount * 2) / 3));
   for (let i = 0; i < dustCount; i++) {
     let sx = 0;
@@ -610,15 +670,16 @@ function sampleCurtainField(curtain: HTMLElement, word: HTMLElement | null, vw: 
     const gx = (tx - cx) / (vw * 0.5);
     const gy = (ty - cy) / (vh * 0.38);
     const glow = Math.min(1, Math.sqrt(gx * gx + gy * gy));
-    const left = tx < cx ? rand() > 0.1 : rand() < 0.1;
-    const table = left ? BLUE_DUST : PURPLE_DUST;
+    const bucket = Math.round(Math.min(1, Math.max(0, tx / vw)) * (SPRITE_N - 1));
     const rAng = Math.atan2(ty - cyW, tx - cxW);
     const dAng = rAng + (rand() * 2 - 1) * 35 * (Math.PI / 180);
-    const dbow = (rand() < 0.5 ? -1 : 1) * (0.09 + rand() * 0.15);
-    const delayD = rand() * 0.15 * DISSOLVE_MS;
-    const durD = (DISSOLVE_MS - delayD) * (0.84 + rand() * 0.16);
+    const dbow = (rand() < 0.5 ? -1 : 1) * (0.12 + rand() * 0.18);
+    const delayD = rand() * 150;
+    const durD = (DISSOLVE_MS - delayD) * (0.58 + rand() * 0.38);
+    const fadeE = 0.55 + rand() * 0.1;
+    const size = mobile ? 1.0 + rand() * 0.9 : 1.3 + rand() * 1.1;
     pushDraft(
-      table[(rand() * table.length) | 0],
+      bucket,
       sx,
       sy,
       tx,
@@ -627,9 +688,10 @@ function sampleCurtainField(curtain: HTMLElement, word: HTMLElement | null, vw: 
       rand() * 220,
       delayD,
       durD,
+      fadeE,
       rand() * Math.PI * 2,
       rand() * Math.PI * 2,
-      0.9 + rand() * 0.75,
+      size,
       (0.22 + 0.12 * (1 - glow)) * (0.8 + rand() * 0.3),
       KIND_DUST,
       (rand() * 2 - 1) * 3.2,
@@ -681,7 +743,9 @@ function sampleCurtainField(curtain: HTMLElement, word: HTMLElement | null, vw: 
     dux: new Float32Array(n),
     duy: new Float32Array(n),
     dbow: new Float32Array(n),
-    groupStart: new Int32Array(GROUPS + 1),
+    fadeE: new Float32Array(n),
+    groupStart: new Int32Array(SPRITE_N + 1),
+    inkW: inkMaxX - inkMinX + 1,
     dpr,
     cxW,
     cyW,
@@ -690,7 +754,7 @@ function sampleCurtainField(curtain: HTMLElement, word: HTMLElement | null, vw: 
     kx1,
     ky1,
   };
-  const counts = new Int32Array(GROUPS);
+  const counts = new Int32Array(SPRITE_N);
   for (let i = 0; i < n; i++) {
     const p = drafts[i];
     f.sx[i] = p.sx;
@@ -724,14 +788,15 @@ function sampleCurtainField(curtain: HTMLElement, word: HTMLElement | null, vw: 
     f.dux[i] = p.dux;
     f.duy[i] = p.duy;
     f.dbow[i] = p.dbow;
+    f.fadeE[i] = p.fadeE;
     counts[p.c]++;
   }
   let acc = 0;
-  for (let g = 0; g < GROUPS; g++) {
+  for (let g = 0; g < SPRITE_N; g++) {
     f.groupStart[g] = acc;
     acc += counts[g];
   }
-  f.groupStart[GROUPS] = acc;
+  f.groupStart[SPRITE_N] = acc;
   return f;
 }
 
@@ -761,6 +826,7 @@ function setupCurtain(curtain: HTMLElement, firstScreen: HTMLElement[]): void {
   let canvas: HTMLCanvasElement | null = null;
   let ctx: CanvasRenderingContext2D | null = null;
   let field: CurtainField | null = null;
+  let sprites: SpriteSet | null = null;
   let vw = 0;
   let vh = 0;
   let wordHidden = false;
@@ -788,8 +854,9 @@ function setupCurtain(curtain: HTMLElement, firstScreen: HTMLElement[]): void {
     canvas = null;
     ctx = null;
     field = null;
+    sprites = null;
     curtain.remove();
-    root.classList.remove('curtain-release', 'curtain-live', 'curtain-managed', 'curtain-armed');
+    root.classList.remove('curtain-release', 'curtain-live', 'curtain-managed', 'curtain-armed', 'curtain-veil-fallback');
     if (curtainCleanup === finish) curtainCleanup = null;
   };
   const onVisibility = (): void => {
@@ -808,12 +875,15 @@ function setupCurtain(curtain: HTMLElement, firstScreen: HTMLElement[]): void {
   const deferredCleanup = (): void => {
     timer = window.setTimeout(finish, Math.max(0, t0 + FALLBACK_IDLE_MS + DISSOLVE_MS + 80 - performance.now()));
   };
-  // Live failures after the trigger (rAF threw / stalled): CSS fades via curtain-release; clean up.
+  // Live failures after the trigger (rAF threw / stalled): hand the veil back to the CSS fallback
+  // transition (.curtain-veil-fallback) and clean up right after.
   const fallback = (): void => {
     if (watchdog) {
       clearTimeout(watchdog);
       watchdog = 0;
     }
+    curtain.style.opacity = '';
+    root.classList.add('curtain-veil-fallback');
     timer = window.setTimeout(finish, Math.max(0, triggerAt + DISSOLVE_MS + 80 - performance.now()));
   };
 
@@ -837,6 +907,13 @@ function setupCurtain(curtain: HTMLElement, firstScreen: HTMLElement[]): void {
       deferredCleanup();
       return;
     }
+    const builtSprites = buildSprites();
+    if (!builtSprites) {
+      cv.remove();
+      deferredCleanup();
+      return;
+    }
+    sprites = builtSprites;
     cv.width = Math.round(w * sampled.dpr);
     cv.height = Math.round(h * sampled.dpr);
     c2d.setTransform(sampled.dpr, 0, 0, sampled.dpr, 0, 0);
@@ -953,42 +1030,43 @@ function setupCurtain(curtain: HTMLElement, firstScreen: HTMLElement[]): void {
     Math.max(0, idleAt - performance.now()),
   );
 
-  // Zero-allocation rAF loop for all three stages (typed arrays only; no per-frame objects,
-  // strings or closures; CSS handles the backdrop/glow/hint fades, the loop only draws pixels).
+  // Zero-allocation rAF loop for all three stages (typed arrays + pre-rendered sprites only; no
+  // per-frame objects, strings or closures; the loop draws pixels and syncs the veil opacity).
   const frame = (now: number): void => {
-    if (!alive || !ctx || !field) return;
+    const spritesNow = sprites;
+    const c = ctx;
+    const f = field;
+    if (!alive || !c || !f || !spritesNow) return;
     try {
-      const f = field;
       if (!triggered) {
         // Stage 0 (gather) / stage 1 (idle): the same particle batch.
         const tA = now - t0;
-        ctx.clearRect(0, 0, vw, vh);
+        c.clearRect(0, 0, vw, vh);
         if (tA < ASSEMBLE_MS) {
           // Gather: every particle eases from its scattered start to its settled spot.
-          for (let g = 0; g < GROUPS; g++) {
-            ctx.fillStyle = FILLS[g];
+          for (let g = 0; g < SPRITE_N; g++) {
+            const spr = spritesNow.dots[g];
             const end = f.groupStart[g + 1];
             for (let i = f.groupStart[g]; i < end; i++) {
               let u = (tA - f.delayA[i]) / f.durA[i];
               if (u < 0) u = 0;
               else if (u > 1) u = 1;
               const q = 1 - u;
-              const e = 1 - q * q * q; // easeOutCubic gather progress (same curve as the fade/rise)
+              const e = 1 - q * q * q; // easeOutCubic gather progress
               const e2 = e * e;
               const a = f.alpha[i] * (0.3 + 0.7 * u);
               if (a <= 0.015) continue;
               const s = f.size[i];
-              ctx.globalAlpha = a > 1 ? 1 : a;
-              ctx.fillRect(f.sx[i] + f.aax[i] * e + f.abx[i] * e2 - s * 0.5, f.sy[i] + f.aay[i] * e + f.aby[i] * e2 - s * 0.5, s, s);
+              const h = s * 0.5;
+              c.globalAlpha = a > 1 ? 1 : a;
+              c.drawImage(spr, f.sx[i] + f.aax[i] * e + f.abx[i] * e2 - h, f.sy[i] + f.aay[i] * e + f.aby[i] * e2 - h, s, s);
             }
           }
         } else {
-          // Idle (v1.22): synchronized radial breathing. Every glyph particle scales around the
-          // ink bbox centre C by k_i(t) = A_i * 0.015 * (sin(ω t + φ_i) - sin(φ_i)): one shared
-          // 3.0 s sine phase with only tiny per-particle variance (φ_i ±0.15 cycle, A_i 85–100%),
-          // so letter gaps and inner gaps open/close together; offsets are exactly 0 at tS = 0.
-          // Dust never participates: it drifts slowly with independent sway + alpha/size
-          // breathing and is faded out inside the word keep-out rect. No per-frame allocations.
+          // Idle (v1.22/1.23): synchronized radial breathing around the ink bbox centre C by
+          // k_i(t) = A_i * 0.015 * (sin(ω t + φ_i) - sin(φ_i)); one shared 3.0 s sine with only
+          // tiny per-particle variance. Dust drifts independently and never participates. Every
+          // particle is drawn as a soft radial-dot sprite (no square particles).
           const tS = (tA - ASSEMBLE_MS) * 0.001;
           const ww = vw + 32;
           const wh = vh + 32;
@@ -999,19 +1077,20 @@ function setupCurtain(curtain: HTMLElement, firstScreen: HTMLElement[]): void {
           const kx1 = f.kx1;
           const ky0 = f.ky0;
           const ky1 = f.ky1;
-          for (let g = 0; g < GROUPS; g++) {
-            ctx.fillStyle = FILLS[g];
+          for (let g = 0; g < SPRITE_N; g++) {
+            const spr = spritesNow.dots[g];
             const end = f.groupStart[g + 1];
             for (let i = f.groupStart[g]; i < end; i++) {
               if (f.flags[i] !== KIND_DUST) {
                 const s = f.size[i];
                 const a = f.alpha[i];
                 if (a <= 0.015) continue;
+                const h = s * 0.5;
                 const k = f.ampX[i] * BREATH_AMP * (Math.sin(th + f.phase[i]) - f.phase2[i]);
                 const gx = f.tx[i] + (f.tx[i] - cxW) * k;
                 const gy = f.ty[i] + (f.ty[i] - cyW) * k;
-                ctx.globalAlpha = a > 1 ? 1 : a;
-                ctx.fillRect(gx - s * 0.5, gy - s * 0.5, s, s);
+                c.globalAlpha = a > 1 ? 1 : a;
+                c.drawImage(spr, gx - h, gy - h, s, s);
                 continue;
               }
               const ph = f.phase[i];
@@ -1033,12 +1112,13 @@ function setupCurtain(curtain: HTMLElement, firstScreen: HTMLElement[]): void {
               const a = f.alpha[i] * breathe * edge * keep;
               if (a <= 0.015) continue;
               const s = f.size[i] * (1 + 0.12 * Math.sin(tS * 0.6 + ph2));
-              ctx.globalAlpha = a > 1 ? 1 : a;
-              ctx.fillRect(px - s * 0.5, py - s * 0.5, s, s);
+              const h = s * 0.5;
+              c.globalAlpha = a > 1 ? 1 : a;
+              c.drawImage(spr, px - h, py - h, s, s);
             }
           }
         }
-        ctx.globalAlpha = 1;
+        c.globalAlpha = 1;
         // The particle field replaces the DOM word from the very first frame (no ghosting).
         if (!wordHidden) {
           if (word) word.style.opacity = '0';
@@ -1047,14 +1127,15 @@ function setupCurtain(curtain: HTMLElement, firstScreen: HTMLElement[]): void {
         raf = requestAnimationFrame(frame);
         return;
       }
-      // Stage 2: dissolve (~1.2 s from the trigger).
+      // Stage 2: dissolve (~1.2 s from the trigger): 0–120 ms charge → accelerated outward arc
+      // flight; the veil (curtain backdrop) melts with the dissolve as (1-u)^1.6 from t1+40 to t1+1140.
       if (!dissolveStarted) {
         dissolveStarted = true;
         // Bake each particle's current idle position into the anchors (tx/ty) and rebuild its
         // outward dissolve curve from there (no jump, same particle batch): glyphs keep their
         // current radial breathing offset, dust keeps its drifted/wrapped position and its idle
         // visibility. The curve ends past the viewport edge along dux/duy (exit distance +
-        // 24–110 px margin) with a curved bow from dbow.
+        // 40–160 px margin) with a curved bow from dbow.
         const trigIdleS = Math.max(0, (triggerAt - (t0 + ASSEMBLE_MS)) * 0.001);
         const th = trigIdleS * BREATH_OMEGA;
         const cxW = f.cxW;
@@ -1110,7 +1191,7 @@ function setupCurtain(curtain: HTMLElement, firstScreen: HTMLElement[]): void {
           if (tExit > 5000 || tExit < 0) tExit = 400;
           let bs = (Math.imul(i + 1, 0x9e3779b1) ^ 0x85ebca6b) >>> 0;
           bs = (Math.imul(bs ^ (bs >>> 15), 0x2c1b3c6d) + 0x297a2d39) >>> 0;
-          const dist = tExit + 24 + (((bs >>> 8) & 1023) / 1023) * 86;
+          const dist = tExit + 40 + (((bs >>> 8) & 1023) / 1023) * 120;
           const ex = px + ux * dist;
           const ey = py + uy * dist;
           const bow = f.dbow[i] * dist;
@@ -1130,9 +1211,35 @@ function setupCurtain(curtain: HTMLElement, firstScreen: HTMLElement[]): void {
         return;
       }
       const t = T > 0 ? T : 0;
-      ctx.clearRect(0, 0, vw, vh);
-      for (let g = 0; g < GROUPS; g++) {
-        ctx.fillStyle = FILLS[g];
+      c.clearRect(0, 0, vw, vh);
+      // Veil: the dark curtain backdrop melts away with the dissolve progress, (1-u)^1.6 from
+      // t1+40 ms to t1+1140 ms (1 before, 0 from 1140 ms on), so the page shines through while the
+      // particles are still scattering. Inline opacity overrides the CSS release transition.
+      let vu = (t - 40) / 1100;
+      if (vu < 0) vu = 0;
+      else if (vu > 1) vu = 1;
+      curtain.style.opacity = vu >= 1 ? '0' : String(Math.pow(1 - vu, 1.6));
+      // Charge ramp (0–120 ms smoothstep): glyph alpha lifts to 1 and radius ×1.12–1.20.
+      let ramp = t / 120;
+      if (ramp > 1) ramp = 1;
+      ramp = ramp * ramp * (3 - 2 * ramp);
+      // Soft centre glow: 0 → 0.30 (at 120 ms) → 0 (at 380 ms), 2.4× ink width, no full-screen flash.
+      let glow = 0;
+      if (t < 120) {
+        const gx = t / 120;
+        glow = 0.3 * gx * gx * (3 - 2 * gx);
+      } else if (t < 380) {
+        const gx = (t - 120) / 260;
+        const inv = 1 - gx;
+        glow = 0.3 * inv * inv * (3 - 2 * inv);
+      }
+      if (glow > 0.004) {
+        const R = f.inkW * 1.2;
+        c.globalAlpha = glow;
+        c.drawImage(spritesNow.glow, f.cxW - R, f.cyW - R, R * 2, R * 2);
+      }
+      for (let g = 0; g < SPRITE_N; g++) {
+        const spr = spritesNow.dots[g];
         const end = f.groupStart[g + 1];
         for (let i = f.groupStart[g]; i < end; i++) {
           const local = t - f.delayD[i];
@@ -1142,19 +1249,38 @@ function setupCurtain(curtain: HTMLElement, firstScreen: HTMLElement[]): void {
             const u = local / f.durD[i];
             if (u >= 1) continue;
             const q = 1 - u;
-            e = u * u; // easeInQuad: gentle loosening at first, then progressive acceleration
-            const sq = Math.sqrt(q);
-            fade = sq * Math.sqrt(sq); // q^0.75: still visible as particles reach / cross the edge
+            e = Math.pow(u, 1.8); // gentle loosening first, then accelerates harder than u²
+            fade = Math.pow(q, f.fadeE[i]); // q^0.55–0.65: bright while flying out
           }
-          const a = f.alpha[i] * fade;
+          const tExp = (f.fadeE[i] - 0.55) / 0.1; // 0..1
+          const flightC = 0.1 + 0.05 * tExp; // flight radius +10–15%
+          let a: number;
+          let mul: number;
+          if (f.flags[i] === KIND_DUST) {
+            a = f.alpha[i] * fade;
+            mul = 1 + flightC * ramp;
+          } else {
+            const base = f.alpha[i];
+            const charged = base + (1 - base) * ramp;
+            a = charged * fade;
+            const chargeC = 0.12 + 0.08 * tExp; // charge radius ×1.12–1.20
+            if (local > 0) {
+              let fr = local / (0.25 * f.durD[i]);
+              if (fr > 1) fr = 1;
+              mul = 1 + flightC + (chargeC * ramp - flightC) * (1 - fr);
+            } else {
+              mul = 1 + chargeC * ramp;
+            }
+          }
           if (a < 0.02) continue;
           const e2 = e * e;
-          const s = f.size[i];
-          ctx.globalAlpha = a > 1 ? 1 : a;
-          ctx.fillRect(f.tx[i] + f.dax[i] * e + f.dbx[i] * e2 - s * 0.5, f.ty[i] + f.day[i] * e + f.dby[i] * e2 - s * 0.5, s, s);
+          const s = f.size[i] * mul;
+          const h = s * 0.5;
+          c.globalAlpha = a > 1 ? 1 : a;
+          c.drawImage(spr, f.tx[i] + f.dax[i] * e + f.dbx[i] * e2 - h, f.ty[i] + f.day[i] * e + f.dby[i] * e2 - h, s, s);
         }
       }
-      ctx.globalAlpha = 1;
+      c.globalAlpha = 1;
       raf = requestAnimationFrame(frame);
     } catch {
       if (triggered) finish();
