@@ -64,14 +64,15 @@ body::before {
 }
 
 /*
- * v1.12/v1.13: curtain reveal (homepage first load per session).
+ * v1.12/v1.13/v1.14: curtain reveal (homepage first load per session).
  * The .curtain element and html.curtain-armed are added by the tiny inline script at the
  * top of <body> (BaseLayout) — without JS nothing is armed and no DOM is injected, so the
- * page is never hidden or covered. The curtain holds its look for 0.9 s, then (v1.13) the
- * exit is a canvas particle dissolve driven by motion.ts: the word and the dark backdrop
- * break into drifting particles and fade. CSS keeps a pure-CSS fallback fade (0.9 s hold,
- * then fade out) so the curtain still clears itself if the module never runs or fails; the
- * inline safety timer removes any leftover DOM and unlocks scrolling.
+ * page is never hidden or covered. The curtain holds for 0.45 s, then (v1.13/v1.14) motion.ts
+ * drives a short canvas particle dissolve (0.8 s) while the backdrop and the ambient glows
+ * fade in step on the same easing curve (cubic-bezier(0.33, 1, 0.68, 1) = JS easeOutCubic).
+ * CSS keeps a pure-CSS fallback fade (0.45 s hold, then fade out, same curve) so the curtain
+ * still clears itself if the module never runs or fails; the inline safety timer removes any
+ * leftover DOM and unlocks scrolling by 1.6 s.
  */
 html.curtain-armed {
   overflow: hidden;
@@ -84,6 +85,26 @@ html.curtain-armed {
  */
 html.curtain-armed body {
   padding-right: var(--curtain-gutter, 0px);
+}
+
+/*
+ * Ambient glows (body::before) stay at opacity 0 only while the curtain is armed, and fade in
+ * over 0.8 s with the dissolve. Without the curtain class (no JS, reduced motion, other pages)
+ * or once the curtain is disarmed they are simply at their normal opacity of 1.
+ */
+html.curtain-armed body::before {
+  opacity: 0;
+  animation: glow-fallback 700ms cubic-bezier(0.33, 1, 0.68, 1) 450ms forwards;
+}
+
+html.curtain-armed.curtain-live body::before {
+  animation: none;
+  opacity: 0;
+}
+
+html.curtain-armed.curtain-live.curtain-release body::before {
+  opacity: 1;
+  transition: opacity 800ms cubic-bezier(0.33, 1, 0.68, 1);
 }
 
 .curtain {
@@ -99,12 +120,17 @@ html.curtain-armed body {
   color: #eaf6ee;
   font-family: var(--font-mono);
   will-change: opacity;
-  animation: curtain-fallback 700ms ease 900ms forwards;
+  animation: curtain-fallback 650ms cubic-bezier(0.33, 1, 0.68, 1) 450ms forwards;
 }
 
-/* motion.ts has taken over the exit: no CSS fallback, opacity is driven per frame. */
-.curtain.curtain-live {
+/* motion.ts has taken over the exit: CSS only fades the backdrop when the release class lands. */
+html.curtain-live .curtain {
   animation: none;
+}
+
+html.curtain-release .curtain {
+  opacity: 0;
+  transition: opacity 740ms cubic-bezier(0.33, 1, 0.68, 1) 30ms;
 }
 
 /* Full-viewport particle layer above the curtain; never intercepts input or focus. */
@@ -144,6 +170,12 @@ html.curtain-armed body {
   to {
     opacity: 0;
     visibility: hidden;
+  }
+}
+
+@keyframes glow-fallback {
+  to {
+    opacity: 1;
   }
 }
 
@@ -625,6 +657,11 @@ html.motion-js .reveal-pending {
 
   html.curtain-armed body {
     padding-right: 0;
+  }
+
+  html.curtain-armed body::before {
+    opacity: 1;
+    animation: none;
   }
 
   *,

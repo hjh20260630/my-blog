@@ -71,11 +71,11 @@ const resolvedDescription = description ?? SITE.description;
             p.remove();
             document.body.insertBefore(c, document.body.firstChild);
             d.classList.add('curtain-armed');
-            // Safety net if motion.ts never finishes the dissolve (it clears everything itself at ~1.9 s).
+            // Safety net if motion.ts never finishes the dissolve (it clears everything itself by ~1.3 s).
             setTimeout(function () {
               d.classList.remove('curtain-armed');
               document.querySelectorAll('.curtain,.curtain-particles').forEach(function (n) { n.remove(); });
-            }, 2400);
+            }, 1600);
           } catch (e) {
             d.classList.remove('curtain-armed');
             document.querySelectorAll('.curtain,.curtain-particles').forEach(function (n) { n.remove(); });
