@@ -64,15 +64,16 @@ body::before {
 }
 
 /*
- * v1.12/v1.13/v1.14: curtain reveal (homepage first load per session).
- * The .curtain element and html.curtain-armed are added by the tiny inline script at the
- * top of <body> (BaseLayout) — without JS nothing is armed and no DOM is injected, so the
- * page is never hidden or covered. The curtain holds for 0.45 s, then (v1.13/v1.14) motion.ts
- * drives a short canvas particle dissolve (0.8 s) while the backdrop and the ambient glows
- * fade in step on the same easing curve (cubic-bezier(0.33, 1, 0.68, 1) = JS easeOutCubic).
- * CSS keeps a pure-CSS fallback fade (0.45 s hold, then fade out, same curve) so the curtain
- * still clears itself if the module never runs or fails; the inline safety timer removes any
- * leftover DOM and unlocks scrolling by 1.6 s.
+ * v1.12–v1.15: curtain reveal (homepage first load per session).
+ * The .curtain element (word + entry hint) and html.curtain-armed are added by the tiny inline
+ * script at the top of <body> (BaseLayout) — without JS nothing is armed and no DOM is injected,
+ * so the page is never hidden or covered. v1.15 is a two-stage entry: the curtain idles with
+ * slow drifting motes and a "click or scroll to enter" hint for up to 4.5 s; a click, wheel /
+ * touch scroll, a key or the 4.5 s auto timer triggers the v1.14 particle dissolve (0.8 s) while
+ * the backdrop and the ambient glows fade in step on the same easing curve (cubic-bezier
+ * (0.33, 1, 0.68, 1) = JS easeOutCubic). CSS keeps a pure-CSS fallback (idle 4.5 s, then fade
+ * out, same curve) so the curtain still clears itself if the module never runs or fails; the
+ * inline safety timer removes any leftover DOM and unlocks scrolling by 5.6 s.
  */
 html.curtain-armed {
   overflow: hidden;
@@ -94,7 +95,7 @@ html.curtain-armed body {
  */
 html.curtain-armed body::before {
   opacity: 0;
-  animation: glow-fallback 700ms cubic-bezier(0.33, 1, 0.68, 1) 450ms forwards;
+  animation: glow-fallback 700ms cubic-bezier(0.33, 1, 0.68, 1) 4500ms forwards;
 }
 
 html.curtain-armed.curtain-live body::before {
@@ -120,7 +121,8 @@ html.curtain-armed.curtain-live.curtain-release body::before {
   color: #eaf6ee;
   font-family: var(--font-mono);
   will-change: opacity;
-  animation: curtain-fallback 650ms cubic-bezier(0.33, 1, 0.68, 1) 450ms forwards;
+  /* fallback when motion.ts never runs: idle until the 4.5 s auto-entry, then fade out */
+  animation: curtain-fallback 650ms cubic-bezier(0.33, 1, 0.68, 1) 4500ms forwards;
 }
 
 /* motion.ts has taken over the exit: CSS only fades the backdrop when the release class lands. */
@@ -164,6 +166,70 @@ html.curtain-release .curtain {
   width: clamp(26px, 5vw, 40px);
   height: 1px;
   background: linear-gradient(90deg, transparent, rgb(233 245 238 / 55%) 50%, transparent);
+}
+
+/*
+ * v1.15 idle hint: sits low-centre under the word, with a slow breathing pulse so it reads as
+ * "waiting for you". Hidden as soon as the release starts (the particles take over).
+ */
+.curtain-hint {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(44px, 12vh, 130px);
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  width: max-content;
+  max-width: calc(100vw - 48px);
+  text-align: center;
+  pointer-events: none;
+  animation: curtain-hint-breathe 2.8s ease-in-out infinite;
+}
+
+.curtain-hint::before {
+  content: "";
+  width: 1px;
+  height: 16px;
+  margin-bottom: 2px;
+  background: linear-gradient(180deg, transparent, rgb(184 255 220 / 70%));
+}
+
+.curtain-hint-cn {
+  font-family: var(--font-sans);
+  font-size: clamp(0.82rem, 1.3vw, 0.95rem);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0.34em;
+  text-indent: 0.34em;
+  color: rgb(228 246 236 / 92%);
+  text-shadow: 0 0 18px rgb(184 255 220 / 20%);
+}
+
+.curtain-hint-en {
+  font-family: var(--font-mono);
+  font-size: clamp(0.58rem, 0.92vw, 0.66rem);
+  line-height: 1.2;
+  letter-spacing: 0.32em;
+  text-indent: 0.32em;
+  color: rgb(184 255 220 / 64%);
+}
+
+html.curtain-release .curtain-hint {
+  animation: none;
+  opacity: 0;
+  transition: opacity 120ms linear;
+}
+
+@keyframes curtain-hint-breathe {
+  0%,
+  100% {
+    opacity: 0.62;
+  }
+  50% {
+    opacity: 1;
+  }
 }
 
 @keyframes curtain-fallback {

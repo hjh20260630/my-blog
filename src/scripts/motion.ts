@@ -1,8 +1,10 @@
 /*
- * v1.11/v1.12/v1.13/v1.14 page motion (no dependencies):
- * - curtain reveal on the first homepage load of a session: the DOM + html.curtain-armed come from the
- *   tiny inline script in BaseLayout; we time the content staircase and (v1.13/v1.14) dissolve the
- *   curtain into short-lived canvas particles that drift into the two ambient light sources and fade
+ * v1.11–v1.15 page motion (no dependencies):
+ * - homepage curtain entry (first load per session): the DOM + html.curtain-armed come from the tiny
+ *   inline script in BaseLayout. v1.15 is two-stage: an idle curtain (slow drifting motes + "click or
+ *   scroll to enter" hint, auto after 4.5 s) waits for a click / wheel / touch / key trigger, then
+ *   dissolves into short-lived canvas particles (0.8 s) that drift toward the two ambient light
+ *   sources while the content staircase rises; the backdrop and glows fade on the same easing curve
  * - one-shot scroll reveal for [data-reveal] elements (fade + 14px rise, IntersectionObserver, once)
  * - pointer-following 3D tilt + shine for .project-item cards on fine pointers
  * Hidden states only exist while this script runs; reduced motion disables everything.
@@ -19,11 +21,11 @@ const REVEAL_MS = 520;
 const REVEAL_EASE = 'cubic-bezier(0.16, 1, 0.3, 1)';
 const REVEAL_RISE = '0 14px';
 const STAGGER_MS = 70;
-// v1.14 timing: curtain holds 0.45 s, the particle dissolve runs 0.8 s; content tiers start rising
-// 150 ms after the dissolve begins and step 80 ms apart. The rise uses the same easing curve as the
-// particles (cubic-bezier(0.33, 1, 0.68, 1) == JS easeOutCubic below) and 760 ms so the last tier
-// settles right at t0 + 1.6 s.
-const CURTAIN_HOLD = 450;
+// v1.15 timing (all relative to the trigger moment t1): the curtain idles up to 4.5 s, then the
+// particle dissolve runs 0.8 s; content tiers start rising 150 ms after the trigger and step 80 ms
+// apart. The rise uses the same easing curve as the particles (cubic-bezier(0.33, 1, 0.68, 1) == JS
+// easeOutCubic below) and 760 ms so the last tier settles at t1 + 1.15 s.
+const IDLE_MS = 4500;
 const STAIR_DELAY = 150;
 const CURTAIN_STEP = 80;
 const CURTAIN_MS = 760;
@@ -64,27 +66,27 @@ function riseTier(el: Element, delay: number): void {
   );
 }
 
-function playCurtainStaircase(curtain: HTMLElement, firstScreen: HTMLElement[]): void {
-  // All delays are aligned to the moment the inline script armed the curtain (data-t0).
-  const t0 = Number(curtain.dataset.t0) || performance.now();
-  const base = t0 + CURTAIN_HOLD + STAIR_DELAY;
+function playCurtainStaircase(firstScreen: HTMLElement[], triggerAt: number): void {
+  const base = triggerAt + STAIR_DELAY;
   const at = (offset: number): number => Math.max(0, base + offset - performance.now());
-  // Tier 1: hero kicker + identity line (t0+600) · Tier 2: hero name + actions (+80 ms)
+  // Tier 1: hero kicker + identity line (t1+150) · Tier 2: hero name + actions (+80 ms)
   for (const el of Array.from(document.querySelectorAll<HTMLElement>('.hero-enter'))) {
     const index = Number(el.style.getPropertyValue('--enter-index')) || 0;
     riseTier(el, at(index < 2 ? 0 : CURTAIN_STEP));
   }
-  // Tier 3: 简介 (+160 ms) · Tier 4: 项目 heading + cards (+240 ms, same beat so all settle by 1.6 s)
+  // Tier 3: 简介 (+160 ms) · Tier 4: 项目 heading + cards (+240 ms, same beat so all settle by 1.15 s)
   for (const el of firstScreen) {
     const kind = el.dataset.reveal;
     riseTier(el, at(kind === 'summary' ? CURTAIN_STEP * 2 : CURTAIN_STEP * 3));
   }
 }
 
-// ---------- v1.14 curtain particle dissolve ----------
+// ---------- v1.13–v1.15 curtain particles ----------
 const CURTAIN_WORD = 'LIUHUANG';
 const DISSOLVE_MS = 800;
 const MAX_DPR = 1.5;
+const IDLE_DESKTOP = 170;
+const IDLE_MOBILE = 100;
 // Palette: sky-blue / purple / mint / soft white, matching the two ambient glow sources (top-left
 // blue `#38bdf8`, top-right purple `#a855f7`). Particles are grouped by colour index for batching.
 const FILLS = ['#eaf6ee', '#f4fffa', '#b8ffdc', '#7dd3fc', '#38bdf8', '#c4b5fd', '#c084fc', '#8fe6cc'];
@@ -93,10 +95,11 @@ const BLUE_TEXT = [0, 0, 2, 3, 3, 1];
 const PURPLE_TEXT = [0, 0, 2, 5, 6, 1];
 const BLUE_DUST = [3, 3, 4, 2, 7];
 const PURPLE_DUST = [5, 5, 6, 2, 0];
+const IDLE_COLORS = [2, 2, 2, 3, 3, 4, 5, 5, 6, 7, 0];
 
 /**
- * Preallocated particle field (structure of arrays). Positions follow a quadratic drift in the
- * shared eased progress `e = easeOutCubic(u)` toward one of the two glow centres:
+ * Dissolve particle field (structure of arrays). Positions follow a quadratic drift in the shared
+ * eased progress `e = easeOutCubic(u)` toward one of the two glow centres:
  *   x(e) = x0 + ax*e + bx*e²,  y(e) = y0 + ay*e + by*e²
  * Opacity is monotonic: alpha = alpha0 * (1 - e) = alpha0 * (1 - u)^3.
  */
@@ -115,6 +118,19 @@ interface DissolveField {
   dpr: number;
 }
 
+/** Idle motes (v1.15): slow upward drift + gentle sway + faint breathing, grouped by colour. */
+interface IdleField {
+  x0: Float32Array;
+  y0: Float32Array;
+  amp: Float32Array;
+  freq: Float32Array;
+  phase: Float32Array;
+  speed: Float32Array;
+  size: Float32Array;
+  alpha: Float32Array;
+  groupStart: Int32Array;
+}
+
 interface DraftParticle {
   c: number;
   x: number;
@@ -125,6 +141,18 @@ interface DraftParticle {
   by: number;
   delay: number;
   dur: number;
+  size: number;
+  alpha: number;
+}
+
+interface DraftMote {
+  c: number;
+  x: number;
+  y: number;
+  amp: number;
+  freq: number;
+  phase: number;
+  speed: number;
   size: number;
   alpha: number;
 }
@@ -146,6 +174,73 @@ function mulberry32(seed: number): () => number {
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+}
+
+/** Idle motes: ≤170 desktop / ≤100 mobile, tiny, dim, drifting upward with a slow sway. */
+function sampleIdle(vw: number, vh: number): IdleField {
+  const mobile = vw < 640 || coarse.matches;
+  const n = mobile ? IDLE_MOBILE : IDLE_DESKTOP;
+  const rand = mulberry32(((vw * 83492791) ^ (vh * 2971215073) ^ 0x51ed270b) >>> 0);
+  const cx = vw * 0.5;
+  const cy = vh * 0.5;
+  const drafts: DraftMote[] = [];
+  for (let i = 0; i < n; i++) {
+    let x: number;
+    let y: number;
+    if (rand() < 0.55) {
+      // Most motes sit inside the soft central glow of the curtain backdrop.
+      x = cx + (rand() + rand() - 1) * vw * 0.62;
+      y = cy + (rand() + rand() - 1) * vh * 0.46;
+    } else {
+      x = rand() * vw;
+      y = rand() * vh;
+    }
+    x = Math.min(vw, Math.max(0, x));
+    y = Math.min(vh, Math.max(0, y));
+    drafts.push({
+      c: IDLE_COLORS[(rand() * IDLE_COLORS.length) | 0],
+      x,
+      y,
+      amp: 4 + rand() * 11,
+      freq: 0.45 + rand() * 0.9,
+      phase: rand() * Math.PI * 2,
+      speed: 5 + rand() * 11,
+      size: 0.85 + rand() * 1.15,
+      alpha: 0.14 + rand() * 0.28,
+    });
+  }
+  drafts.sort((p, q) => p.c - q.c);
+  const field: IdleField = {
+    x0: new Float32Array(n),
+    y0: new Float32Array(n),
+    amp: new Float32Array(n),
+    freq: new Float32Array(n),
+    phase: new Float32Array(n),
+    speed: new Float32Array(n),
+    size: new Float32Array(n),
+    alpha: new Float32Array(n),
+    groupStart: new Int32Array(GROUPS + 1),
+  };
+  const counts = new Int32Array(GROUPS);
+  for (let i = 0; i < n; i++) {
+    const p = drafts[i];
+    field.x0[i] = p.x;
+    field.y0[i] = p.y;
+    field.amp[i] = p.amp;
+    field.freq[i] = p.freq;
+    field.phase[i] = p.phase;
+    field.speed[i] = p.speed;
+    field.size[i] = p.size;
+    field.alpha[i] = p.alpha;
+    counts[p.c]++;
+  }
+  let acc = 0;
+  for (let g = 0; g < GROUPS; g++) {
+    field.groupStart[g] = acc;
+    acc += counts[g];
+  }
+  field.groupStart[GROUPS] = acc;
+  return field;
 }
 
 /*
@@ -380,19 +475,33 @@ function sampleDissolve(curtain: HTMLElement, word: HTMLElement | null, vw: numb
   return field;
 }
 
-function setupCurtainDissolve(curtain: HTMLElement): void {
+/*
+ * v1.15 two-stage curtain controller.
+ * Stage 1 (idle): idle motes drift on the shared canvas; the hint breathes. Any of click / touch,
+ * wheel, touch scroll, a non-Esc key or the 4.5 s auto timer triggers.
+ * Stage 2 (dissolve, 0.8 s from the trigger): backdrop + glows fade via CSS `curtain-release`,
+ * text particles drift toward the light sources, content tiers rise from t1+150 ms, then finish()
+ * removes the canvas/curtain and unlocks scrolling.
+ */
+function setupCurtain(curtain: HTMLElement, firstScreen: HTMLElement[]): void {
   if (curtainCleanup || !curtain.isConnected) return;
-  const startAt = (Number(curtain.dataset.t0) || performance.now()) + CURTAIN_HOLD;
+  const idleStart = Number(curtain.dataset.t0) || performance.now();
   const word = curtain.querySelector<HTMLElement>('.curtain-word');
   let alive = true;
   let raf = 0;
   let timer = 0;
   let hardStop = 0;
   let watchdog = 0;
-  let framesStarted = false;
+  let autoTimer = 0;
+  let rafBroken = false;
+  let triggered = false;
+  let dissolveStarted = false;
+  let triggerAt = 0;
+  let triggersOn = false;
   let canvas: HTMLCanvasElement | null = null;
   let ctx: CanvasRenderingContext2D | null = null;
   let field: DissolveField | null = null;
+  let idle: IdleField | null = null;
   let vw = 0;
   let vh = 0;
   let wordHidden = false;
@@ -404,10 +513,13 @@ function setupCurtainDissolve(curtain: HTMLElement): void {
     if (timer) clearTimeout(timer);
     if (hardStop) clearTimeout(hardStop);
     if (watchdog) clearTimeout(watchdog);
+    if (autoTimer) clearTimeout(autoTimer);
     raf = 0;
     timer = 0;
     hardStop = 0;
     watchdog = 0;
+    autoTimer = 0;
+    if (triggersOn) removeTriggers();
     document.removeEventListener('visibilitychange', onVisibility);
     if (canvas) {
       canvas.width = 0;
@@ -417,6 +529,7 @@ function setupCurtainDissolve(curtain: HTMLElement): void {
     canvas = null;
     ctx = null;
     field = null;
+    idle = null;
     curtain.remove();
     root.classList.remove('curtain-release', 'curtain-live', 'curtain-armed');
     if (curtainCleanup === finish) curtainCleanup = null;
@@ -431,21 +544,23 @@ function setupCurtainDissolve(curtain: HTMLElement): void {
     return;
   }
 
-  // No canvas / 2D context / rAF: the CSS fallback fades (curtain + glows) handle the exit; we only
-  // clean up. If the module had already taken over, the release class starts the same CSS fades.
+  // CSS fallback path (no canvas / 2D / sampling / rAF at setup): the CSS fallback animations idle
+  // for 4.5 s and then fade the curtain + glows; this timer only removes the DOM and unlocks.
+  const deferredCleanup = (): void => {
+    timer = window.setTimeout(finish, Math.max(0, idleStart + IDLE_MS + 700 - performance.now()));
+  };
+  // Live failures after the trigger (rAF threw / stalled): CSS fades via curtain-release; clean up.
   const fallback = (): void => {
     if (watchdog) {
       clearTimeout(watchdog);
       watchdog = 0;
     }
-    const live = root.classList.contains('curtain-live');
-    if (live) root.classList.add('curtain-release');
-    timer = window.setTimeout(finish, Math.max(0, startAt + (live ? 860 : 700) - performance.now()));
+    timer = window.setTimeout(finish, Math.max(0, triggerAt + 860 - performance.now()));
   };
 
   try {
     if (typeof requestAnimationFrame !== 'function') {
-      fallback();
+      deferredCleanup();
       return;
     }
     // Append first so the canvas box is the real fixed viewport box (1 CSS px = 1 canvas unit).
@@ -460,7 +575,7 @@ function setupCurtainDissolve(curtain: HTMLElement): void {
     const c2d = sampled ? cv.getContext('2d') : null;
     if (!sampled || !c2d) {
       cv.remove();
-      fallback();
+      deferredCleanup();
       return;
     }
     cv.width = Math.round(w * sampled.dpr);
@@ -469,29 +584,145 @@ function setupCurtainDissolve(curtain: HTMLElement): void {
     vw = w;
     vh = h;
     field = sampled;
+    idle = sampleIdle(w, h);
     canvas = cv;
     ctx = c2d;
     root.classList.add('curtain-live'); // disables the CSS fallback animations; CSS drives the fades
   } catch {
     document.querySelectorAll('.curtain-particles').forEach((n) => n.remove());
-    fallback();
+    deferredCleanup();
     return;
   }
-  // Hard stop: even if rAF stalls without a visibility change, the curtain clears by t0 + 1.37 s.
-  hardStop = window.setTimeout(finish, Math.max(0, startAt + DISSOLVE_MS + 120 - performance.now()));
 
-  // Zero-allocation rAF loop: typed arrays only, no objects/strings/closures created per frame.
+  // Trigger wiring (stage 1 → stage 2). First trigger wins; all listeners are removed afterwards.
+  const beginDissolve = (): void => {
+    triggered = true;
+    triggerAt = performance.now();
+    if (autoTimer) {
+      clearTimeout(autoTimer);
+      autoTimer = 0;
+    }
+    removeTriggers();
+    root.classList.add('curtain-release');
+    playCurtainStaircase(firstScreen, triggerAt);
+    if (rafBroken) {
+      fallback();
+      return;
+    }
+    // Watchdog: if no dissolve frame runs within 320 ms (rAF stalled), let CSS finish the fade.
+    watchdog = window.setTimeout(
+      () => {
+        watchdog = 0;
+        if (alive && !dissolveStarted) fallback();
+      },
+      Math.max(0, triggerAt + 320 - performance.now()),
+    );
+    // Hard stop from the trigger: clears everything by t1 + 0.92 s even if rAF stalls.
+    hardStop = window.setTimeout(finish, Math.max(0, triggerAt + DISSOLVE_MS + 120 - performance.now()));
+  };
+  const onPointer = (e: PointerEvent): void => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    beginDissolve();
+  };
+  const onWheel = (e: Event): void => {
+    e.preventDefault();
+    beginDissolve();
+  };
+  const onTouchMove = (e: Event): void => {
+    e.preventDefault();
+    beginDissolve();
+  };
+  const onTouchStart = (): void => {
+    beginDissolve();
+  };
+  const onClick = (): void => {
+    beginDissolve();
+  };
+  const onKey = (e: KeyboardEvent): void => {
+    if (e.key === 'Escape') return;
+    beginDissolve();
+  };
+  const addTriggers = (): void => {
+    if (triggersOn) return;
+    triggersOn = true;
+    window.addEventListener('pointerdown', onPointer, true);
+    window.addEventListener('touchstart', onTouchStart, true);
+    window.addEventListener('touchmove', onTouchMove, { capture: true, passive: false });
+    window.addEventListener('wheel', onWheel, { capture: true, passive: false });
+    window.addEventListener('click', onClick, true);
+    window.addEventListener('keydown', onKey, true);
+  };
+  const removeTriggers = (): void => {
+    if (!triggersOn) return;
+    triggersOn = false;
+    window.removeEventListener('pointerdown', onPointer, true);
+    window.removeEventListener('touchstart', onTouchStart, true);
+    window.removeEventListener('touchmove', onTouchMove, true);
+    window.removeEventListener('wheel', onWheel, true);
+    window.removeEventListener('click', onClick, true);
+    window.removeEventListener('keydown', onKey, true);
+  };
+  addTriggers();
+  // Auto-entry: 4.5 s after the curtain was shown, unless a manual trigger came first.
+  autoTimer = window.setTimeout(
+    () => {
+      autoTimer = 0;
+      if (alive && !triggered) beginDissolve();
+    },
+    Math.max(0, idleStart + IDLE_MS - performance.now()),
+  );
+
+  // Zero-allocation rAF loop (idle and dissolve share it; typed arrays only, no per-frame objects,
+  // strings or closures; CSS handles the backdrop/glow fades, the loop only draws canvas pixels).
   const frame = (now: number): void => {
-    if (!alive || !ctx || !field) return;
-    framesStarted = true;
+    if (!alive || !ctx) return;
     try {
-      const T = now - startAt;
+      if (!triggered) {
+        // Stage 1: slow drifting motes — upward drift with wrap + smooth edge fade, gentle sway,
+        // faint breathing; low alpha so they never compete with LIUHUANG or the hint.
+        if (idle) {
+          const t = Math.max(0, (now - idleStart) / 1000);
+          ctx.clearRect(0, 0, vw, vh);
+          const id = idle;
+          const range = vh + 16;
+          for (let g = 0; g < GROUPS; g++) {
+            ctx.fillStyle = FILLS[g];
+            const end = id.groupStart[g + 1];
+            for (let i = id.groupStart[g]; i < end; i++) {
+              let yy = (id.y0[i] - id.speed[i] * t) % range;
+              if (yy < 0) yy += range;
+              yy -= 8;
+              let edge = 1;
+              if (yy < 12) edge = (yy + 8) * 0.05;
+              else if (yy > vh - 12) edge = (vh + 8 - yy) * 0.05;
+              if (edge <= 0) continue;
+              const ph = id.phase[i];
+              const a = id.alpha[i] * (0.76 + 0.24 * Math.sin(ph * 1.7 + t * 0.8)) * edge;
+              if (a <= 0.015) continue;
+              const xx = id.x0[i] + Math.sin(ph + t * id.freq[i]) * id.amp[i];
+              const s = id.size[i];
+              ctx.globalAlpha = a;
+              ctx.fillRect(xx - s * 0.5, yy - s * 0.5, s, s);
+            }
+          }
+          ctx.globalAlpha = 1;
+        }
+        raf = requestAnimationFrame(frame);
+        return;
+      }
+      // Stage 2: dissolve.
+      dissolveStarted = true;
+      const T = now - triggerAt;
       if (T >= DISSOLVE_MS) {
         finish();
         return;
       }
       const t = T > 0 ? T : 0;
       const f = field;
+      if (!f) {
+        finish();
+        return;
+      }
       const delay = f.delay;
       const dur = f.dur;
       const size = f.size;
@@ -533,33 +764,20 @@ function setupCurtainDissolve(curtain: HTMLElement): void {
       }
       raf = requestAnimationFrame(frame);
     } catch {
-      finish();
+      if (triggered) finish();
+      else {
+        // Idle drawing failed: keep waiting for click / auto entry with the static curtain.
+        rafBroken = true;
+        raf = 0;
+      }
     }
   };
 
-  // Wake up exactly when the hold ends: one class starts the CSS backdrop + glow fades (same easing
-  // as the particles), then the frame loop drives the dissolve.
-  timer = window.setTimeout(
-    () => {
-      timer = 0;
-      if (!alive) return;
-      root.classList.add('curtain-release');
-      try {
-        raf = requestAnimationFrame(frame);
-      } catch {
-        fallback();
-      }
-    },
-    Math.max(0, startAt - performance.now()),
-  );
-  // Watchdog: if the first frame never runs (rAF silently broken), let the CSS fades finish and clean up.
-  watchdog = window.setTimeout(
-    () => {
-      watchdog = 0;
-      if (alive && !framesStarted) fallback();
-    },
-    Math.max(0, startAt + 320 - performance.now()),
-  );
+  try {
+    raf = requestAnimationFrame(frame);
+  } catch {
+    rafBroken = true;
+  }
 }
 
 function startReveal(): void {
@@ -591,12 +809,8 @@ function startReveal(): void {
   const curtain = root.classList.contains('curtain-armed')
     ? document.querySelector<HTMLElement>('.curtain')
     : null;
-  if (curtain) {
-    playCurtainStaircase(curtain, firstScreen);
-    setupCurtainDissolve(curtain);
-  } else {
-    for (const el of firstScreen) reveal(el);
-  }
+  if (curtain) setupCurtain(curtain, firstScreen);
+  else for (const el of firstScreen) reveal(el);
 }
 
 function stopReveal(): void {

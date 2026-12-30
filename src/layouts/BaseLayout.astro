@@ -63,7 +63,7 @@ const resolvedDescription = description ?? SITE.description;
             c.className = 'curtain';
             c.setAttribute('aria-hidden', 'true');
             c.dataset.t0 = String(performance.now());
-            c.innerHTML = '<span class="curtain-word">LIUHUANG</span>';
+            c.innerHTML = '<span class="curtain-word">LIUHUANG</span><span class="curtain-hint"><span class="curtain-hint-cn">点击或滚动进入</span><span class="curtain-hint-en">CLICK OR SCROLL TO ENTER</span></span>';
             // Reserve the scrollbar width while scrolling is locked (classic scrollbars; 0 for overlays).
             var p = document.body.appendChild(document.createElement('div'));
             p.style.cssText = 'position:absolute;top:-99px;left:-99px;width:99px;height:99px;overflow:scroll;visibility:hidden';
@@ -71,11 +71,12 @@ const resolvedDescription = description ?? SITE.description;
             p.remove();
             document.body.insertBefore(c, document.body.firstChild);
             d.classList.add('curtain-armed');
-            // Safety net if motion.ts never finishes the dissolve (it clears everything itself by ~1.3 s).
+            // Safety net for the two-stage entry: idle up to 4.5 s + dissolve/cleanup (~1.3 s); the module
+            // clears everything itself earlier (by trigger + ~1.3 s), this only covers failure cases.
             setTimeout(function () {
               d.classList.remove('curtain-armed');
               document.querySelectorAll('.curtain,.curtain-particles').forEach(function (n) { n.remove(); });
-            }, 1600);
+            }, 5600);
           } catch (e) {
             d.classList.remove('curtain-armed');
             document.querySelectorAll('.curtain,.curtain-particles').forEach(function (n) { n.remove(); });
