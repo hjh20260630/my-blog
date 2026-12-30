@@ -23,12 +23,15 @@ const REVEAL_MS = 520;
 const REVEAL_EASE = 'cubic-bezier(0.16, 1, 0.3, 1)';
 const REVEAL_RISE = '0 14px';
 const STAGGER_MS = 70;
-// v1.16 curtain timing: gather 0.9 s from t0 → idle up to 4.5 s → dissolve 1.4 s from the trigger
-// moment t1. Content tiers still start rising at t1+150 ms, step 80 ms apart, rise for 760 ms on
+// Curtain timing (v1.18): gather 0.9 s from t0 → idle until the user enters (NO auto timer: with
+// no click / scroll / key the curtain simply stays in idle indefinitely) → dissolve 1.4 s from the
+// trigger moment t1. Content tiers start rising at t1+150 ms, step 80 ms apart, rise for 760 ms on
 // the same easing as the particles (cubic-bezier(0.33, 1, 0.68, 1) == JS easeOutCubic below), so
 // the last tier settles at t1 + 1.15 s; finish() removes everything at t1 + ~1.4 s.
+// CSS fallback (module never runs / fails before taking over): the CSS animation fades the curtain
+// + glows from FALLBACK_IDLE_MS; the inline 7.8 s safety timer only clears non-managed curtains.
 const ASSEMBLE_MS = 900;
-const IDLE_MS = 4500;
+const FALLBACK_IDLE_MS = 5400;
 const STAIR_DELAY = 150;
 const CURTAIN_STEP = 80;
 const CURTAIN_MS = 760;
@@ -106,12 +109,13 @@ const PURPLE_DUST = [5, 5, 6, 2, 0];
  * One shared particle batch (structure of arrays) used for all three stages.
  * - Gather:  pos(eA) = S + aA*eA + bA*eA²  (S = scattered start, eA = easeOutCubic of gather
  *            progress) landing on the settled position T (glyph pixel for text, home spot for dust)
- * - Idle:    glyph particles freeze at T with full opacity (alpha = 1.0, crisp & steady); dust
- *            particles drift slowly across the whole screen (vx/vy + sway) with edge wrap/fade
- *            and a soft breathing of opacity + size
+ * - Idle:    glyph particles breathe gently as one coherent group around the word centre (scale
+ *            1 ± 0.015 @ 4.5 s, lift ± 1.6 px @ 5.5 s, alpha 0.94–1.0, zero offset at the moment
+ *            the gather ends); dust particles drift slowly across the whole screen (vx/vy + sway)
+ *            with edge wrap/fade and soft breathing, kept out of the word keep-out rect
  * - Dissolve: pos(eD) = T + aD*eD + bD*eD² (short drift toward the blue/purple light source),
  *            opacity = alpha0 · (1 - eD) = alpha0 · (1 - u)^3  (monotonic fade)
- * Text particles are sampled once from the LIUHUANG glyph mask (~65%); ~30–40% environment dust
+ * Text particles are sampled once from the LIUHUANG glyph mask (~62%); ~30–40% environment dust
  * rides in the same batch (one set of typed arrays, one rAF loop, no per-frame allocation).
  */
 interface CurtainField {
@@ -145,6 +149,14 @@ interface CurtainField {
   phase2: Float32Array;
   groupStart: Int32Array;
   dpr: number;
+  // v1.18: glyph box (scale/lift origin = word centre) and the idle dust keep-out rect around the
+  // word (no dust drawn over the glyphs or in the strip just above them).
+  cxW: number;
+  cyW: number;
+  kx0: number;
+  ky0: number;
+  kx1: number;
+  ky1: number;
 }
 
 interface DraftParticle {
@@ -198,9 +210,10 @@ function mulberry32(seed: number): () => number {
 }
 
 /*
- * Rasterise LIUHUANG (and its thin rule) once; keep ~30% of the glyph pixels (desktop target 540 /
- * mobile 230, total hard cap 1200 / 600) plus a few ambient dust motes. Every particle gets a
- * scattered start, a curved gather path to its settled position and a short curved dissolve drift
+ * Rasterise LIUHUANG once (glyph pixels only — the rule above the word is no longer sampled);
+ * keep ~62% of the glyph pixels (caps 1800 desktop / 900 mobile, text budgeted first) plus
+ * environment dust (30–40% of the batch, kept out of the word keep-out rect). Every particle gets
+ * a scattered start, a curved gather path to its settled position and a short curved dissolve drift
  * toward the nearer light source. Everything is copied into typed arrays before the rAF loop.
  */
 function sampleCurtainField(curtain: HTMLElement, word: HTMLElement | null, vw: number, vh: number): CurtainField | null {
@@ -217,12 +230,13 @@ function sampleCurtainField(curtain: HTMLElement, word: HTMLElement | null, vw: 
   const fontSize = parseFloat(cs.fontSize) || 24;
   const spacingPx = parseFloat(cs.letterSpacing) || 0;
 
-  // Mask region: the word plus the rule above it, in CSS pixels.
+  // Mask region: glyph pixels only (v1.18: the decorative rule above the word is no longer part
+  // of the sampling mask, so no stray particles are generated above LIUHUANG).
   const pad = 8;
-  const rx = Math.max(0, Math.floor(Math.min(wordRect.left, textRect.left) - pad));
-  const ry = Math.max(0, Math.floor(wordRect.top - 3));
-  const rw = Math.min(vw - rx, Math.ceil(Math.max(wordRect.right, textRect.right) + pad - rx));
-  const rh = Math.min(vh - ry, Math.ceil(textRect.bottom + 6 - ry));
+  const rx = Math.max(0, Math.floor(textRect.left - pad));
+  const ry = Math.max(0, Math.floor(textRect.top - pad));
+  const rw = Math.min(vw - rx, Math.ceil(textRect.width + pad * 2));
+  const rh = Math.min(vh - ry, Math.ceil(textRect.height + pad * 2));
   if (rw < 4 || rh < 4) return null;
 
   const mask = document.createElement('canvas');
@@ -230,17 +244,6 @@ function sampleCurtainField(curtain: HTMLElement, word: HTMLElement | null, vw: 
   mask.height = rh;
   const mctx = mask.getContext('2d', { willReadFrequently: true });
   if (!mctx) return null;
-
-  // Thin rule above the word (same geometry as .curtain-word::before).
-  const lineW = Math.min(40, Math.max(26, vw * 0.05));
-  const lineX = wordRect.left - rx + (wordRect.width - lineW) * 0.5;
-  const lineY = wordRect.top - ry + 0.5;
-  const grad = mctx.createLinearGradient(lineX, 0, lineX + lineW, 0);
-  grad.addColorStop(0, 'rgba(233,245,238,0)');
-  grad.addColorStop(0.5, 'rgba(233,245,238,0.55)');
-  grad.addColorStop(1, 'rgba(233,245,238,0)');
-  mctx.fillStyle = grad;
-  mctx.fillRect(lineX, lineY, lineW, 1);
 
   // Text: draw it where the DOM text sits so the settled particles land exactly on the letters.
   mctx.fillStyle = '#fff';
@@ -438,21 +441,35 @@ function sampleCurtainField(curtain: HTMLElement, word: HTMLElement | null, vw: 
     textCount++;
   }
 
+  // Keep-out rect around the word (+ a strip above it, where the old rule used to be): idle dust
+  // is never drawn inside it, so the glyphs stay clean and nothing clusters above LIUHUANG.
+  const cxW = (textRect.left + textRect.right) * 0.5;
+  const cyW = (textRect.top + textRect.bottom) * 0.5;
+  const kx0 = Math.min(wordRect.left, textRect.left) - 26;
+  const kx1 = Math.max(wordRect.right, textRect.right) + 26;
+  const ky0 = Math.min(wordRect.top, textRect.top) - 30;
+  const ky1 = Math.max(wordRect.bottom, textRect.bottom) + 16;
+
   // Environment dust (~30–40% of the batch): full-screen distribution (72% uniform incl. corners,
   // 28% slightly weighted toward the centre), dim and small; drifts + breathes during idle.
   const dustCount = Math.max(0, Math.min(dustTarget, cap - drafts.length));
   for (let i = 0; i < dustCount; i++) {
-    let sx: number;
-    let sy: number;
-    if (rand() < 0.72) {
-      sx = clampX(8 + rand() * (vw - 16));
-      sy = clampY(8 + rand() * (vh - 16));
-    } else {
-      sx = clampX(cx + (rand() + rand() - 1) * vw * 0.58);
-      sy = clampY(cy + (rand() + rand() - 1) * vh * 0.52);
+    let sx = 0;
+    let sy = 0;
+    let tx = 0;
+    let ty = 0;
+    for (let k = 0; k < 8; k++) {
+      if (rand() < 0.72) {
+        sx = clampX(8 + rand() * (vw - 16));
+        sy = clampY(8 + rand() * (vh - 16));
+      } else {
+        sx = clampX(cx + (rand() + rand() - 1) * vw * 0.58);
+        sy = clampY(cy + (rand() + rand() - 1) * vh * 0.52);
+      }
+      tx = clampX(sx + (cx - sx) * (0.015 + rand() * 0.03) + (rand() * 2 - 1) * 6);
+      ty = clampY(sy + (cy - sy) * (0.01 + rand() * 0.025) + (rand() * 2 - 1) * 6);
+      if (!(tx > kx0 - 10 && tx < kx1 + 10 && ty > ky0 - 10 && ty < ky1 + 10)) break;
     }
-    const tx = clampX(sx + (cx - sx) * (0.015 + rand() * 0.03) + (rand() * 2 - 1) * 6);
-    const ty = clampY(sy + (cy - sy) * (0.01 + rand() * 0.025) + (rand() * 2 - 1) * 6);
     const gx = (tx - cx) / (vw * 0.5);
     const gy = (ty - cy) / (vh * 0.38);
     const glow = Math.min(1, Math.sqrt(gx * gx + gy * gy));
@@ -519,6 +536,12 @@ function sampleCurtainField(curtain: HTMLElement, word: HTMLElement | null, vw: 
     phase2: new Float32Array(n),
     groupStart: new Int32Array(GROUPS + 1),
     dpr,
+    cxW,
+    cyW,
+    kx0,
+    ky0,
+    kx1,
+    ky1,
   };
   const counts = new Int32Array(GROUPS);
   for (let i = 0; i < n; i++) {
@@ -562,9 +585,11 @@ function sampleCurtainField(curtain: HTMLElement, word: HTMLElement | null, vw: 
 }
 
 /*
- * v1.16 curtain controller: gather (0.9 s from t0) → idle (up to 4.5 s; interactions and the auto
- * timer are armed once the gather completes) → dissolve (1.4 s from the trigger t1).
- * All stages share the same CurtainField and canvas; finish() removes everything and unlocks.
+ * v1.16–v1.18 curtain controller: gather (0.9 s from t0) → idle (indefinitely; interaction
+ * listeners are armed once the gather completes at t0+0.9 s — there is no auto-entry timer) →
+ * dissolve (1.4 s from the trigger t1). All stages share the same CurtainField and canvas;
+ * finish() removes everything and unlocks. While live, <html> carries .curtain-managed so the
+ * inline failure-safety timer never clears a normally idling curtain.
  */
 function setupCurtain(curtain: HTMLElement, firstScreen: HTMLElement[]): void {
   if (curtainCleanup || !curtain.isConnected) return;
@@ -577,7 +602,6 @@ function setupCurtain(curtain: HTMLElement, firstScreen: HTMLElement[]): void {
   let hardStop = 0;
   let watchdog = 0;
   let armTimer = 0;
-  let autoTimer = 0;
   let rafBroken = false;
   let triggered = false;
   let dissolveStarted = false;
@@ -598,13 +622,11 @@ function setupCurtain(curtain: HTMLElement, firstScreen: HTMLElement[]): void {
     if (hardStop) clearTimeout(hardStop);
     if (watchdog) clearTimeout(watchdog);
     if (armTimer) clearTimeout(armTimer);
-    if (autoTimer) clearTimeout(autoTimer);
     raf = 0;
     timer = 0;
     hardStop = 0;
     watchdog = 0;
     armTimer = 0;
-    autoTimer = 0;
     if (triggersOn) removeTriggers();
     document.removeEventListener('visibilitychange', onVisibility);
     if (canvas) {
@@ -616,7 +638,7 @@ function setupCurtain(curtain: HTMLElement, firstScreen: HTMLElement[]): void {
     ctx = null;
     field = null;
     curtain.remove();
-    root.classList.remove('curtain-release', 'curtain-live', 'curtain-armed');
+    root.classList.remove('curtain-release', 'curtain-live', 'curtain-managed', 'curtain-armed');
     if (curtainCleanup === finish) curtainCleanup = null;
   };
   const onVisibility = (): void => {
@@ -629,10 +651,11 @@ function setupCurtain(curtain: HTMLElement, firstScreen: HTMLElement[]): void {
     return;
   }
 
-  // CSS fallback path (no canvas / 2D / sampling / rAF at setup): the CSS fallback animations idle
-  // for 0.9 s gather + 4.5 s wait and then fade the curtain + glows; this timer only cleans up.
+  // Fallback path when the module fails before taking over (no canvas / 2D / sampling / rAF at
+  // setup; .curtain-managed is NOT set): the CSS fallback animations fade the curtain + glows
+  // from FALLBACK_IDLE_MS (5.4 s); this timer only cleans up right after that (t0 + 6.88 s).
   const deferredCleanup = (): void => {
-    timer = window.setTimeout(finish, Math.max(0, t0 + ASSEMBLE_MS + IDLE_MS + DISSOLVE_MS + 80 - performance.now()));
+    timer = window.setTimeout(finish, Math.max(0, t0 + FALLBACK_IDLE_MS + DISSOLVE_MS + 80 - performance.now()));
   };
   // Live failures after the trigger (rAF threw / stalled): CSS fades via curtain-release; clean up.
   const fallback = (): void => {
@@ -671,23 +694,22 @@ function setupCurtain(curtain: HTMLElement, firstScreen: HTMLElement[]): void {
     field = sampled;
     canvas = cv;
     ctx = c2d;
-    root.classList.add('curtain-live'); // disables the CSS fallback animations; CSS drives the fades
+    // curtain-live: disables the CSS fallback animations; curtain-managed: tells the inline 7.8 s
+    // safety timer to leave the curtain alone while the module is in control (indefinite idle).
+    root.classList.add('curtain-live', 'curtain-managed');
   } catch {
     document.querySelectorAll('.curtain-particles').forEach((n) => n.remove());
     deferredCleanup();
     return;
   }
 
-  // Interactions and the 4.5 s auto timer are armed only after the gather has completed (t0+0.9 s),
-  // so clicks during the gather never cause a half-formed dissolve. First trigger wins.
+  // Interaction listeners are armed only after the gather has completed (t0+0.9 s), so clicks
+  // during the gather never cause a half-formed dissolve. There is no auto-entry timer (v1.18):
+  // the curtain idles indefinitely until a click / touch / wheel / touch scroll / non-Esc key.
   const beginDissolve = (): void => {
     if (!alive || triggered) return;
     triggered = true;
     triggerAt = performance.now();
-    if (autoTimer) {
-      clearTimeout(autoTimer);
-      autoTimer = 0;
-    }
     removeTriggers();
     root.classList.add('curtain-release');
     playCurtainStaircase(firstScreen, triggerAt);
@@ -753,14 +775,6 @@ function setupCurtain(curtain: HTMLElement, firstScreen: HTMLElement[]): void {
       armTimer = 0;
       if (!alive) return;
       addTriggers();
-      // Auto-entry: 4.5 s after the gather completed and the word started idling.
-      autoTimer = window.setTimeout(
-        () => {
-          autoTimer = 0;
-          if (alive && !triggered) beginDissolve();
-        },
-        Math.max(0, idleAt + IDLE_MS - performance.now()),
-      );
     },
     Math.max(0, idleAt - performance.now()),
   );
@@ -795,21 +809,33 @@ function setupCurtain(curtain: HTMLElement, firstScreen: HTMLElement[]): void {
             }
           }
         } else {
-          // Idle: glyph particles are frozen at full opacity (crisp, steady word); environment
-          // dust drifts across the whole screen with edge wrap + fade and a soft slow breathing
-          // of opacity and size. All three stages draw only the current frame (no trails).
+          // Idle (v1.18): the glyph particles breathe as ONE coherent group around the word centre —
+          // shared phase (no per-particle jitter): scale 1 ± 0.015 (4.5 s), lift ± 1.6 px (5.5 s),
+          // alpha 0.94–1.0; every offset is 0 at the moment the gather ends. Environment dust
+          // drifts across the whole screen with edge wrap/fade + soft breathing, and is faded out
+          // inside the word keep-out rect so the glyphs stay clean. No per-frame allocations.
           const tS = (tA - ASSEMBLE_MS) * 0.001;
           const ww = vw + 32;
           const wh = vh + 32;
-          ctx.globalAlpha = 1;
+          const gScale = 1 + 0.015 * Math.sin(tS * 1.396);
+          const gLift = -1.6 * Math.sin(tS * 1.142);
+          const gAlpha = 0.97 + 0.03 * Math.cos(tS * 1.396);
+          const gcx = f.cxW;
+          const gcy = f.cyW;
+          const kx0 = f.kx0;
+          const kx1 = f.kx1;
+          const ky0 = f.ky0;
+          const ky1 = f.ky1;
           for (let g = 0; g < GROUPS; g++) {
             ctx.fillStyle = FILLS[g];
             const end = f.groupStart[g + 1];
             for (let i = f.groupStart[g]; i < end; i++) {
               if (!f.flags[i]) {
                 const s = f.size[i];
-                ctx.globalAlpha = 1;
-                ctx.fillRect(f.tx[i] - s * 0.5, f.ty[i] - s * 0.5, s, s);
+                const gx = gcx + (f.tx[i] - gcx) * gScale;
+                const gy = gcy + (f.ty[i] - gcy) * gScale + gLift;
+                ctx.globalAlpha = gAlpha > 1 ? 1 : gAlpha;
+                ctx.fillRect(gx - s * 0.5, gy - s * 0.5, s, s);
                 continue;
               }
               const ph = f.phase[i];
@@ -818,10 +844,16 @@ function setupCurtain(curtain: HTMLElement, firstScreen: HTMLElement[]): void {
               let py = f.ty[i] + f.vy[i] * tS + f.ampY[i] * (Math.cos(ph2 + tS * f.freqY[i]) - Math.cos(ph2));
               px = ((((px + 16) % ww) + ww) % ww) - 16;
               py = ((((py + 16) % wh) + wh) % wh) - 16;
+              // Keep-out envelope around the word (+ strip above): zero inside the rect, fading in
+              // over ~18 px outside it, so dust never sits on the glyphs or right above LIUHUANG.
+              const inside = Math.min(px - kx0, kx1 - px, py - ky0, ky1 - py);
+              if (inside >= 0) continue;
+              let keep = -inside * 0.055;
+              if (keep > 1) keep = 1;
               let edge = Math.min((px + 16) * 0.045, (vw + 16 - px) * 0.045, (py + 16) * 0.045, (vh + 16 - py) * 0.045);
               if (edge <= 0) continue;
               if (edge > 1) edge = 1;
-              const a = f.alpha[i] * (0.68 + 0.32 * Math.sin(tS + ph)) * edge;
+              const a = f.alpha[i] * (0.68 + 0.32 * Math.sin(tS + ph)) * edge * keep;
               if (a <= 0.015) continue;
               const s = f.size[i] * (1 + 0.14 * Math.sin(tS * 0.75 + ph2));
               ctx.globalAlpha = a > 1 ? 1 : a;
@@ -841,13 +873,22 @@ function setupCurtain(curtain: HTMLElement, firstScreen: HTMLElement[]): void {
       // Stage 2: dissolve (1.4 s from the trigger).
       if (!dissolveStarted) {
         dissolveStarted = true;
-        // Freeze the dust drift at the trigger moment into its anchor (tx/ty) so the dissolve
-        // continues from where each mote currently is — no jump, same particle batch.
+        // Bake the current idle pose into the anchors (tx/ty) so the dissolve continues from where
+        // every particle actually is — no jump, same particle batch: glyph particles get the
+        // breathing transform (scale + lift), dust motes get their drifted/wrapped position.
         const trigIdleS = Math.max(0, (triggerAt - (t0 + ASSEMBLE_MS)) * 0.001);
         const ww = vw + 32;
         const wh = vh + 32;
+        const gScale = 1 + 0.015 * Math.sin(trigIdleS * 1.396);
+        const gLift = -1.6 * Math.sin(trigIdleS * 1.142);
+        const gcx = f.cxW;
+        const gcy = f.cyW;
         for (let i = 0; i < f.tx.length; i++) {
-          if (!f.flags[i]) continue;
+          if (!f.flags[i]) {
+            f.tx[i] = gcx + (f.tx[i] - gcx) * gScale;
+            f.ty[i] = gcy + (f.ty[i] - gcy) * gScale + gLift;
+            continue;
+          }
           const ph = f.phase[i];
           const ph2 = f.phase2[i];
           let px = f.tx[i] + f.vx[i] * trigIdleS + f.ampX[i] * (Math.sin(ph + trigIdleS * f.freqX[i]) - Math.sin(ph));
@@ -889,7 +930,7 @@ function setupCurtain(curtain: HTMLElement, firstScreen: HTMLElement[]): void {
     } catch {
       if (triggered) finish();
       else {
-        // Drawing failed before any trigger: keep waiting for click / auto entry on the static curtain.
+        // Drawing failed before any trigger: keep waiting for click / key / scroll entry on the static curtain.
         rafBroken = true;
         raf = 0;
       }

@@ -64,16 +64,17 @@ body::before {
 }
 
 /*
- * v1.12–v1.16: curtain intro (homepage first load per session).
+ * v1.12–v1.18: curtain intro (homepage first load per session).
  * The .curtain element and html.curtain-armed are added by the tiny inline script at the top of
  * <body> (BaseLayout) — without JS nothing is armed and no DOM is injected, so the page is never
- * hidden or covered. v1.16: scattered particles gather into LIUHUANG over 0.9 s (stage 0), the
- * particle word then idles for up to 4.5 s (stage 1; click / touch / wheel / key or the auto
- * timer triggers, no hint text is shown), and finally the same particles dissolve over 1.4 s
- * toward the two ambient light sources while the backdrop and glows fade on the same easing
- * curve (cubic-bezier(0.33, 1, 0.68, 1) = JS easeOutCubic). CSS keeps a pure-CSS fallback that
- * clears the curtain if the module never runs or fails: idle 5.4 s (gather + wait), then fade
- * out; the inline safety timer removes any leftover DOM and unlocks scrolling by 7.8 s.
+ * hidden or covered. v1.16–v1.18: scattered particles gather into LIUHUANG over 0.9 s (stage 0),
+ * the particle word then idles — breathing gently as one group, surrounded by drifting dust — for
+ * as long as needed (stage 1; NO auto timer: only a click / touch, wheel / touch scroll or a
+ * non-Esc key triggers), and finally the same particles dissolve over 1.4 s toward the two ambient
+ * light sources while the backdrop and glows fade on the same easing curve (cubic-bezier(0.33, 1,
+ * 0.68, 1) = JS easeOutCubic). The CSS fallback below is only for a module that never runs / fails
+ * before taking over: it fades the curtain from 5.4 s (then the inline 7.8 s safety timer removes
+ * leftover DOM only when <html> is NOT marked .curtain-managed).
  */
 html.curtain-armed {
   overflow: hidden;
