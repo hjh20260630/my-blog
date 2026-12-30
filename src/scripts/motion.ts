@@ -88,8 +88,11 @@ function playCurtainStaircase(firstScreen: HTMLElement[], triggerAt: number): vo
 const CURTAIN_WORD = 'LIUHUANG';
 const DISSOLVE_MS = 1400;
 const MAX_DPR = 1.5;
-const DUST_DESKTOP = 36;
-const DUST_MOBILE = 22;
+// v1.17 budgets: glyph text keeps ~65% of the sampled pixels and is budgeted first; environment
+// dust takes ~30–40% of the total. Totals are capped at 1800 desktop / 900 mobile.
+const TEXT_PICK = 0.62;
+const CAP_DESKTOP = 1800;
+const CAP_MOBILE = 900;
 // Palette: sky-blue / purple / mint / soft white, matching the two ambient glow sources (top-left
 // blue `#38bdf8`, top-right purple `#a855f7`). Particles are grouped by colour index for batching.
 const FILLS = ['#eaf6ee', '#f4fffa', '#b8ffdc', '#7dd3fc', '#38bdf8', '#c4b5fd', '#c084fc', '#8fe6cc'];
@@ -102,12 +105,14 @@ const PURPLE_DUST = [5, 5, 6, 2, 0];
 /**
  * One shared particle batch (structure of arrays) used for all three stages.
  * - Gather:  pos(eA) = S + aA*eA + bA*eA²  (S = scattered start, eA = easeOutCubic of gather
- *            progress) landing on the settled position T (glyph pixel for text, settled spot for dust)
- * - Idle:    pos = T (static), opacity breathes slowly: alpha0 * (0.93 + 0.07·sin(ω·t + φ))
+ *            progress) landing on the settled position T (glyph pixel for text, home spot for dust)
+ * - Idle:    glyph particles freeze at T with full opacity (alpha = 1.0, crisp & steady); dust
+ *            particles drift slowly across the whole screen (vx/vy + sway) with edge wrap/fade
+ *            and a soft breathing of opacity + size
  * - Dissolve: pos(eD) = T + aD*eD + bD*eD² (short drift toward the blue/purple light source),
  *            opacity = alpha0 · (1 - eD) = alpha0 · (1 - u)^3  (monotonic fade)
- * Text particles were sampled once from the LIUHUANG glyph mask (~30%); a few dust motes ride in
- * the same batch. No second particle set, no re-sampling, no per-frame allocation.
+ * Text particles are sampled once from the LIUHUANG glyph mask (~65%); ~30–40% environment dust
+ * rides in the same batch (one set of typed arrays, one rAF loop, no per-frame allocation).
  */
 interface CurtainField {
   sx: Float32Array;
@@ -129,6 +134,15 @@ interface CurtainField {
   phase: Float32Array;
   size: Float32Array;
   alpha: Float32Array;
+  // v1.17: particle kind (1 = environment dust) + idle dust drift/breathing params (0 for glyphs).
+  flags: Uint8Array;
+  vx: Float32Array;
+  vy: Float32Array;
+  ampX: Float32Array;
+  ampY: Float32Array;
+  freqX: Float32Array;
+  freqY: Float32Array;
+  phase2: Float32Array;
   groupStart: Int32Array;
   dpr: number;
 }
@@ -154,6 +168,14 @@ interface DraftParticle {
   phase: number;
   size: number;
   alpha: number;
+  flags: number;
+  vx: number;
+  vy: number;
+  ampX: number;
+  ampY: number;
+  freqX: number;
+  freqY: number;
+  phase2: number;
 }
 
 let curtainCleanup: (() => void) | null = null;
@@ -268,14 +290,15 @@ function sampleCurtainField(curtain: HTMLElement, word: HTMLElement | null, vw: 
   }
   if (!candX.length) return null;
 
-  // Budget: desktop 1200 / mobile 600 particles in total; text keeps ~30% of v1.13's count
-  // (540 / 230) and a few dust motes share the same batch; total is hard-clamped to the budget.
+  // v1.17 budget: text first (~65% of glyph pixels, larger and fully opaque), environment dust
+  // 30–40% of the total, spread across the whole screen. Totals are hard-capped 1800 / 900.
   const mobile = vw < 640 || coarse.matches;
-  const cap = mobile ? 600 : 1200;
-  const textTarget = mobile ? 230 : 540;
-  const dustTarget = mobile ? DUST_MOBILE : DUST_DESKTOP;
-  const textCap = Math.max(0, Math.min(textTarget, cap - dustTarget));
-  const pick = Math.min(1, textCap / candX.length);
+  const cap = mobile ? CAP_MOBILE : CAP_DESKTOP;
+  const area = vw * vh;
+  const dustRaw = mobile ? Math.round(area / 1100) : Math.round(area / 2150);
+  const dustTarget = Math.min(cap, mobile ? Math.min(300, Math.max(250, dustRaw)) : Math.min(560, Math.max(480, dustRaw)));
+  const textMax = Math.max(0, cap - dustTarget);
+  const pick = Math.min(TEXT_PICK, textMax / candX.length);
 
   const cx = vw * 0.5;
   const cy = vh * 0.5;
@@ -318,6 +341,14 @@ function sampleCurtainField(curtain: HTMLElement, word: HTMLElement | null, vw: 
     phase: number,
     size: number,
     alpha: number,
+    flags: number,
+    vx: number,
+    vy: number,
+    ampX: number,
+    ampY: number,
+    freqX: number,
+    freqY: number,
+    phase2: number,
   ): void => {
     // Gather path: scattered start → settled target with a gentle perpendicular bow (arc).
     const gx = tx - sx;
@@ -329,15 +360,15 @@ function sampleCurtainField(curtain: HTMLElement, word: HTMLElement | null, vw: 
     const qy = (sy + ty) * 0.5 + (gx / chord) * bow;
     // Dissolve path: settled position → short drift toward the chosen light source (top-left blue
     // at (0,0) or top-right purple at (vw,0)), bowed slightly.
-    let vx = (left ? 0 : vw) - tx;
-    let vy = -ty;
-    const d = Math.sqrt(vx * vx + vy * vy) || 1;
-    vx /= d;
-    vy /= d;
-    const x1 = tx + vx * driftLen;
-    const y1 = ty + vy * driftLen;
-    const q2x = (tx + x1) * 0.5 - vy * driftBow;
-    const q2y = (ty + y1) * 0.5 + vx * driftBow;
+    let dx = (left ? 0 : vw) - tx;
+    let dy = -ty;
+    const d = Math.sqrt(dx * dx + dy * dy) || 1;
+    dx /= d;
+    dy /= d;
+    const x1 = tx + dx * driftLen;
+    const y1 = ty + dy * driftLen;
+    const q2x = (tx + x1) * 0.5 - dy * driftBow;
+    const q2y = (ty + y1) * 0.5 + dx * driftBow;
     drafts.push({
       c,
       sx,
@@ -359,13 +390,22 @@ function sampleCurtainField(curtain: HTMLElement, word: HTMLElement | null, vw: 
       phase,
       size,
       alpha,
+      flags,
+      vx,
+      vy,
+      ampX,
+      ampY,
+      freqX,
+      freqY,
+      phase2,
     });
   };
 
-  // Text particles: start scattered around the word, gather onto the thinned glyph pixels.
+  // Glyph particles: start scattered around the word, gather onto ~65% of the glyph pixels; at
+  // rest they are slightly enlarged (1.8–2.75 px desktop / 1.55–2.4 px mobile) and fully opaque.
   let textCount = 0;
-  for (let i = 0; i < candX.length && textCount < textCap; i++) {
-    if (pick < 1 && rand() > pick) continue;
+  for (let i = 0; i < candX.length && textCount < textMax; i++) {
+    if (rand() > pick) continue;
     const tx = clampX(rx + candX[i] + (rand() - 0.5) * 0.8);
     const ty = clampY(ry + candY[i] + (rand() - 0.5) * 0.8);
     const [sx, sy] = scatterPoint(tx, ty, 26);
@@ -384,26 +424,35 @@ function sampleCurtainField(curtain: HTMLElement, word: HTMLElement | null, vw: 
       (rand() * 2 - 1) * (3 + rand() * 8) * driftScale,
       rand() * 60,
       rand() * Math.PI * 2,
-      1.45 + rand() * 0.85,
-      Math.min(1, 0.88 + (candA[i] / 255) * 0.2),
+      mobile ? 1.55 + rand() * 0.85 : 1.8 + rand() * 0.95,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
     );
     textCount++;
   }
 
-  // A few ambient dust motes ride in the same batch (same arrays, same rAF loop).
+  // Environment dust (~30–40% of the batch): full-screen distribution (72% uniform incl. corners,
+  // 28% slightly weighted toward the centre), dim and small; drifts + breathes during idle.
   const dustCount = Math.max(0, Math.min(dustTarget, cap - drafts.length));
   for (let i = 0; i < dustCount; i++) {
     let sx: number;
     let sy: number;
-    if (rand() < 0.5) {
-      sx = clampX(cx + (rand() + rand() - 1) * scatterX * 1.05);
-      sy = clampY(cy + (rand() + rand() - 1) * scatterY * 1.05);
+    if (rand() < 0.72) {
+      sx = clampX(8 + rand() * (vw - 16));
+      sy = clampY(8 + rand() * (vh - 16));
     } else {
-      sx = clampX(cx + Math.cos(rand() * Math.PI * 2) * scatterX * Math.sqrt(rand()));
-      sy = clampY(cy + Math.sin(rand() * Math.PI * 2) * scatterY * Math.sqrt(rand()));
+      sx = clampX(cx + (rand() + rand() - 1) * vw * 0.58);
+      sy = clampY(cy + (rand() + rand() - 1) * vh * 0.52);
     }
-    const tx = clampX(sx + (cx - sx) * (0.04 + rand() * 0.06) + (rand() * 2 - 1) * 10);
-    const ty = clampY(sy + (cy - sy) * (0.03 + rand() * 0.05) + (rand() * 2 - 1) * 8 - rand() * 10);
+    const tx = clampX(sx + (cx - sx) * (0.015 + rand() * 0.03) + (rand() * 2 - 1) * 6);
+    const ty = clampY(sy + (cy - sy) * (0.01 + rand() * 0.025) + (rand() * 2 - 1) * 6);
     const gx = (tx - cx) / (vw * 0.5);
     const gy = (ty - cy) / (vh * 0.38);
     const glow = Math.min(1, Math.sqrt(gx * gx + gy * gy));
@@ -415,15 +464,23 @@ function sampleCurtainField(curtain: HTMLElement, word: HTMLElement | null, vw: 
       sy,
       tx,
       ty,
-      0.06 + rand() * 0.1,
+      0.05 + rand() * 0.1,
       rand() * 220,
       left,
       (20 + rand() * 44) * driftScale,
       (rand() * 2 - 1) * (3 + rand() * 8) * driftScale,
-      40 + rand() * 180,
+      30 + rand() * 190,
       rand() * Math.PI * 2,
-      1.0 + rand() * 1.3,
-      (0.2 + 0.25 * (1 - glow)) * (0.7 + rand() * 0.5),
+      1.0 + rand() * 1.2,
+      (0.22 + 0.16 * (1 - glow)) * (0.75 + rand() * 0.5),
+      1,
+      (rand() * 2 - 1) * 5,
+      -(4 + rand() * 10),
+      5 + rand() * 10,
+      4 + rand() * 8,
+      0.45 + rand() * 0.7,
+      0.4 + rand() * 0.6,
+      rand() * Math.PI * 2,
     );
   }
 
@@ -452,6 +509,14 @@ function sampleCurtainField(curtain: HTMLElement, word: HTMLElement | null, vw: 
     phase: new Float32Array(n),
     size: new Float32Array(n),
     alpha: new Float32Array(n),
+    flags: new Uint8Array(n),
+    vx: new Float32Array(n),
+    vy: new Float32Array(n),
+    ampX: new Float32Array(n),
+    ampY: new Float32Array(n),
+    freqX: new Float32Array(n),
+    freqY: new Float32Array(n),
+    phase2: new Float32Array(n),
     groupStart: new Int32Array(GROUPS + 1),
     dpr,
   };
@@ -477,6 +542,14 @@ function sampleCurtainField(curtain: HTMLElement, word: HTMLElement | null, vw: 
     f.phase[i] = p.phase;
     f.size[i] = p.size;
     f.alpha[i] = p.alpha;
+    f.flags[i] = p.flags;
+    f.vx[i] = p.vx;
+    f.vy[i] = p.vy;
+    f.ampX[i] = p.ampX;
+    f.ampY[i] = p.ampY;
+    f.freqX[i] = p.freqX;
+    f.freqY[i] = p.freqY;
+    f.phase2[i] = p.phase2;
     counts[p.c]++;
   }
   let acc = 0;
@@ -701,31 +774,58 @@ function setupCurtain(curtain: HTMLElement, firstScreen: HTMLElement[]): void {
       if (!triggered) {
         // Stage 0 (gather) / stage 1 (idle): the same particle batch.
         const tA = now - t0;
-        const assembling = tA < ASSEMBLE_MS;
-        const tIdle = assembling ? 0 : tA - ASSEMBLE_MS;
         ctx.clearRect(0, 0, vw, vh);
-        for (let g = 0; g < GROUPS; g++) {
-          ctx.fillStyle = FILLS[g];
-          const end = f.groupStart[g + 1];
-          for (let i = f.groupStart[g]; i < end; i++) {
-            const s = f.size[i];
-            if (assembling) {
+        if (tA < ASSEMBLE_MS) {
+          // Gather: every particle eases from its scattered start to its settled spot.
+          for (let g = 0; g < GROUPS; g++) {
+            ctx.fillStyle = FILLS[g];
+            const end = f.groupStart[g + 1];
+            for (let i = f.groupStart[g]; i < end; i++) {
               let u = (tA - f.delayA[i]) / f.durA[i];
               if (u < 0) u = 0;
               else if (u > 1) u = 1;
               const q = 1 - u;
               const e = 1 - q * q * q; // easeOutCubic gather progress (same curve as the fade/rise)
               const e2 = e * e;
-              const a = f.alpha[i] * (0.25 + 0.75 * u);
+              const a = f.alpha[i] * (0.3 + 0.7 * u);
               if (a <= 0.015) continue;
+              const s = f.size[i];
               ctx.globalAlpha = a > 1 ? 1 : a;
               ctx.fillRect(f.sx[i] + f.aax[i] * e + f.abx[i] * e2 - s * 0.5, f.sy[i] + f.aay[i] * e + f.aby[i] * e2 - s * 0.5, s, s);
-            } else {
-              // Idle: settled particles stay crisp; only a faint slow breathing of opacity.
-              const a = f.alpha[i] * (0.93 + 0.07 * Math.sin(tIdle * 0.0014 + f.phase[i] * 0.35));
+            }
+          }
+        } else {
+          // Idle: glyph particles are frozen at full opacity (crisp, steady word); environment
+          // dust drifts across the whole screen with edge wrap + fade and a soft slow breathing
+          // of opacity and size. All three stages draw only the current frame (no trails).
+          const tS = (tA - ASSEMBLE_MS) * 0.001;
+          const ww = vw + 32;
+          const wh = vh + 32;
+          ctx.globalAlpha = 1;
+          for (let g = 0; g < GROUPS; g++) {
+            ctx.fillStyle = FILLS[g];
+            const end = f.groupStart[g + 1];
+            for (let i = f.groupStart[g]; i < end; i++) {
+              if (!f.flags[i]) {
+                const s = f.size[i];
+                ctx.globalAlpha = 1;
+                ctx.fillRect(f.tx[i] - s * 0.5, f.ty[i] - s * 0.5, s, s);
+                continue;
+              }
+              const ph = f.phase[i];
+              const ph2 = f.phase2[i];
+              let px = f.tx[i] + f.vx[i] * tS + f.ampX[i] * (Math.sin(ph + tS * f.freqX[i]) - Math.sin(ph));
+              let py = f.ty[i] + f.vy[i] * tS + f.ampY[i] * (Math.cos(ph2 + tS * f.freqY[i]) - Math.cos(ph2));
+              px = ((((px + 16) % ww) + ww) % ww) - 16;
+              py = ((((py + 16) % wh) + wh) % wh) - 16;
+              let edge = Math.min((px + 16) * 0.045, (vw + 16 - px) * 0.045, (py + 16) * 0.045, (vh + 16 - py) * 0.045);
+              if (edge <= 0) continue;
+              if (edge > 1) edge = 1;
+              const a = f.alpha[i] * (0.68 + 0.32 * Math.sin(tS + ph)) * edge;
               if (a <= 0.015) continue;
+              const s = f.size[i] * (1 + 0.14 * Math.sin(tS * 0.75 + ph2));
               ctx.globalAlpha = a > 1 ? 1 : a;
-              ctx.fillRect(f.tx[i] - s * 0.5, f.ty[i] - s * 0.5, s, s);
+              ctx.fillRect(px - s * 0.5, py - s * 0.5, s, s);
             }
           }
         }
@@ -739,7 +839,23 @@ function setupCurtain(curtain: HTMLElement, firstScreen: HTMLElement[]): void {
         return;
       }
       // Stage 2: dissolve (1.4 s from the trigger).
-      dissolveStarted = true;
+      if (!dissolveStarted) {
+        dissolveStarted = true;
+        // Freeze the dust drift at the trigger moment into its anchor (tx/ty) so the dissolve
+        // continues from where each mote currently is — no jump, same particle batch.
+        const trigIdleS = Math.max(0, (triggerAt - (t0 + ASSEMBLE_MS)) * 0.001);
+        const ww = vw + 32;
+        const wh = vh + 32;
+        for (let i = 0; i < f.tx.length; i++) {
+          if (!f.flags[i]) continue;
+          const ph = f.phase[i];
+          const ph2 = f.phase2[i];
+          let px = f.tx[i] + f.vx[i] * trigIdleS + f.ampX[i] * (Math.sin(ph + trigIdleS * f.freqX[i]) - Math.sin(ph));
+          let py = f.ty[i] + f.vy[i] * trigIdleS + f.ampY[i] * (Math.cos(ph2 + trigIdleS * f.freqY[i]) - Math.cos(ph2));
+          f.tx[i] = ((((px + 16) % ww) + ww) % ww) - 16;
+          f.ty[i] = ((((py + 16) % wh) + wh) % wh) - 16;
+        }
+      }
       const T = now - triggerAt;
       if (T >= DISSOLVE_MS) {
         finish();
