@@ -74,8 +74,8 @@ const resolvedDescription = description ?? SITE.description;
             // Failure safety net only: when motion.ts takes over it marks <html> with .curtain-managed
             // and the curtain then idles indefinitely until the user triggers (no auto timer), so
             // this timer must NOT clear a normally idling curtain. If the module never ran / failed
-            // before taking over, the CSS fallback has already faded the curtain from 5.4 s; this
-            // removes the leftover DOM and unlocks scrolling.
+            // before taking over, the CSS fallback has already faded the curtain from 5.4 s (~2 s fade);
+            // this removes the leftover DOM and unlocks scrolling.
             setTimeout(function () {
               if (d.classList.contains('curtain-managed')) return;
               d.classList.remove('curtain-armed');

@@ -23,13 +23,12 @@ const REVEAL_MS = 520;
 const REVEAL_EASE = 'cubic-bezier(0.16, 1, 0.3, 1)';
 const REVEAL_RISE = '0 14px';
 const STAGGER_MS = 70;
-// Curtain timing (v1.18): gather 0.9 s from t0 → idle until the user enters (NO auto timer: with
-// no click / scroll / key the curtain simply stays in idle indefinitely) → dissolve 1.4 s from the
-// trigger moment t1. Content tiers start rising at t1+150 ms, step 80 ms apart, rise for 760 ms on
-// the same easing as the particles (cubic-bezier(0.33, 1, 0.68, 1) == JS easeOutCubic below), so
-// the last tier settles at t1 + 1.15 s; finish() removes everything at t1 + ~1.4 s.
-// CSS fallback (module never runs / fails before taking over): the CSS animation fades the curtain
-// + glows from FALLBACK_IDLE_MS; the inline 7.8 s safety timer only clears non-managed curtains.
+// Curtain timing (v1.19): gather 0.9 s from t0 → idle until the user enters (no auto timer: only a
+// click / scroll / key triggers) → dissolve 2.0 s from the trigger moment t1. Content tiers start
+// rising at t1+150 ms, step 80 ms apart, rise for 760 ms on cubic-bezier(0.33, 1, 0.68, 1) ==
+// easeOutCubic, so content is fully in by t1 + 1.15 s while particles keep dissolving to ~2 s;
+// finish() removes everything at t1 + ~2.0 s. CSS fallback (module never takes over) fades the
+// curtain + glows from FALLBACK_IDLE_MS; the inline 7.8 s safety timer only clears non-managed ones.
 const ASSEMBLE_MS = 900;
 const FALLBACK_IDLE_MS = 5400;
 const STAIR_DELAY = 150;
@@ -87,9 +86,9 @@ function playCurtainStaircase(firstScreen: HTMLElement[], triggerAt: number): vo
   }
 }
 
-// ---------- v1.13–v1.16 curtain particles ----------
+// ---------- v1.13–v1.19 curtain particles ----------
 const CURTAIN_WORD = 'LIUHUANG';
-const DISSOLVE_MS = 1400;
+const DISSOLVE_MS = 2000;
 const MAX_DPR = 1.5;
 // v1.17 budgets: glyph text keeps ~65% of the sampled pixels and is budgeted first; environment
 // dust takes ~30–40% of the total. Totals are capped at 1800 desktop / 900 mobile.
@@ -109,12 +108,15 @@ const PURPLE_DUST = [5, 5, 6, 2, 0];
  * One shared particle batch (structure of arrays) used for all three stages.
  * - Gather:  pos(eA) = S + aA*eA + bA*eA²  (S = scattered start, eA = easeOutCubic of gather
  *            progress) landing on the settled position T (glyph pixel for text, home spot for dust)
- * - Idle:    glyph particles breathe gently as one coherent group around the word centre (scale
- *            1 ± 0.015 @ 4.5 s, lift ± 1.6 px @ 5.5 s, alpha 0.94–1.0, zero offset at the moment
- *            the gather ends); dust particles drift slowly across the whole screen (vx/vy + sway)
- *            with edge wrap/fade and soft breathing, kept out of the word keep-out rect
- * - Dissolve: pos(eD) = T + aD*eD + bD*eD² (short drift toward the blue/purple light source),
- *            opacity = alpha0 · (1 - eD) = alpha0 · (1 - u)^3  (monotonic fade)
+ * - Idle:    glyph particles breathe like a heartbeat as one coherent group around the word
+ *            centre — two quick beats per 2.8 s cycle (lub peak scale 1.030, dub 0.14 s later
+ *            ~1.020 with a small recoil dip to 0.994, then rest at 1.0), lift up to -1.8 px, alpha
+ *            0.93–1.0; zero offset & zero velocity at t = 0; dust particles drift across the whole
+ *            screen (vx/vy + sway) with edge wrap/fade and soft breathing, kept out of the word
+ *            keep-out rect
+ * - Dissolve: pos(eD) = T + aD*eD + bD*eD² (short curved drift toward the blue/purple light
+ *            source, eD = easeOutCubic(u)); opacity = alpha0 · (1 - u)^1.35 so particles stay
+ *            visible through ~85% of the 2.0 s dissolve, fading to 0 at the end.
  * Text particles are sampled once from the LIUHUANG glyph mask (~62%); ~30–40% environment dust
  * rides in the same batch (one set of typed arrays, one rAF loop, no per-frame allocation).
  */
@@ -197,6 +199,27 @@ function stopCurtain(): void {
   curtainCleanup = null;
   cleanup?.();
 }
+
+/** Smooth raised-cosine bump (C¹ at both edges): 1 at p = c, 0 outside |p - c| < w. */
+function pulse(p: number, c: number, w: number): number {
+  const d = p - c;
+  if (d <= -w || d >= w) return 0;
+  const k = Math.cos((Math.PI * 0.5 * d) / w);
+  return k * k;
+}
+
+// Heartbeat (v1.19): one lub-dub cycle per 2.8 s, defined in cycle phase p = (tS mod 2.8) / 2.8.
+//   lub  : centre 0.107 (t≈0.30 s), half-width 0.075 (0.21 s), amplitude +0.030 on scale
+//   dub  : centre 0.157 (t≈0.44 s, 0.14 s after lub), half-width 0.050 (0.14 s), +0.012
+//   recoil: centre 0.221 (t≈0.62 s), half-width 0.055, -0.006 undershoot
+//   then baseline 1.0 until the next cycle; at p = 0 every bump is 0 (offset & velocity 0).
+const HEART_T = 2.8;
+const HEART_LUB_C = 0.107;
+const HEART_LUB_W = 0.075;
+const HEART_DUB_C = 0.157;
+const HEART_DUB_W = 0.05;
+const HEART_REC_C = 0.221;
+const HEART_REC_W = 0.055;
 
 function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
@@ -423,9 +446,9 @@ function sampleCurtainField(curtain: HTMLElement, word: HTMLElement | null, vw: 
       0.08 + rand() * 0.2,
       rand() * 140,
       left,
-      (26 + rand() * 48) * driftScale,
-      (rand() * 2 - 1) * (3 + rand() * 8) * driftScale,
-      rand() * 60,
+      (34 + rand() * 62) * driftScale,
+      (rand() * 2 - 1) * (3 + rand() * 10) * driftScale,
+      rand() * 70,
       rand() * Math.PI * 2,
       mobile ? 1.55 + rand() * 0.85 : 1.8 + rand() * 0.95,
       1,
@@ -484,9 +507,9 @@ function sampleCurtainField(curtain: HTMLElement, word: HTMLElement | null, vw: 
       0.05 + rand() * 0.1,
       rand() * 220,
       left,
-      (20 + rand() * 44) * driftScale,
-      (rand() * 2 - 1) * (3 + rand() * 8) * driftScale,
-      30 + rand() * 190,
+      (24 + rand() * 48) * driftScale,
+      (rand() * 2 - 1) * (3 + rand() * 10) * driftScale,
+      30 + rand() * 230,
       rand() * Math.PI * 2,
       1.0 + rand() * 1.2,
       (0.22 + 0.16 * (1 - glow)) * (0.75 + rand() * 0.5),
@@ -653,7 +676,7 @@ function setupCurtain(curtain: HTMLElement, firstScreen: HTMLElement[]): void {
 
   // Fallback path when the module fails before taking over (no canvas / 2D / sampling / rAF at
   // setup; .curtain-managed is NOT set): the CSS fallback animations fade the curtain + glows
-  // from FALLBACK_IDLE_MS (5.4 s); this timer only cleans up right after that (t0 + 6.88 s).
+  // from FALLBACK_IDLE_MS (5.4 s) over ~2.0 s; this timer only cleans up right after (t0 + 7.48 s).
   const deferredCleanup = (): void => {
     timer = window.setTimeout(finish, Math.max(0, t0 + FALLBACK_IDLE_MS + DISSOLVE_MS + 80 - performance.now()));
   };
@@ -725,7 +748,7 @@ function setupCurtain(curtain: HTMLElement, firstScreen: HTMLElement[]): void {
       },
       Math.max(0, triggerAt + 320 - performance.now()),
     );
-    // Hard stop from the trigger: clears everything by t1 + 1.52 s even if rAF stalls.
+    // Hard stop from the trigger: clears everything by t1 + 2.12 s even if rAF stalls.
     hardStop = window.setTimeout(finish, Math.max(0, triggerAt + DISSOLVE_MS + 120 - performance.now()));
   };
   const onPointer = (e: PointerEvent): void => {
@@ -809,17 +832,23 @@ function setupCurtain(curtain: HTMLElement, firstScreen: HTMLElement[]): void {
             }
           }
         } else {
-          // Idle (v1.18): the glyph particles breathe as ONE coherent group around the word centre —
-          // shared phase (no per-particle jitter): scale 1 ± 0.015 (4.5 s), lift ± 1.6 px (5.5 s),
-          // alpha 0.94–1.0; every offset is 0 at the moment the gather ends. Environment dust
-          // drifts across the whole screen with edge wrap/fade + soft breathing, and is faded out
-          // inside the word keep-out rect so the glyphs stay clean. No per-frame allocations.
+          // Idle (v1.19): the glyph particles beat like a heart as ONE coherent group around the
+          // word centre — shared phase, no per-particle jitter: one lub-dub cycle per 2.8 s
+          // (lub peak scale 1.030, dub +0.14 s later ~1.020, recoil dip 0.994, rest 1.0; lift up
+          // to -1.8 px; alpha 0.93–1.0). At tS = 0 every offset is 0 with zero velocity. Dust
+          // drifts across the whole screen with edge wrap/fade + soft breathing and is faded out
+          // inside the word keep-out rect. No per-frame allocations.
           const tS = (tA - ASSEMBLE_MS) * 0.001;
           const ww = vw + 32;
           const wh = vh + 32;
-          const gScale = 1 + 0.015 * Math.sin(tS * 1.396);
-          const gLift = -1.6 * Math.sin(tS * 1.142);
-          const gAlpha = 0.97 + 0.03 * Math.cos(tS * 1.396);
+          const pT = (tS % HEART_T) / HEART_T;
+          const p1 = pulse(pT, HEART_LUB_C, HEART_LUB_W);
+          const p2 = pulse(pT, HEART_DUB_C, HEART_DUB_W);
+          const p3 = pulse(pT, HEART_REC_C, HEART_REC_W);
+          const beat = 0.03 * p1 + 0.012 * p2;
+          const gScale = 1 + beat - 0.006 * p3;
+          const gLift = -(1.8 * p1 + 0.9 * p2) + 0.5 * p3;
+          const gAlpha = 1 - beat * (0.07 / 0.03);
           const gcx = f.cxW;
           const gcy = f.cyW;
           const kx0 = f.kx0;
@@ -870,17 +899,21 @@ function setupCurtain(curtain: HTMLElement, firstScreen: HTMLElement[]): void {
         raf = requestAnimationFrame(frame);
         return;
       }
-      // Stage 2: dissolve (1.4 s from the trigger).
+      // Stage 2: dissolve (2.0 s from the trigger).
       if (!dissolveStarted) {
         dissolveStarted = true;
         // Bake the current idle pose into the anchors (tx/ty) so the dissolve continues from where
         // every particle actually is — no jump, same particle batch: glyph particles get the
-        // breathing transform (scale + lift), dust motes get their drifted/wrapped position.
+        // current heartbeat transform (scale + lift), dust motes get their drifted/wrapped position.
         const trigIdleS = Math.max(0, (triggerAt - (t0 + ASSEMBLE_MS)) * 0.001);
         const ww = vw + 32;
         const wh = vh + 32;
-        const gScale = 1 + 0.015 * Math.sin(trigIdleS * 1.396);
-        const gLift = -1.6 * Math.sin(trigIdleS * 1.142);
+        const pT = (trigIdleS % HEART_T) / HEART_T;
+        const p1 = pulse(pT, HEART_LUB_C, HEART_LUB_W);
+        const p2 = pulse(pT, HEART_DUB_C, HEART_DUB_W);
+        const p3 = pulse(pT, HEART_REC_C, HEART_REC_W);
+        const gScale = 1 + (0.03 * p1 + 0.012 * p2) - 0.006 * p3;
+        const gLift = -(1.8 * p1 + 0.9 * p2) + 0.5 * p3;
         const gcx = f.cxW;
         const gcy = f.cyW;
         for (let i = 0; i < f.tx.length; i++) {
@@ -910,15 +943,16 @@ function setupCurtain(curtain: HTMLElement, firstScreen: HTMLElement[]): void {
         for (let i = f.groupStart[g]; i < end; i++) {
           const local = t - f.delayD[i];
           let fade = 1;
+          let e = 0;
           if (local > 0) {
             const u = local / f.durD[i];
             if (u >= 1) continue;
             const q = 1 - u;
-            fade = q * q * q; // 1 - easeOutCubic(u), shared curve with the content tiers
+            e = 1 - q * q * q; // easeOutCubic drift progress (same curve as the content tiers)
+            fade = Math.pow(q, 1.35); // gentler fade: still visible through ~85% of the 2.0 s dissolve
           }
           const a = f.alpha[i] * fade;
           if (a < 0.02) continue;
-          const e = 1 - fade;
           const e2 = e * e;
           const s = f.size[i];
           ctx.globalAlpha = a > 1 ? 1 : a;

@@ -64,17 +64,18 @@ body::before {
 }
 
 /*
- * v1.12–v1.18: curtain intro (homepage first load per session).
+ * v1.12–v1.19: curtain intro (homepage first load per session).
  * The .curtain element and html.curtain-armed are added by the tiny inline script at the top of
  * <body> (BaseLayout) — without JS nothing is armed and no DOM is injected, so the page is never
- * hidden or covered. v1.16–v1.18: scattered particles gather into LIUHUANG over 0.9 s (stage 0),
- * the particle word then idles — breathing gently as one group, surrounded by drifting dust — for
- * as long as needed (stage 1; NO auto timer: only a click / touch, wheel / touch scroll or a
- * non-Esc key triggers), and finally the same particles dissolve over 1.4 s toward the two ambient
- * light sources while the backdrop and glows fade on the same easing curve (cubic-bezier(0.33, 1,
- * 0.68, 1) = JS easeOutCubic). The CSS fallback below is only for a module that never runs / fails
- * before taking over: it fades the curtain from 5.4 s (then the inline 7.8 s safety timer removes
- * leftover DOM only when <html> is NOT marked .curtain-managed).
+ * hidden or covered. v1.16–v1.19: scattered particles gather into LIUHUANG over 0.9 s (stage 0),
+ * the particle word then idles — beating like a heartbeat as one group, surrounded by drifting
+ * dust — for as long as needed (stage 1; NO auto timer: only a click / touch, wheel / touch scroll
+ * or a non-Esc key triggers), and finally the same particles dissolve over 2.0 s toward the two
+ * ambient light sources while the backdrop (~1.94 s) and glows (2.0 s) fade on the same easing
+ * curve (cubic-bezier(0.33, 1, 0.68, 1) = JS easeOutCubic). The CSS fallback below is only for a
+ * module that never runs / fails before taking over: it fades the curtain from 5.4 s (1.94 s /
+ * 2.0 s fades); the inline 7.8 s safety timer removes leftover DOM only when <html> is NOT marked
+ * .curtain-managed.
  */
 html.curtain-armed {
   overflow: hidden;
@@ -91,12 +92,12 @@ html.curtain-armed body {
 
 /*
  * Ambient glows (body::before) stay at opacity 0 only while the curtain is armed, and fade in
- * over 1.4 s with the dissolve. Without the curtain class (no JS, reduced motion, other pages)
+ * over 2.0 s with the dissolve. Without the curtain class (no JS, reduced motion, other pages)
  * or once the curtain is disarmed they are simply at their normal opacity of 1.
  */
 html.curtain-armed body::before {
   opacity: 0;
-  animation: glow-fallback 1400ms cubic-bezier(0.33, 1, 0.68, 1) 5400ms forwards;
+  animation: glow-fallback 2000ms cubic-bezier(0.33, 1, 0.68, 1) 5400ms forwards;
 }
 
 html.curtain-armed.curtain-live body::before {
@@ -106,7 +107,7 @@ html.curtain-armed.curtain-live body::before {
 
 html.curtain-armed.curtain-live.curtain-release body::before {
   opacity: 1;
-  transition: opacity 1400ms cubic-bezier(0.33, 1, 0.68, 1);
+  transition: opacity 2000ms cubic-bezier(0.33, 1, 0.68, 1);
 }
 
 .curtain {
@@ -122,8 +123,8 @@ html.curtain-armed.curtain-live.curtain-release body::before {
   color: #eaf6ee;
   font-family: var(--font-mono);
   will-change: opacity;
-  /* fallback when motion.ts never runs: gather + idle 5.4 s, then fade out over 1.34 s */
-  animation: curtain-fallback 1340ms cubic-bezier(0.33, 1, 0.68, 1) 5400ms forwards;
+  /* fallback when motion.ts never runs: gather + idle 5.4 s, then fade out over 1.94 s */
+  animation: curtain-fallback 1940ms cubic-bezier(0.33, 1, 0.68, 1) 5400ms forwards;
 }
 
 /* motion.ts has taken over the exit: CSS only fades the backdrop when the release class lands. */
@@ -133,7 +134,7 @@ html.curtain-live .curtain {
 
 html.curtain-release .curtain {
   opacity: 0;
-  transition: opacity 1340ms cubic-bezier(0.33, 1, 0.68, 1) 40ms;
+  transition: opacity 1940ms cubic-bezier(0.33, 1, 0.68, 1) 60ms;
 }
 
 /* Full-viewport particle layer above the curtain; never intercepts input or focus. */
