@@ -64,18 +64,18 @@ body::before {
 }
 
 /*
- * v1.12–v1.19: curtain intro (homepage first load per session).
- * The .curtain element and html.curtain-armed are added by the tiny inline script at the top of
- * <body> (BaseLayout) — without JS nothing is armed and no DOM is injected, so the page is never
- * hidden or covered. v1.16–v1.19: scattered particles gather into LIUHUANG over 0.9 s (stage 0),
- * the particle word then idles — beating like a heartbeat as one group, surrounded by drifting
- * dust — for as long as needed (stage 1; NO auto timer: only a click / touch, wheel / touch scroll
- * or a non-Esc key triggers), and finally the same particles dissolve over 2.0 s toward the two
- * ambient light sources while the backdrop (~1.94 s) and glows (2.0 s) fade on the same easing
- * curve (cubic-bezier(0.33, 1, 0.68, 1) = JS easeOutCubic). The CSS fallback below is only for a
- * module that never runs / fails before taking over: it fades the curtain from 5.4 s (1.94 s /
- * 2.0 s fades); the inline 7.8 s safety timer removes leftover DOM only when <html> is NOT marked
- * .curtain-managed.
+ * v1.12–v1.21: curtain intro (homepage first load per session).
+ * The .curtain element (word + breathing entry hint) and html.curtain-armed are added by the tiny
+ * inline script at the top of <body> (BaseLayout) — without JS nothing is armed and no DOM is
+ * injected, so the page is never hidden or covered. v1.21: scattered particles gather into the
+ * bigger LIUHUANG over 0.9 s (stage 0); the particle word then idles — desynced per-particle
+ * "star swarm" micro-breathing, surrounded by sparse slow dust, with the entry hint breathing
+ * below it — for as long as needed (stage 1; NO auto timer: only a click / touch, wheel / touch
+ * swipe or a non-Esc key triggers); finally the same particles dissolve outward past the screen
+ * edges over ~1.2 s while the backdrop (~1.2 s) and glows (~1.2 s) fade on the same easing curve
+ * (cubic-bezier(0.33, 1, 0.68, 1) = JS easeOutCubic). The CSS fallback below is only for a module
+ * that never runs / fails before taking over: it fades the curtain from 5.4 s (~1.2 s fades); the
+ * inline 7.8 s safety timer removes leftover DOM only when <html> is NOT marked .curtain-managed.
  */
 html.curtain-armed {
   overflow: hidden;
@@ -92,12 +92,12 @@ html.curtain-armed body {
 
 /*
  * Ambient glows (body::before) stay at opacity 0 only while the curtain is armed, and fade in
- * over 2.0 s with the dissolve. Without the curtain class (no JS, reduced motion, other pages)
- * or once the curtain is disarmed they are simply at their normal opacity of 1.
+ * over ~1.2 s with the dissolve (v1.21). Without the curtain class (no JS, reduced motion, other
+ * pages) or once the curtain is disarmed they are simply at their normal opacity of 1.
  */
 html.curtain-armed body::before {
   opacity: 0;
-  animation: glow-fallback 2000ms cubic-bezier(0.33, 1, 0.68, 1) 5400ms forwards;
+  animation: glow-fallback 1200ms cubic-bezier(0.33, 1, 0.68, 1) 5400ms forwards;
 }
 
 html.curtain-armed.curtain-live body::before {
@@ -107,7 +107,7 @@ html.curtain-armed.curtain-live body::before {
 
 html.curtain-armed.curtain-live.curtain-release body::before {
   opacity: 1;
-  transition: opacity 2000ms cubic-bezier(0.33, 1, 0.68, 1);
+  transition: opacity 1200ms cubic-bezier(0.33, 1, 0.68, 1);
 }
 
 .curtain {
@@ -123,8 +123,8 @@ html.curtain-armed.curtain-live.curtain-release body::before {
   color: #eaf6ee;
   font-family: var(--font-mono);
   will-change: opacity;
-  /* fallback when motion.ts never runs: gather + idle 5.4 s, then fade out over 1.94 s */
-  animation: curtain-fallback 1940ms cubic-bezier(0.33, 1, 0.68, 1) 5400ms forwards;
+  /* fallback when motion.ts never runs: gather + idle 5.4 s, then fade out over 1.14 s (+60 ms) */
+  animation: curtain-fallback 1140ms cubic-bezier(0.33, 1, 0.68, 1) 5400ms forwards;
 }
 
 /* motion.ts has taken over the exit: CSS only fades the backdrop when the release class lands. */
@@ -134,7 +134,7 @@ html.curtain-live .curtain {
 
 html.curtain-release .curtain {
   opacity: 0;
-  transition: opacity 1940ms cubic-bezier(0.33, 1, 0.68, 1) 60ms;
+  transition: opacity 1140ms cubic-bezier(0.33, 1, 0.68, 1) 60ms;
 }
 
 /* Full-viewport particle layer above the curtain; never intercepts input or focus. */
@@ -152,10 +152,11 @@ html.curtain-release .curtain {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: clamp(12px, 2.4vw, 18px);
+  gap: clamp(14px, 2.2vw, 20px);
   color: #e9f5ee;
-  font-size: clamp(1.45rem, 6.4vw, 2.6rem);
-  font-weight: 500;
+  /* v1.21: one step bigger (desktop ink ~383 px wide; 375/320 step down proportionally, no overflow) */
+  font-size: clamp(1.75rem, 7.5vw, 3.2rem);
+  font-weight: 600;
   line-height: 1;
   letter-spacing: 0.46em;
   text-indent: 0.46em;
@@ -168,6 +169,84 @@ html.curtain-release .curtain {
   width: clamp(26px, 5vw, 40px);
   height: 1px;
   background: linear-gradient(90deg, transparent, rgb(233 245 238 / 55%) 50%, transparent);
+}
+
+/*
+ * v1.21 idle hint: stays under the word while the curtain waits for the user. Hidden during the
+ * 0.9 s gather, fades in when idle begins, then breathes smoothly between opacity 0.35 and 0.9
+ * (2.2 s period, no hard flashing). Leaves with a short fade as soon as the release starts; it
+ * lives inside .curtain so fallback cleanup and reduced motion (curtain display:none) cover it.
+ */
+.curtain-hint {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(48px, 12vh, 130px);
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  width: max-content;
+  max-width: calc(100vw - 40px);
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  animation:
+    curtain-hint-in 500ms ease-out 900ms both,
+    curtain-hint-breathe 2.2s ease-in-out 1400ms infinite;
+}
+
+.curtain-hint::before {
+  content: "";
+  width: 1px;
+  height: 16px;
+  margin-bottom: 2px;
+  background: linear-gradient(180deg, transparent, rgb(184 255 220 / 70%));
+}
+
+.curtain-hint-cn {
+  font-family: var(--font-sans);
+  font-size: clamp(0.86rem, 1.35vw, 1rem);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0.34em;
+  text-indent: 0.34em;
+  color: rgb(228 246 236 / 92%);
+  text-shadow: 0 0 18px rgb(184 255 220 / 20%);
+}
+
+.curtain-hint-en {
+  font-family: var(--font-mono);
+  font-size: clamp(0.6rem, 0.95vw, 0.7rem);
+  line-height: 1.2;
+  letter-spacing: 0.32em;
+  text-indent: 0.32em;
+  color: rgb(184 255 220 / 64%);
+}
+
+html.curtain-release .curtain-hint {
+  animation: none;
+  opacity: 0;
+  transition: opacity 180ms ease-out;
+}
+
+@keyframes curtain-hint-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 0.35;
+  }
+}
+
+@keyframes curtain-hint-breathe {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.9;
+  }
 }
 
 @keyframes curtain-fallback {

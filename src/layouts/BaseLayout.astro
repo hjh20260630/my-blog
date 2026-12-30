@@ -63,7 +63,7 @@ const resolvedDescription = description ?? SITE.description;
             c.className = 'curtain';
             c.setAttribute('aria-hidden', 'true');
             c.dataset.t0 = String(performance.now());
-            c.innerHTML = '<span class="curtain-word">LIUHUANG</span>';
+            c.innerHTML = '<span class="curtain-word">LIUHUANG</span><span class="curtain-hint"><span class="curtain-hint-cn">点击或滚动进入</span><span class="curtain-hint-en">CLICK OR SCROLL TO ENTER</span></span>';
             // Reserve the scrollbar width while scrolling is locked (classic scrollbars; 0 for overlays).
             var p = document.body.appendChild(document.createElement('div'));
             p.style.cssText = 'position:absolute;top:-99px;left:-99px;width:99px;height:99px;overflow:scroll;visibility:hidden';
@@ -74,8 +74,8 @@ const resolvedDescription = description ?? SITE.description;
             // Failure safety net only: when motion.ts takes over it marks <html> with .curtain-managed
             // and the curtain then idles indefinitely until the user triggers (no auto timer), so
             // this timer must NOT clear a normally idling curtain. If the module never ran / failed
-            // before taking over, the CSS fallback has already faded the curtain from 5.4 s (~2 s fade);
-            // this removes the leftover DOM and unlocks scrolling.
+            // before taking over, the CSS fallback has already faded the curtain from 5.4 s (~1.2 s fade);
+            // this removes the leftover DOM (word, hint, canvas) and unlocks scrolling.
             setTimeout(function () {
               if (d.classList.contains('curtain-managed')) return;
               d.classList.remove('curtain-armed');
