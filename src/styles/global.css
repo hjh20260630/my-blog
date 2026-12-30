@@ -64,16 +64,26 @@ body::before {
 }
 
 /*
- * v1.12: curtain reveal (homepage first load per session).
+ * v1.12/v1.13: curtain reveal (homepage first load per session).
  * The .curtain element and html.curtain-armed are added by the tiny inline script at the
  * top of <body> (BaseLayout) — without JS nothing is armed and no DOM is injected, so the
- * page is never hidden or covered. The curtain is a pure CSS animation (holds 0.9 s, then
- * lifts 0.8 s with cubic-bezier(.76,0,.24,1)) and slides off-screen regardless of the
- * module script; the inline script removes it and unlocks scrolling after 2.1 s.
+ * page is never hidden or covered. The curtain holds its look for 0.9 s, then (v1.13) the
+ * exit is a canvas particle dissolve driven by motion.ts: the word and the dark backdrop
+ * break into drifting particles and fade. CSS keeps a pure-CSS fallback fade (0.9 s hold,
+ * then fade out) so the curtain still clears itself if the module never runs or fails; the
+ * inline safety timer removes any leftover DOM and unlocks scrolling.
  */
 html.curtain-armed {
   overflow: hidden;
-  scrollbar-gutter: stable;
+}
+
+/*
+ * While armed the scrollbar is gone, so the layout viewport is a scrollbar-width wider. Pad the
+ * body by that same width (set from the inline script via --curtain-gutter) so everything stays
+ * where it will be once scrolling unlocks, and the curtain covers the full viewport.
+ */
+html.curtain-armed body {
+  padding-right: var(--curtain-gutter, 0px);
 }
 
 .curtain {
@@ -83,11 +93,29 @@ html.curtain-armed {
   display: flex;
   align-items: center;
   justify-content: center;
+  /* 100vw (not the inset box) so the curtain also covers the reserved scrollbar gutter. */
+  width: 100vw;
   background: radial-gradient(62% 46% at 50% 50%, #10241d 0%, #081411 60%, #050b09 100%);
   color: #eaf6ee;
   font-family: var(--font-mono);
-  will-change: transform;
-  animation: curtain-lift 800ms cubic-bezier(0.76, 0, 0.24, 1) 900ms both;
+  will-change: opacity;
+  animation: curtain-fallback 700ms ease 900ms forwards;
+}
+
+/* motion.ts has taken over the exit: no CSS fallback, opacity is driven per frame. */
+.curtain.curtain-live {
+  animation: none;
+}
+
+/* Full-viewport particle layer above the curtain; never intercepts input or focus. */
+.curtain-particles {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: block;
+  width: 100vw;
+  height: 100%;
+  pointer-events: none;
 }
 
 .curtain-word {
@@ -112,12 +140,10 @@ html.curtain-armed {
   background: linear-gradient(90deg, transparent, rgb(233 245 238 / 55%) 50%, transparent);
 }
 
-@keyframes curtain-lift {
-  from {
-    transform: translateY(0);
-  }
+@keyframes curtain-fallback {
   to {
-    transform: translateY(-100%);
+    opacity: 0;
+    visibility: hidden;
   }
 }
 
@@ -595,7 +621,10 @@ html.motion-js .reveal-pending {
 
   html.curtain-armed {
     overflow: visible;
-    scrollbar-gutter: auto;
+  }
+
+  html.curtain-armed body {
+    padding-right: 0;
   }
 
   *,

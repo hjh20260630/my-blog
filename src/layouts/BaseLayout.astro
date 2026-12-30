@@ -64,16 +64,21 @@ const resolvedDescription = description ?? SITE.description;
             c.setAttribute('aria-hidden', 'true');
             c.dataset.t0 = String(performance.now());
             c.innerHTML = '<span class="curtain-word">LIUHUANG</span>';
+            // Reserve the scrollbar width while scrolling is locked (classic scrollbars; 0 for overlays).
+            var p = document.body.appendChild(document.createElement('div'));
+            p.style.cssText = 'position:absolute;top:-99px;left:-99px;width:99px;height:99px;overflow:scroll;visibility:hidden';
+            d.style.setProperty('--curtain-gutter', p.offsetWidth - p.clientWidth + 'px');
+            p.remove();
             document.body.insertBefore(c, document.body.firstChild);
             d.classList.add('curtain-armed');
+            // Safety net if motion.ts never finishes the dissolve (it clears everything itself at ~1.9 s).
             setTimeout(function () {
               d.classList.remove('curtain-armed');
-              if (c.parentNode) c.parentNode.removeChild(c);
-            }, 2100);
+              document.querySelectorAll('.curtain,.curtain-particles').forEach(function (n) { n.remove(); });
+            }, 2400);
           } catch (e) {
             d.classList.remove('curtain-armed');
-            var old = document.querySelector('.curtain');
-            if (old && old.parentNode) old.parentNode.removeChild(old);
+            document.querySelectorAll('.curtain,.curtain-particles').forEach(function (n) { n.remove(); });
           }
         })();
       </script>
