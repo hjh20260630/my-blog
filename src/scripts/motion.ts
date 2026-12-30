@@ -1,14 +1,15 @@
 /*
- * v1.11–v1.21 page motion (no dependencies):
+ * v1.11–v1.22 page motion (no dependencies):
  * - homepage curtain intro (first load per session; DOM + html.curtain-armed come from the tiny
- *   inline script in BaseLayout). v1.21 has three stages sharing ONE particle batch (sampled once
+ *   inline script in BaseLayout). v1.22 has three stages sharing ONE particle batch (sampled once
  *   from LIUHUANG: outline-priority glyphs + thinned interior + sparse slow environment dust):
- *   (0) particles gather into the bigger word over 0.9 s, (1) the word idles indefinitely with
- *   desynced per-particle "star swarm" breathing (3.2 s, own phase/amplitude, no whole-word
- *   scale) plus a breathing "点击或滚动进入 / CLICK OR SCROLL TO ENTER" hint; a click / touch /
- *   wheel / touch scroll or a non-Esc key triggers (no auto timer), (2) the same particles
- *   dissolve outward past the viewport edges in a staggered, curved, accelerating wave over
- *   ~1.2 s while the content staircase (starting at t1+150 ms) and the backdrop/glow fades run.
+ *   (0) particles gather into the bigger word over 0.9 s, (1) the word idles indefinitely with a
+ *   synchronized radial breathing around the ink centre (3.0 s sine, ±1.5% scale, tiny per-particle
+ *   phase/amplitude micro-variance; environment dust drifts independently) plus a breathing
+ *   "点击或滚动进入 / CLICK OR SCROLL TO ENTER" hint; a click / touch / wheel / touch scroll or a
+ *   non-Esc key triggers (no auto timer), (2) the same particles dissolve outward past the
+ *   viewport edges in a staggered, curved, accelerating wave over ~1.2 s while the content
+ *   staircase (starting at t1+150 ms) and the backdrop/glow fades run.
  * - one-shot scroll reveal for [data-reveal] elements (fade + 14px rise, IntersectionObserver, once)
  * - pointer-following 3D tilt + shine for .project-item cards on fine pointers
  * Hidden states only exist while this script runs; reduced motion disables everything.
@@ -25,7 +26,7 @@ const REVEAL_MS = 520;
 const REVEAL_EASE = 'cubic-bezier(0.16, 1, 0.3, 1)';
 const REVEAL_RISE = '0 14px';
 const STAGGER_MS = 70;
-// Curtain timing (v1.21): gather 0.9 s from t0 → idle until the user enters (no auto timer: only a
+// Curtain timing (v1.22): gather 0.9 s from t0 → idle until the user enters (no auto timer: only a
 // click / touch / scroll / touch swipe / non-Esc key triggers) → dissolve 1.2 s from the trigger
 // moment t1. Content tiers start rising at t1+150 ms, step 80 ms apart, rise for 760 ms on
 // cubic-bezier(0.33, 1, 0.68, 1) == easeOutCubic, so content is fully in by t1 + 1.15 s while the
@@ -89,19 +90,23 @@ function playCurtainStaircase(firstScreen: HTMLElement[], triggerAt: number): vo
   }
 }
 
-// ---------- v1.13–v1.21 curtain particles ----------
+// ---------- v1.13–v1.22 curtain particles ----------
 const CURTAIN_WORD = 'LIUHUANG';
 const DISSOLVE_MS = 1200;
 const MAX_DPR = 1.5;
-// v1.21 budgets: outline glyph particles first, then thinned interior glyphs, then environment dust
+// v1.21/1.22 budgets: outline glyph particles first, then thinned interior glyphs, then environment dust
 // (37% of the batch, always within 35–40%). Totals are capped at 1200 desktop / 600 mobile.
 const CAP_DESKTOP = 1200;
 const CAP_MOBILE = 600;
 const DUST_FRACTION = 0.37;
-// Idle "star swarm" breathing: every glyph particle oscillates along its own fixed direction with
-// its own random phase and an amplitude of 50–100% of the peak, all at one slow 3.2 s period.
-const STAR_T = 3.2;
-const OMEGA = (Math.PI * 2) / STAR_T;
+// Idle synchronized breathing (v1.22): every glyph particle scales radially around the ink bbox
+// centre by k_i(t) = A_i * 1.5% * (sin(ω t + φ_i) - sin(φ_i)) — one shared 3.0 s sine phase, with
+// only tiny per-particle variance: phase offset φ_i within ±0.15 cycle, amplitude A_i 85–100%.
+// Environment dust never uses this; it keeps its own slow drift/breathing.
+const BREATH_T = 3.0;
+const BREATH_OMEGA = (Math.PI * 2) / BREATH_T;
+const BREATH_AMP = 0.015;
+const BREATH_PHI = 0.15 * Math.PI * 2;
 // Palette: sky-blue / purple / mint / soft white, matching the two ambient glow sources (top-left
 // blue `#38bdf8`, top-right purple `#a855f7`). Particles are grouped by colour index for batching.
 const FILLS = ['#eaf6ee', '#f4fffa', '#b8ffdc', '#7dd3fc', '#38bdf8', '#c4b5fd', '#c084fc', '#8fe6cc'];
@@ -118,16 +123,16 @@ const KIND_DUST = 2;
  * One shared particle batch (structure of arrays) used for all three stages.
  * - Gather:  pos(eA) = S + aA*eA + bA*eA²  (S = scattered start, eA = easeOutCubic of gather
  *            progress) landing on the settled position T (glyph pixel for text, home spot for dust)
- * - Idle:    v1.21 — no shared heartbeat, no whole-word scale. Every glyph particle drifts along
- *            its own fixed direction by amp * (sin(ω t + phase) - sin(phase)): own random phase,
- *            amplitude 50–100% of the peak (desktop 1.0–2.0 px, mobile 0.75–1.5 px), slow 3.2 s
- *            period, clamped to the ink bounding box so the word's overall box stays put.
- *            Outline particles are brighter/larger than the thinned interior fill. Dust drifts
- *            slower and dimmer across the whole screen (independent slow sways + alpha/size
+ * - Idle:    v1.22 — synchronized radial breathing around the ink bbox centre C. Every glyph
+ *            particle moves to T + (T - C) * k_i(t) with k_i(t) = A_i * 0.015 * (sin(ω t + φ_i) -
+ *            sin(φ_i)), shared 3.0 s ω, A_i 0.85–1.0, φ_i ∈ ±0.15 cycle (≈±0.94 rad). All gaps
+ *            open and close together (desktop outer edge ≈ ±2.9 px); offsets are exactly 0 at
+ *            tS = 0. Outline particles are brighter/larger than the thinned interior fill. Dust
+ *            never participates: it drifts independently across the screen (slow sways + alpha/size
  *            breathing) and is faded out inside the word keep-out rect.
- * - Dissolve: v1.21 — about 1.2 s: particles leave in a staggered wave (0–15% delay), each along
+ * - Dissolve: v1.22 — about 1.2 s: particles leave in a staggered wave (0–15% delay), each along
  *            a radial direction from its letter centre (dust: from the word centre) perturbed
- *            ±25°, with a random curved bow,
+ *            ±35°, with a random curved bow,
  *            easeInQuad progress (gentle loosening first, then accelerating) to a point beyond the
  *            viewport edge (exit distance + 24–110 px margin), fading linearly with progress.
  * Every particle gets all three trajectories up front and keeps the same identity throughout
@@ -157,7 +162,8 @@ interface CurtainField {
   alpha: Float32Array;
   // Particle kind: KIND_OUTLINE / KIND_INNER (glyph) / KIND_DUST (environment).
   flags: Uint8Array;
-  // Glyphs: fixed micro-direction (unit) + amplitude in px. Dust: drift velocity + sway amplitudes.
+  // Glyphs: ampX = breathing amplitude coefficient A (0.85–1.0), phase = φ_i (rad), phase2 =
+  // sin(φ_i); vx/vy unused. Dust: drift velocity (vx/vy) + sway amplitudes (ampX/ampY) + freqs.
   vx: Float32Array;
   vy: Float32Array;
   ampX: Float32Array;
@@ -165,7 +171,7 @@ interface CurtainField {
   freqX: Float32Array;
   freqY: Float32Array;
   freqA: Float32Array;
-  // Dissolve direction (unit vector, radial ±25° outward) + curved-flight bow fraction.
+  // Dissolve direction (unit vector, radial ±35° outward) + curved-flight bow fraction.
   dux: Float32Array;
   duy: Float32Array;
   dbow: Float32Array;
@@ -511,34 +517,12 @@ function sampleCurtainField(curtain: HTMLElement, word: HTMLElement | null, vw: 
     const [sx, sy] = scatterPoint(tx, ty, 26);
     const left = tx < cx ? rand() > 0.08 : rand() < 0.08;
     const table = left ? BLUE_TEXT : PURPLE_TEXT;
-    // Desynced "star swarm" breathing: own fixed direction, own phase, amplitude 50–100% of the
-    // peak (desktop peak 2.0 px → 1.0–2.0 px; mobile peak 1.5 px → 0.75–1.5 px).
-    const mAng = rand() * Math.PI * 2;
-    const mvx = Math.cos(mAng);
-    const mvy = Math.sin(mAng);
-    let amp = (mobile ? 1.5 : 2.0) * (0.5 + rand() * 0.5);
-    // Clamp the oscillation to the ink bounding box (+0.3 px) so the word's box stays put.
-    let posLim = 1e9;
-    let negLim = 1e9;
-    if (mvx > 1e-5) {
-      posLim = Math.min(posLim, (inkMaxX + 0.3 - tx) / mvx);
-      negLim = Math.min(negLim, (tx - inkMinX + 0.3) / mvx);
-    } else if (mvx < -1e-5) {
-      posLim = Math.min(posLim, (inkMinX - 0.3 - tx) / mvx);
-      negLim = Math.min(negLim, (tx - inkMaxX - 0.3) / mvx);
-    }
-    if (mvy > 1e-5) {
-      posLim = Math.min(posLim, (inkMaxY + 0.3 - ty) / mvy);
-      negLim = Math.min(negLim, (ty - inkMinY + 0.3) / mvy);
-    } else if (mvy < -1e-5) {
-      posLim = Math.min(posLim, (inkMinY - 0.3 - ty) / mvy);
-      negLim = Math.min(negLim, (ty - inkMaxY - 0.3) / mvy);
-    }
-    const allow = Math.min(posLim, negLim);
-    if (allow < amp) amp = allow;
-    if (amp < 0) amp = 0;
-    const phase = rand() * Math.PI * 2;
-    // Dissolve: radial outward from this letter's centre ±25° perturbation + curved bow;
+    // Shared radial breathing (v1.22): tiny per-particle variance only — phase offset within
+    // ±0.15 cycle (φ rad) and amplitude coefficient A 85–100%. Direction is always radial from
+    // the ink bbox centre (applied at draw/bake time), so gaps open and close together.
+    const phase = (rand() * 2 - 1) * BREATH_PHI;
+    const ampCoef = 0.85 + rand() * 0.15;
+    // Dissolve: radial outward from this letter's centre ±35° perturbation + curved bow;
     // staggered start and slightly varied duration for per-particle speed variation.
     const xOrig = rx + x;
     let gcx = glyphCenters[0];
@@ -551,7 +535,7 @@ function sampleCurtainField(curtain: HTMLElement, word: HTMLElement | null, vw: 
       }
     }
     const rAng = Math.atan2(ty - cyW, tx - gcx);
-    const dAng = rAng + (rand() * 2 - 1) * 25 * (Math.PI / 180);
+    const dAng = rAng + (rand() * 2 - 1) * 35 * (Math.PI / 180);
     const dbow = (rand() < 0.5 ? -1 : 1) * (outline ? 0.1 + rand() * 0.16 : 0.09 + rand() * 0.15);
     const delayD = rand() * 0.15 * DISSOLVE_MS;
     const durD = (DISSOLVE_MS - delayD) * (0.84 + rand() * 0.16);
@@ -578,9 +562,9 @@ function sampleCurtainField(curtain: HTMLElement, word: HTMLElement | null, vw: 
       size,
       alpha,
       outline ? KIND_OUTLINE : KIND_INNER,
-      mvx,
-      mvy,
-      amp,
+      0,
+      0,
+      ampCoef,
       0,
       0,
       0,
@@ -629,7 +613,7 @@ function sampleCurtainField(curtain: HTMLElement, word: HTMLElement | null, vw: 
     const left = tx < cx ? rand() > 0.1 : rand() < 0.1;
     const table = left ? BLUE_DUST : PURPLE_DUST;
     const rAng = Math.atan2(ty - cyW, tx - cxW);
-    const dAng = rAng + (rand() * 2 - 1) * 25 * (Math.PI / 180);
+    const dAng = rAng + (rand() * 2 - 1) * 35 * (Math.PI / 180);
     const dbow = (rand() < 0.5 ? -1 : 1) * (0.09 + rand() * 0.15);
     const delayD = rand() * 0.15 * DISSOLVE_MS;
     const durD = (DISSOLVE_MS - delayD) * (0.84 + rand() * 0.16);
@@ -752,7 +736,7 @@ function sampleCurtainField(curtain: HTMLElement, word: HTMLElement | null, vw: 
 }
 
 /*
- * v1.16–v1.21 curtain controller: gather (0.9 s from t0) → idle (indefinitely; interaction
+ * v1.16–v1.22 curtain controller: gather (0.9 s from t0) → idle (indefinitely; interaction
  * listeners are armed once the gather completes at t0+0.9 s — there is no auto-entry timer) →
  * dissolve (1.2 s from the trigger t1). All stages share the same CurtainField and canvas;
  * finish() removes everything and unlocks. While live, <html> carries .curtain-managed so the
@@ -999,15 +983,18 @@ function setupCurtain(curtain: HTMLElement, firstScreen: HTMLElement[]): void {
             }
           }
         } else {
-          // Idle (v1.21): desynced star-swarm breathing. Every particle moves on its own phase
-          // and amplitude; there is no shared heartbeat and no whole-word scale/lift. Glyph
-          // offsets are exactly 0 at tS = 0 and clamped inside the ink box so the word's box
-          // stays put. Dust drifts slowly with independent sway + alpha/size breathing and is
-          // faded out inside the word keep-out rect. No per-frame allocations.
+          // Idle (v1.22): synchronized radial breathing. Every glyph particle scales around the
+          // ink bbox centre C by k_i(t) = A_i * 0.015 * (sin(ω t + φ_i) - sin(φ_i)): one shared
+          // 3.0 s sine phase with only tiny per-particle variance (φ_i ±0.15 cycle, A_i 85–100%),
+          // so letter gaps and inner gaps open/close together; offsets are exactly 0 at tS = 0.
+          // Dust never participates: it drifts slowly with independent sway + alpha/size
+          // breathing and is faded out inside the word keep-out rect. No per-frame allocations.
           const tS = (tA - ASSEMBLE_MS) * 0.001;
           const ww = vw + 32;
           const wh = vh + 32;
-          const th = tS * OMEGA;
+          const th = tS * BREATH_OMEGA;
+          const cxW = f.cxW;
+          const cyW = f.cyW;
           const kx0 = f.kx0;
           const kx1 = f.kx1;
           const ky0 = f.ky0;
@@ -1018,11 +1005,11 @@ function setupCurtain(curtain: HTMLElement, firstScreen: HTMLElement[]): void {
             for (let i = f.groupStart[g]; i < end; i++) {
               if (f.flags[i] !== KIND_DUST) {
                 const s = f.size[i];
-                const sn = Math.sin(th + f.phase[i]) - f.phase2[i];
-                const gx = f.tx[i] + f.vx[i] * f.ampX[i] * sn;
-                const gy = f.ty[i] + f.vy[i] * f.ampX[i] * sn;
                 const a = f.alpha[i];
                 if (a <= 0.015) continue;
+                const k = f.ampX[i] * BREATH_AMP * (Math.sin(th + f.phase[i]) - f.phase2[i]);
+                const gx = f.tx[i] + (f.tx[i] - cxW) * k;
+                const gy = f.ty[i] + (f.ty[i] - cyW) * k;
                 ctx.globalAlpha = a > 1 ? 1 : a;
                 ctx.fillRect(gx - s * 0.5, gy - s * 0.5, s, s);
                 continue;
@@ -1065,11 +1052,13 @@ function setupCurtain(curtain: HTMLElement, firstScreen: HTMLElement[]): void {
         dissolveStarted = true;
         // Bake each particle's current idle position into the anchors (tx/ty) and rebuild its
         // outward dissolve curve from there (no jump, same particle batch): glyphs keep their
-        // star-swarm offset, dust keeps its drifted/wrapped position and its idle visibility.
-        // The curve ends past the viewport edge along dux/duy (exit distance + 24–110 px margin)
-        // with a curved bow from dbow.
+        // current radial breathing offset, dust keeps its drifted/wrapped position and its idle
+        // visibility. The curve ends past the viewport edge along dux/duy (exit distance +
+        // 24–110 px margin) with a curved bow from dbow.
         const trigIdleS = Math.max(0, (triggerAt - (t0 + ASSEMBLE_MS)) * 0.001);
-        const th = trigIdleS * OMEGA;
+        const th = trigIdleS * BREATH_OMEGA;
+        const cxW = f.cxW;
+        const cyW = f.cyW;
         const ww = vw + 32;
         const wh = vh + 32;
         const kx0 = f.kx0;
@@ -1095,9 +1084,9 @@ function setupCurtain(curtain: HTMLElement, firstScreen: HTMLElement[]): void {
             const breathe = 0.55 + 0.45 * (0.5 + 0.5 * Math.sin(ph + trigIdleS * f.freqA[i]));
             f.alpha[i] *= keep * edge * breathe;
           } else {
-            const sn = Math.sin(th + f.phase[i]) - f.phase2[i];
-            px = f.tx[i] + f.vx[i] * f.ampX[i] * sn;
-            py = f.ty[i] + f.vy[i] * f.ampX[i] * sn;
+            const k = f.ampX[i] * BREATH_AMP * (Math.sin(th + f.phase[i]) - f.phase2[i]);
+            px = f.tx[i] + (f.tx[i] - cxW) * k;
+            py = f.ty[i] + (f.ty[i] - cyW) * k;
           }
           const ux = f.dux[i];
           const uy = f.duy[i];
