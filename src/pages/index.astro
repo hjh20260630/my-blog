@@ -10,14 +10,14 @@ import { getHomeProjects } from '../lib/projects';
 const projects = getHomeProjects();
 ---
 
-<BaseLayout>
+<BaseLayout curtain>
   <div class="container">
     <ProfileHero />
     <ProfileSummary />
 
     {projects.length > 0 && (
       <section class="section projects-section" aria-labelledby="projects-heading">
-        <div class="section-head reveal">
+        <div class="section-head" data-reveal="projects-head">
           <div class="section-head-row">
             <h2 id="projects-heading">项目</h2>
             <div class="section-links">
@@ -43,6 +43,7 @@ const projects = getHomeProjects();
               index={index}
               headingLevel="h3"
               playable={project.name === 'cpp-snake-game'}
+              reveal
             />
           ))}
         </ul>
@@ -54,6 +55,7 @@ const projects = getHomeProjects();
 </BaseLayout>
 
 <script>
+  import '../scripts/motion';
   import '../scripts/snake-tv-launcher';
 </script>
 

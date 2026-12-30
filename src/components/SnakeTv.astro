@@ -691,18 +691,32 @@ const snakeBlueEdge =
     height: 100%;
   }
 
+  /* v1.12: keyboard focus ring on the board is a faint 1.5px mint/white gradient (no solid bright line);
+     matches the soft canvas edge so playing / paused / focus all read the same. */
   .screen-view:has(.screen-stage:focus-visible)::after {
     content: "";
     position: absolute;
     inset: 3px;
     z-index: 5;
-    border: var(--focus-width) solid var(--arcade-focus);
+    padding: 1.5px;
+    border-radius: 3px;
+    background: linear-gradient(
+      135deg,
+      rgb(255 255 255 / 0.46) 0%,
+      color-mix(in srgb, var(--arcade-primary-strong) 38%, transparent) 20%,
+      color-mix(in srgb, var(--arcade-primary) 14%, transparent) 40%,
+      transparent 64%
+    );
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
     pointer-events: none;
   }
 
   @supports not selector(:has(*)) {
     .screen-stage:focus-visible {
-      outline: var(--focus-width) solid var(--arcade-focus);
+      outline: 1.5px solid color-mix(in srgb, var(--arcade-primary-strong) 38%, transparent);
       outline-offset: calc(-1 * (var(--focus-width) + var(--focus-offset)));
     }
   }

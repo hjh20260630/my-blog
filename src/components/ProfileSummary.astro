@@ -5,14 +5,14 @@ const { bio, focus } = SITE.profile;
 ---
 
 {(bio.length > 0 || focus.length > 0) && (
-  <section class="section" aria-labelledby="summary-heading">
-    <div class="section-head reveal">
+  <section class="section" aria-labelledby="summary-heading" data-reveal="summary">
+    <div class="section-head">
       <div class="section-head-row">
         <h2 id="summary-heading">简介</h2>
         <a href="/about/">更多 →</a>
       </div>
     </div>
-    <div class="reading reveal">
+    <div class="reading">
       {bio.map((paragraph) => <p class="bio-paragraph">{paragraph}</p>)}
       {focus.length > 0 && (
         <ul class="focus-list" aria-label="关注方向与技能关键词">

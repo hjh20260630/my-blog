@@ -26,11 +26,257 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background-color: var(--color-bg);
+  /* Base paper color comes from <html>; body stays transparent so the v1.12 glow layer (body::before, z-index -1) sits above the paper and below all content. */
   color: var(--color-text);
   font-family: var(--font-sans);
   font-size: var(--text-ui);
   line-height: var(--leading-ui);
+}
+
+/*
+ * v1.12: two very faint ambient glows — top-left sky blue, top-right purple.
+ * Pure CSS, static (no animation), fixed behind the content, zero layout/scroll impact.
+ * Light theme uses half the alpha of dark.
+ */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(600px circle at 0% 0%, rgb(56 189 248 / 0.07), transparent 70%),
+    radial-gradient(560px circle at 100% 0%, rgb(168 85 247 / 0.06), transparent 70%);
+}
+
+[data-theme="dark"] body::before {
+  background:
+    radial-gradient(600px circle at 0% 0%, rgb(56 189 248 / 0.14), transparent 70%),
+    radial-gradient(560px circle at 100% 0%, rgb(168 85 247 / 0.12), transparent 70%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-theme="dark"]) body::before {
+    background:
+      radial-gradient(600px circle at 0% 0%, rgb(56 189 248 / 0.14), transparent 70%),
+      radial-gradient(560px circle at 100% 0%, rgb(168 85 247 / 0.12), transparent 70%);
+  }
+}
+
+/*
+ * v1.12–v1.23: curtain intro (homepage first load per session).
+ * The .curtain element (word + breathing entry hint) and html.curtain-armed are added by the tiny
+ * inline script at the top of <body> (BaseLayout) — without JS nothing is armed and no DOM is
+ * injected, so the page is never hidden or covered. v1.23: soft-dot particles (one horizontal
+ * sky-blue → mint-white → purple sweep) gather into LIUHUANG over 0.9 s (stage 0); the word then
+ * idles — synchronized radial breathing, sparse slow dust, breathing entry hint — for as long as
+ * needed (stage 1; NO auto timer: only a click / touch, wheel / touch swipe or a non-Esc key
+ * triggers); finally the particles charge briefly and fly outward past the screen edges over
+ * ~1.2 s while the live script melts the veil as (1-u)^1.6 (t1+40 → t1+1140 ms) and the glows fade
+ * in over 1.2 s on cubic-bezier(0.22, 1, 0.36, 1). The CSS fallback below is only for a module
+ * that never runs / fails before taking over: it fades the curtain from 5.4 s (~1.2 s fades); the
+ * inline 7.8 s safety timer removes leftover DOM only when <html> is NOT marked .curtain-managed.
+ */
+html.curtain-armed {
+  overflow: hidden;
+}
+
+/*
+ * While armed the scrollbar is gone, so the layout viewport is a scrollbar-width wider. Pad the
+ * body by that same width (set from the inline script via --curtain-gutter) so everything stays
+ * where it will be once scrolling unlocks, and the curtain covers the full viewport.
+ */
+html.curtain-armed body {
+  padding-right: var(--curtain-gutter, 0px);
+}
+
+/*
+ * Ambient glows (body::before) stay at opacity 0 only while the curtain is armed, and fade in
+ * over ~1.2 s with the dissolve (v1.21). Without the curtain class (no JS, reduced motion, other
+ * pages) or once the curtain is disarmed they are simply at their normal opacity of 1.
+ */
+html.curtain-armed body::before {
+  opacity: 0;
+  animation: glow-fallback 1200ms cubic-bezier(0.22, 1, 0.36, 1) 5400ms forwards;
+}
+
+html.curtain-armed.curtain-live body::before {
+  animation: none;
+  opacity: 0;
+}
+
+html.curtain-armed.curtain-live.curtain-release body::before {
+  opacity: 1;
+  transition: opacity 1200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* 100vw (not the inset box) so the curtain also covers the reserved scrollbar gutter. */
+  width: 100vw;
+  background: radial-gradient(62% 46% at 50% 50%, #10241d 0%, #081411 60%, #050b09 100%);
+  color: #eaf6ee;
+  font-family: var(--font-mono);
+  will-change: opacity;
+  /* fallback when motion.ts never runs: gather + idle 5.4 s, then fade out over 1.14 s (+60 ms) */
+  animation: curtain-fallback 1140ms cubic-bezier(0.22, 1, 0.36, 1) 5400ms forwards;
+}
+
+/* motion.ts has taken over the exit: the live loop drives inline opacity with the dissolve
+   ((1-u)^1.6, t1+40 → t1+1140 ms); this CSS transition is only applied by the JS fallback() path
+   when rAF breaks/stalls (class .curtain-veil-fallback), so it never competes with inline opacity. */
+html.curtain-live .curtain {
+  animation: none;
+}
+
+html.curtain-veil-fallback .curtain {
+  opacity: 0;
+  transition: opacity 1140ms cubic-bezier(0.22, 1, 0.36, 1) 60ms;
+}
+
+/*
+ * v1.23 dark theme: the veil uses a warm near-black close to the dark page (#1f201e) so the
+ * dissolve reveals the same darkness instead of a greenish block; the light theme keeps the deep
+ * green-black veil that melts toward the warm paper. Both only fade toward transparent.
+ */
+[data-theme="dark"] .curtain {
+  background: radial-gradient(62% 46% at 50% 50%, #20211e 0%, #191a17 60%, #131411 100%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-theme="dark"]) .curtain {
+    background: radial-gradient(62% 46% at 50% 50%, #20211e 0%, #191a17 60%, #131411 100%);
+  }
+}
+
+/* Full-viewport particle layer above the curtain; never intercepts input or focus. */
+.curtain-particles {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: block;
+  width: 100vw;
+  height: 100%;
+  pointer-events: none;
+}
+
+.curtain-word {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(14px, 2.2vw, 20px);
+  color: #e9f5ee;
+  /* v1.21: one step bigger (desktop ink ~383 px wide; 375/320 step down proportionally, no overflow) */
+  font-size: clamp(1.75rem, 7.5vw, 3.2rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.46em;
+  text-indent: 0.46em;
+  white-space: nowrap;
+  text-shadow: 0 0 24px rgb(184 255 220 / 22%);
+}
+
+.curtain-word::before {
+  content: "";
+  width: clamp(26px, 5vw, 40px);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgb(233 245 238 / 55%) 50%, transparent);
+}
+
+/*
+ * v1.21 idle hint: stays under the word while the curtain waits for the user. Hidden during the
+ * 0.9 s gather, fades in when idle begins, then breathes smoothly between opacity 0.35 and 0.9
+ * (2.2 s period, no hard flashing). Leaves with a short fade as soon as the release starts; it
+ * lives inside .curtain so fallback cleanup and reduced motion (curtain display:none) cover it.
+ */
+.curtain-hint {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(48px, 12vh, 130px);
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  width: max-content;
+  max-width: calc(100vw - 40px);
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  animation:
+    curtain-hint-in 500ms ease-out 900ms both,
+    curtain-hint-breathe 2.2s ease-in-out 1400ms infinite;
+}
+
+.curtain-hint::before {
+  content: "";
+  width: 1px;
+  height: 16px;
+  margin-bottom: 2px;
+  background: linear-gradient(180deg, transparent, rgb(184 255 220 / 70%));
+}
+
+.curtain-hint-cn {
+  font-family: var(--font-sans);
+  font-size: clamp(0.86rem, 1.35vw, 1rem);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0.34em;
+  text-indent: 0.34em;
+  color: rgb(228 246 236 / 92%);
+  text-shadow: 0 0 18px rgb(184 255 220 / 20%);
+}
+
+.curtain-hint-en {
+  font-family: var(--font-mono);
+  font-size: clamp(0.6rem, 0.95vw, 0.7rem);
+  line-height: 1.2;
+  letter-spacing: 0.32em;
+  text-indent: 0.32em;
+  color: rgb(184 255 220 / 64%);
+}
+
+html.curtain-release .curtain-hint {
+  animation: none;
+  opacity: 0;
+  transition: opacity 180ms ease-out;
+}
+
+@keyframes curtain-hint-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 0.35;
+  }
+}
+
+@keyframes curtain-hint-breathe {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+
+@keyframes curtain-fallback {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@keyframes glow-fallback {
+  to {
+    opacity: 1;
+  }
 }
 
 ::selection {
@@ -462,12 +708,6 @@ body,
 
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    .reveal {
-      animation: reveal-up var(--motion-reveal) var(--ease-enter) both;
-      animation-timeline: view();
-      animation-range: entry 0% cover 28%;
-    }
-
     .section-head::before {
       transform: scaleX(0.2);
       transform-origin: left;
@@ -478,15 +718,14 @@ body,
   }
 }
 
-@keyframes reveal-up {
-  from {
-    opacity: 0;
-    transform: translateY(var(--motion-reveal-offset));
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+/*
+ * v1.11: JS-driven one-shot scroll reveal (src/scripts/motion.ts).
+ * The hidden state is added by JS only (html.motion-js + .reveal-pending), so without
+ * JavaScript every section and card stays fully visible.
+ */
+html.motion-js .reveal-pending {
+  opacity: 0;
+  translate: 0 14px;
 }
 
 @keyframes line-expand {
@@ -501,6 +740,28 @@ body,
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  html.motion-js .reveal-pending {
+    opacity: 1 !important;
+    translate: none !important;
+  }
+
+  .curtain {
+    display: none !important;
+  }
+
+  html.curtain-armed {
+    overflow: visible;
+  }
+
+  html.curtain-armed body {
+    padding-right: 0;
+  }
+
+  html.curtain-armed body::before {
+    opacity: 1;
+    animation: none;
   }
 
   *,
