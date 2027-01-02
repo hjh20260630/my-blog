@@ -14,11 +14,18 @@ const copyright = currentYear > SITE.startYear
       <span>{copyright}</span>
       {SITE.footerNote.trim() && <span class="footer-note">{SITE.footerNote}</span>}
     </p>
-    {contactAvailable() && (
-      <div class="footer-right">
-        <ContactLinks variant="inline" />
-      </div>
-    )}
+    <div class="footer-right">
+      {contactAvailable() && <ContactLinks variant="inline" />}
+      <button
+        type="button"
+        class="terminal-trigger"
+        data-terminal-open
+        hidden
+        aria-label="打开隐藏终端"
+        aria-haspopup="dialog"
+        aria-expanded="false"
+      >&gt;_</button>
+    </div>
   </div>
 </footer>
 
@@ -56,5 +63,62 @@ const copyright = currentYear > SITE.startYear
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-4);
+  }
+
+  /* v1.24: tiny hidden-terminal easter-egg trigger; 44px hit area, low-contrast until hover/focus. */
+  .terminal-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    margin-block: -12px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--color-text-muted);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1;
+    letter-spacing: 0.06em;
+    opacity: 0.55;
+    cursor: pointer;
+    transition:
+      opacity var(--motion-fast) var(--ease-standard),
+      color var(--motion-fast) var(--ease-standard);
+  }
+
+  .terminal-trigger[hidden] {
+    display: none;
+  }
+
+  .terminal-trigger:hover,
+  .terminal-trigger:focus-visible {
+    opacity: 1;
+    color: #0284c7;
+  }
+
+  :global([data-theme="dark"]) .terminal-trigger:hover,
+  :global([data-theme="dark"]) .terminal-trigger:focus-visible {
+    color: #7dd3fc;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme="light"])) .terminal-trigger:hover,
+    :global(:root:not([data-theme="light"])) .terminal-trigger:focus-visible {
+      color: #7dd3fc;
+    }
+  }
+
+  .terminal-trigger:focus-visible {
+    outline: var(--focus-width) solid var(--color-focus);
+    outline-offset: -2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .terminal-trigger {
+      transition: none;
+    }
   }
 </style>

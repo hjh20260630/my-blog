@@ -1,0 +1,240 @@
+---
+// v1.24: hidden terminal easter egg (backquote / footer >_ / #terminal hash).
+// The dialog shell is static; terminal-launcher.ts enables the triggers and
+// terminal-core.ts is imported lazily on first open. Without JS nothing is
+// shown, nothing intercepts input and the dialog never opens.
+---
+
+<dialog id="secret-terminal" class="secret-terminal" aria-labelledby="secret-terminal-title">
+  <div class="terminal-bar">
+    <span class="terminal-title" id="secret-terminal-title">LIUHUANG://terminal</span>
+    <button type="button" class="terminal-close" data-terminal-close aria-label="关闭终端">×</button>
+  </div>
+  <div class="terminal-output" data-terminal-output role="log" aria-live="polite"></div>
+  <form class="terminal-form" data-terminal-form autocomplete="off">
+    <label class="terminal-prompt" for="secret-terminal-input">liu@huang:~$</label>
+    <input
+      id="secret-terminal-input"
+      class="terminal-input"
+      data-terminal-input
+      type="text"
+      name="command"
+      autocomplete="off"
+      spellcheck="false"
+      autocapitalize="off"
+      autocorrect="off"
+      enterkeyhint="send"
+      aria-label="终端命令"
+    />
+  </form>
+</dialog>
+
+<style>
+  .secret-terminal {
+    position: fixed;
+    inset: auto auto 20px 50%;
+    translate: -50% 0;
+    margin: 0;
+    width: min(680px, calc(100vw - 32px));
+    height: clamp(280px, 46vh, 440px);
+    max-width: none;
+    max-height: none;
+    padding: 0;
+    border: 1px solid rgb(125 211 252 / 26%);
+    border-radius: 14px;
+    background: rgb(9 15 13 / 94%);
+    color: #d9e7e0;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.6;
+    box-shadow:
+      0 24px 64px rgb(0 0 0 / 42%),
+      0 2px 10px rgb(0 0 0 / 30%),
+      inset 0 1px 0 rgb(134 239 172 / 8%);
+    overflow: hidden;
+  }
+
+  .secret-terminal[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .secret-terminal::backdrop {
+    background: rgb(6 9 8 / 45%);
+    backdrop-filter: blur(2px);
+  }
+
+  .secret-terminal.is-opening,
+  .secret-terminal.is-opening::backdrop {
+    animation: terminal-in 180ms cubic-bezier(0, 0, 0.2, 1) both;
+  }
+
+  .secret-terminal.is-closing,
+  .secret-terminal.is-closing::backdrop {
+    animation: terminal-out 120ms cubic-bezier(0.4, 0, 1, 1) both;
+  }
+
+  .terminal-bar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 4px 0 16px;
+    border-bottom: 1px solid rgb(125 211 252 / 14%);
+  }
+
+  .terminal-title {
+    overflow: hidden;
+    color: #a7beb4;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .terminal-close {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: #9fb7ac;
+    font-family: inherit;
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    transition:
+      color 140ms ease,
+      background-color 140ms ease;
+  }
+
+  .terminal-close:hover {
+    background: rgb(125 211 252 / 10%);
+    color: #eafff5;
+  }
+
+  .terminal-close:focus-visible {
+    outline: 2px solid #7dd3fc;
+    outline-offset: -2px;
+  }
+
+  .terminal-output {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 1px;
+    min-height: 0;
+    padding: 12px 16px 8px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-color: rgb(125 211 252 / 35%) transparent;
+    scrollbar-width: thin;
+  }
+
+  .terminal-output :global(.terminal-line) {
+    flex: none;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .terminal-output :global(.terminal-line--ok) {
+    color: #86efac;
+  }
+
+  .terminal-output :global(.terminal-line--dim) {
+    color: #8ea199;
+  }
+
+  .terminal-output :global(.terminal-line--err) {
+    color: #f2a7a0;
+  }
+
+  .terminal-output :global(.terminal-line--echo) {
+    color: #8ea199;
+  }
+
+  .terminal-form {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px 12px;
+    border-top: 1px solid rgb(125 211 252 / 12%);
+  }
+
+  .terminal-prompt {
+    flex: none;
+    color: #7dd3fc;
+    white-space: nowrap;
+  }
+
+  .terminal-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 2px 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: #eef7f2;
+    font: inherit;
+    caret-color: #86efac;
+  }
+
+  .terminal-input::selection {
+    background: rgb(125 211 252 / 28%);
+  }
+
+  @keyframes terminal-in {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes terminal-out {
+    from {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    to {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+
+  @media (max-width: 639px) {
+    .secret-terminal {
+      bottom: 12px;
+      width: calc(100vw - 24px);
+      height: 48vh;
+      min-height: 260px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .secret-terminal.is-opening,
+    .secret-terminal.is-closing,
+    .secret-terminal.is-opening::backdrop,
+    .secret-terminal.is-closing::backdrop {
+      animation: none;
+    }
+
+    .terminal-close {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  import '../scripts/terminal-launcher';
+</script>
