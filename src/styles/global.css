@@ -744,6 +744,135 @@ html.motion-js .reveal-pending {
   }
 }
 
+/*
+ * v1.25: internal page-transition curtain (click on same-site page links only; the homepage
+ * first-load particle curtain above is untouched). The old page mounts it with .pt-cover
+ * (clip-path rises from the bottom in 0.66 s); the new page's inline head script mounts the same
+ * curtain with .pt-reveal already covering and lifts it upward in 0.66 s. The night-sky canvas
+ * (stars + meteors) and real byte progress are driven by scripts/page-transition.ts and removed
+ * when the reveal ends. Without JS nothing is mounted, so pages stay fully visible.
+ */
+.pt-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 9990;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(16px, 3vw, 26px);
+  width: 100vw;
+  overflow: hidden;
+  color: #eaf4ff;
+  font-family: var(--font-mono);
+  pointer-events: auto;
+  user-select: none;
+  -webkit-user-select: none;
+  clip-path: inset(0);
+  will-change: clip-path;
+  background:
+    radial-gradient(58% 52% at 100% 0%, rgb(59 130 246 / 34%), transparent 70%),
+    radial-gradient(56% 50% at 0% 100%, rgb(139 92 246 / 32%), transparent 70%),
+    linear-gradient(180deg, #070b16 0%, #05070d 52%, #0b1020 100%);
+}
+
+html.pt-armed {
+  overflow: hidden;
+}
+
+/* Reserve the scrollbar width while locked (set by the inline script / module) so nothing shifts. */
+html.pt-armed body {
+  padding-right: var(--pt-gutter, 0px);
+}
+
+.pt-cover {
+  animation: pt-cover 660ms cubic-bezier(0.76, 0, 0.24, 1) both;
+}
+
+.pt-reveal {
+  animation: pt-reveal 660ms cubic-bezier(0.76, 0, 0.24, 1) both;
+}
+
+@keyframes pt-cover {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes pt-reveal {
+  from {
+    clip-path: inset(0);
+  }
+  to {
+    clip-path: inset(0 0 100% 0);
+  }
+}
+
+.pt-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.pt-word {
+  position: relative;
+  display: flex;
+  padding-left: 0.42em;
+  font-size: clamp(1.75rem, 7.5vw, 3.2rem);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.pt-l {
+  display: inline-flex;
+  overflow: hidden;
+  margin-right: 0.42em;
+  filter: drop-shadow(0 0 14px rgb(125 211 252 / 46%));
+}
+
+.pt-l > span {
+  display: block;
+  line-height: 1.1;
+  color: #eaf4ff;
+  background: linear-gradient(180deg, #ffffff 8%, #dbeafe 50%, #7dd3fc 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.pt-cover .pt-l > span {
+  animation: pt-letter 580ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 50ms);
+}
+
+@keyframes pt-letter {
+  from {
+    transform: translateY(118%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.pt-progress {
+  position: relative;
+  font-size: clamp(0.62rem, 1.05vw, 0.76rem);
+  line-height: 1;
+  letter-spacing: 0.3em;
+  text-indent: 0.3em;
+  color: rgb(186 230 253 / 72%);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-shadow: 0 0 12px rgb(125 211 252 / 35%);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -755,6 +884,10 @@ html.motion-js .reveal-pending {
   }
 
   .curtain {
+    display: none !important;
+  }
+
+  .pt-curtain {
     display: none !important;
   }
 

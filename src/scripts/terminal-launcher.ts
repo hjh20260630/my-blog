@@ -11,7 +11,8 @@ const isEditable = (t: EventTarget | null): boolean =>
   t instanceof HTMLElement && (t.isContentEditable || t.tagName === 'INPUT' || t.tagName === 'TEXTAREA');
 
 const curtainActive = (): boolean =>
-  document.documentElement.classList.contains('curtain-armed') || !!document.querySelector('.curtain');
+  document.documentElement.classList.contains('curtain-armed') ||
+  !!document.querySelector('.curtain, .pt-curtain');
 
 function open(trigger: HTMLElement | null): void {
   if (!curtainActive()) core().then((m) => m.openTerminal(trigger)).catch(() => {});

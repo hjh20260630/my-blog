@@ -51,6 +51,27 @@ const resolvedDescription = description ?? SITE.description;
       modifiedTime={modifiedTime}
       noindex={noindex}
     />
+    <!-- v1.25: arriving through a page transition → mount the already-covered curtain and lift it (reveal). -->
+    <script is:inline>
+      (function () {
+        try {
+          var d = document.documentElement, s = sessionStorage, v = s.getItem('lh-pt');
+          if (!v) return;
+          s.removeItem('lh-pt');
+          if (matchMedia('(prefers-reduced-motion: reduce)').matches || !(Date.now() - +v < 8000)) return;
+          s.setItem('lh-curtain', '1');
+          var c = document.createElement('div');
+          c.className = 'pt-curtain pt-reveal';
+          c.setAttribute('aria-hidden', 'true');
+          c.innerHTML = '<canvas class="pt-canvas"></canvas><div class="pt-word">' + 'LIUHUANG'.replace(/./g, '<span class="pt-l"><span>$&</span></span>') + '</div><div class="pt-progress">LOADING 100%</div>';
+          c.dataset.t0 = String(performance.now());
+          d.appendChild(c);
+          setTimeout(function () {
+            if (!c.dataset.fx) c.remove();
+          }, 1000);
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     {curtain && (
@@ -96,5 +117,8 @@ const resolvedDescription = description ?? SITE.description;
     </main>
     <SiteFooter />
     <HiddenTerminal />
+    <script>
+      import '../scripts/page-transition';
+    </script>
   </body>
 </html>
