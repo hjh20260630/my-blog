@@ -1,14 +1,82 @@
 /*
  * v1.25 page-transition lazy chunk: only imported while a transition curtain is on screen
  * (never on a plain page load).
- * - fx(): night-sky canvas — ~110 twinkling stars (half + ≤4 meteors on small screens/coarse
- *   pointers), random shooting stars with a white → light blue → purple tail and a glowing head;
- *   the rAF loop is stopped by the returned cleanup when the transition ends.
+ * - fx(): night-sky canvas — ~110 twinkling stars plus orderly meteors (55 stars and ≤4
+ *   meteors on small screens/coarse pointers). Every meteor travels the same direction
+ *   (32° upper-right → lower-left) at similar speed, on fixed lanes in the upper-right region,
+ *   spawned on a steady ~0.65 s rhythm. Trails are layered with additive blending: a wide
+ *   blue-violet halo, a tapered white → sky → blue → violet main tail, a white-hot inner core,
+ *   fixed-seed embers drifting behind the tail, and a glowing head (faint outer glow + radial
+ *   bloom + solid white core). Gradients are created per meteor and reused every frame; the
+ *   rAF loop is stopped by the returned cleanup when the transition ends.
  * - stream(): fetch the target HTML and report real received bytes / total bytes.
  */
 
 const TAU = Math.PI * 2;
 const EST = 16384; // page-size estimate only when Content-Length is unavailable
+
+const ANG = (32 * Math.PI) / 180;
+const COS = Math.cos(ANG);
+const SIN = Math.sin(ANG);
+const DX = -COS;
+const DY = SIN;
+const ROT = Math.atan2(DY, DX);
+
+// Entry lanes in the upper-right region (top edge, then right edge), cycled in this order.
+const LANES: ReadonlyArray<readonly [number, number]> = [
+  [0.56, -0.02],
+  [0.77, -0.02],
+  [1.02, 0.3],
+  [0.67, -0.02],
+  [0.88, -0.02],
+  [1.02, 0.14],
+];
+const EMBER_COLORS = [
+  'rgba(255,255,255,0.95)',
+  'rgba(191,219,254,0.9)',
+  'rgba(196,181,253,0.88)',
+  'rgba(147,197,253,0.9)',
+];
+
+interface Ember {
+  u: number; // position along the tail (about 0 head → 1 tip, a little beyond)
+  o: number; // lateral offset -1..1
+  r: number; // radius
+  p: number; // fixed phase seed
+  d: number; // backward drift px/s
+  c: string; // colour
+}
+
+interface Meteor {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  len: number;
+  life: number;
+  max: number;
+  tw: number; // main tail width at the head
+  hw: number; // halo width at the head
+  cw: number; // inner core width at the head
+  bloomR: number;
+  coreR: number;
+  tg: CanvasGradient;
+  hg: CanvasGradient;
+  cg: CanvasGradient;
+  bg: CanvasGradient;
+  gg: CanvasGradient;
+  embers: Ember[];
+}
+
+// Tapered cone in local space: full width at the head (0, 0), narrowing to a point at (-len, 0).
+function cone(c: CanvasRenderingContext2D, len: number, wd: number): void {
+  c.beginPath();
+  c.moveTo(0, -wd / 2);
+  c.quadraticCurveTo(-len * 0.42, -wd * 0.3, -len, 0);
+  c.quadraticCurveTo(-len * 0.42, wd * 0.3, 0, wd / 2);
+  c.closePath();
+  c.fill();
+}
 
 export function fx(canvas: HTMLCanvasElement): () => void {
   const ctx = canvas.getContext('2d');
@@ -39,49 +107,92 @@ export function fx(canvas: HTMLCanvasElement): () => void {
     col: palette[i % 5 === 3 ? 1 : i % 7 === 5 ? 2 : 0],
   }));
 
-  interface Meteor {
-    x: number;
-    y: number;
-    vx: number;
-    vy: number;
-    len: number;
-    life: number;
-    grad: CanvasGradient;
-    head: CanvasGradient;
-  }
   const meteors: Meteor[] = [];
-  const spawn = (): void => {
+  let lane = 0;
+  const spawn = (advance: number): void => {
     if (meteors.length >= maxMeteors) return;
-    const dir = Math.random() < 0.5 ? -1 : 1;
-    const angle = 0.35 + Math.random() * 0.45;
-    const speed = 640 + Math.random() * 420;
-    const len = 130 + Math.random() * 130;
-    const grad = ctx.createLinearGradient(0, 0, -len, 0);
-    grad.addColorStop(0, 'rgba(255,255,255,0.95)');
-    grad.addColorStop(0.28, 'rgba(125,211,252,0.85)');
-    grad.addColorStop(0.62, 'rgba(167,139,250,0.5)');
-    grad.addColorStop(1, 'rgba(139,92,246,0)');
-    const head = ctx.createRadialGradient(0, 0, 0, 0, 0, 10);
-    head.addColorStop(0, 'rgba(255,255,255,0.95)');
-    head.addColorStop(0.35, 'rgba(147,197,253,0.55)');
-    head.addColorStop(1, 'rgba(147,197,253,0)');
-    const upwind = dir > 0 ? 0 : 1;
+    const [lx, ly] = LANES[lane++ % LANES.length];
+    const speed = 290 + Math.random() * 40;
+    const len = small ? 130 + Math.random() * 87 : 185 + Math.random() * 125;
+    const tw = 4.4 + Math.random() * 1.4;
+    const hw = tw * 2.6;
+    const cw = tw * 0.46;
+    const bloomR = 16 + Math.random() * 10;
+    const coreR = 2.4 + Math.random();
+
+    const tg = ctx.createLinearGradient(0, 0, -len, 0);
+    tg.addColorStop(0, 'rgba(255,255,255,1)');
+    tg.addColorStop(0.08, 'rgba(224,242,254,0.98)');
+    tg.addColorStop(0.26, 'rgba(147,197,253,0.92)');
+    tg.addColorStop(0.46, 'rgba(96,165,250,0.78)');
+    tg.addColorStop(0.7, 'rgba(167,139,250,0.52)');
+    tg.addColorStop(0.88, 'rgba(192,132,252,0.24)');
+    tg.addColorStop(1, 'rgba(192,132,252,0)');
+
+    const hg = ctx.createLinearGradient(0, 0, -len, 0);
+    hg.addColorStop(0, 'rgba(147,197,253,0.28)');
+    hg.addColorStop(0.3, 'rgba(139,92,246,0.2)');
+    hg.addColorStop(0.65, 'rgba(124,58,237,0.09)');
+    hg.addColorStop(1, 'rgba(124,58,237,0)');
+
+    const cg = ctx.createLinearGradient(0, 0, -len * 0.32, 0);
+    cg.addColorStop(0, 'rgba(255,255,255,1)');
+    cg.addColorStop(0.45, 'rgba(224,242,254,0.9)');
+    cg.addColorStop(1, 'rgba(191,219,254,0)');
+
+    const bg = ctx.createRadialGradient(0, 0, 0, 0, 0, bloomR);
+    bg.addColorStop(0, 'rgba(255,255,255,0.95)');
+    bg.addColorStop(0.3, 'rgba(191,219,254,0.62)');
+    bg.addColorStop(0.65, 'rgba(147,197,253,0.22)');
+    bg.addColorStop(1, 'rgba(147,197,253,0)');
+
+    const gg = ctx.createRadialGradient(0, 0, 0, 0, 0, bloomR * 1.7);
+    gg.addColorStop(0, 'rgba(125,211,252,0.2)');
+    gg.addColorStop(0.5, 'rgba(139,92,246,0.07)');
+    gg.addColorStop(1, 'rgba(139,92,246,0)');
+
+    const n = 6 + ((Math.random() * 5) | 0);
+    const embers: Ember[] = [];
+    for (let j = 0; j < n; j++) {
+      embers.push({
+        u: 0.12 + Math.random() * 1.05,
+        o: Math.random() * 2 - 1,
+        r: 0.9 + Math.random() * 0.8,
+        p: Math.random() * TAU,
+        d: 6 + Math.random() * 16,
+        c: EMBER_COLORS[j % EMBER_COLORS.length],
+      });
+    }
+    const life = small ? 2.2 + Math.random() * 0.3 : 2.2 + Math.random() * 0.6;
     meteors.push({
-      x: (0.15 * upwind + Math.random() * 0.7) * w,
-      y: Math.random() * 0.45 * h,
-      vx: dir * Math.cos(angle) * speed,
-      vy: Math.sin(angle) * speed,
+      x: lx * w + DX * advance,
+      y: ly * h + DY * advance,
+      vx: DX * speed,
+      vy: DY * speed,
       len,
-      life: 1.1 + Math.random() * 0.6,
-      grad,
-      head,
+      life,
+      max: life,
+      tw,
+      hw,
+      cw,
+      bloomR,
+      coreR,
+      tg,
+      hg,
+      cg,
+      bg,
+      gg,
+      embers,
     });
   };
 
   let raf = 0;
   let last = performance.now();
   const t0 = last;
-  let nextSpawn = 0;
+  // Steady cadence: 0.65 s ± 0.07 s desktop, 0.68 s ± 0.05 s small (caps at 4 in flight).
+  const gap = (): number =>
+    small ? 0.68 + (Math.random() * 0.1 - 0.05) : 0.65 + (Math.random() * 0.14 - 0.07);
+  let nextSpawn = gap();
   const frame = (now: number): void => {
     const t = (now - t0) / 1000;
     const dt = Math.min(0.05, (now - last) / 1000);
@@ -99,8 +210,8 @@ export function fx(canvas: HTMLCanvasElement): () => void {
     }
     ctx.globalAlpha = 1;
     if (t >= nextSpawn) {
-      spawn();
-      nextSpawn = t + 0.26 + Math.random() * 0.5;
+      spawn(0);
+      nextSpawn = t + gap();
     }
     ctx.globalCompositeOperation = 'lighter';
     for (let i = meteors.length - 1; i >= 0; i--) {
@@ -108,33 +219,59 @@ export function fx(canvas: HTMLCanvasElement): () => void {
       m.x += m.vx * dt;
       m.y += m.vy * dt;
       m.life -= dt;
-      if (m.life <= 0 || m.x < -220 || m.x > w + 220 || m.y > h + 220) {
+      if (m.life <= 0 || m.x + m.len * COS < 0 || m.y - m.len * SIN > h) {
         meteors.splice(i, 1);
         continue;
       }
+      const fade = Math.min(1, m.life / 0.55);
+      const age = m.max - m.life;
+      const spread = 0.3 + 0.7 * Math.min(1, age / 1.6);
       ctx.save();
       ctx.translate(m.x, m.y);
-      ctx.rotate(Math.atan2(m.vy, m.vx));
-      ctx.strokeStyle = m.grad;
-      ctx.lineWidth = 1.6;
-      ctx.lineCap = 'round';
+      ctx.rotate(ROT);
+      ctx.globalAlpha = fade;
+      // A — outer soft halo, B — main tapered tail, C — white-hot inner core.
+      ctx.fillStyle = m.hg;
+      cone(ctx, m.len, m.hw);
+      ctx.fillStyle = m.tg;
+      cone(ctx, m.len, m.tw);
+      ctx.fillStyle = m.cg;
+      cone(ctx, m.len * 0.32, m.cw);
+      // D — embers drifting behind the tail (fixed per-meteor seeds).
+      for (const e of m.embers) {
+        ctx.globalAlpha =
+          fade * (1 - e.u * 0.4) * (0.62 + 0.3 * Math.sin(t * 3.1 + e.p * 2.3));
+        ctx.fillStyle = e.c;
+        ctx.beginPath();
+        ctx.arc(
+          -e.u * m.len - age * e.d + Math.sin(t * 1.7 + e.p) * 2,
+          e.o * (2 + e.u * 8) * spread + Math.sin(t * 2.3 + e.p * 1.9) * 1.5,
+          e.r,
+          0,
+          TAU,
+        );
+        ctx.fill();
+      }
+      // E — head: faint outer glow, radial bloom, solid white core.
+      ctx.globalAlpha = fade;
+      ctx.fillStyle = m.gg;
       ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.lineTo(-m.len, 0);
-      ctx.stroke();
-      ctx.fillStyle = m.head;
+      ctx.arc(0, 0, m.bloomR * 1.7, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = m.bg;
       ctx.beginPath();
-      ctx.arc(0, 0, 10, 0, TAU);
+      ctx.arc(0, 0, m.bloomR, 0, TAU);
       ctx.fill();
       ctx.fillStyle = '#fff';
       ctx.beginPath();
-      ctx.arc(0, 0, 1.6, 0, TAU);
+      ctx.arc(0, 0, m.coreR, 0, TAU);
       ctx.fill();
       ctx.restore();
     }
     raf = requestAnimationFrame(frame);
   };
-  spawn();
+  spawn(w * 0.05);
+  spawn(w * 0.13);
   raf = requestAnimationFrame(frame);
   return () => {
     cancelAnimationFrame(raf);
