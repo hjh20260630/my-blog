@@ -21,6 +21,13 @@ html.snake-tv-open body {
   overflow: hidden;
 }
 
+/* v1.24: lock background scrolling while the hidden terminal dialog is open */
+html.terminal-open,
+html.terminal-open body {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
 body {
   margin: 0;
   min-height: 100vh;

@@ -2,6 +2,7 @@
 import BaseHead from '../components/BaseHead.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import SiteFooter from '../components/SiteFooter.astro';
+import HiddenTerminal from '../components/HiddenTerminal.astro';
 import { SITE } from '../config/site';
 import '../styles/global.css';
 
@@ -94,5 +95,6 @@ const resolvedDescription = description ?? SITE.description;
       <slot />
     </main>
     <SiteFooter />
+    <HiddenTerminal />
   </body>
 </html>
