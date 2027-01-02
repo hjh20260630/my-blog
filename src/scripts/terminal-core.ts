@@ -278,8 +278,18 @@ function run(raw: string): void {
         window.open(EXTERNAL[target], '_blank', 'noopener,noreferrer');
         appendLine(`已在新标签页打开：${EXTERNAL[target]}`, 'ok');
       } else if (INTERNAL[target]) {
-        appendLine(`正在前往 ${INTERNAL[target]} …`, 'ok');
-        location.href = INTERNAL[target];
+        const href = INTERNAL[target];
+        appendLine(`正在前往 ${href} …`, 'ok');
+        // Close the terminal at once (no closing animation, no focus restore), then hand the
+        // navigation to the page transition; fall back to a normal jump when it cannot run.
+        closeTerminal(false, true);
+        release();
+        let started = false;
+        try {
+          const go = (window as { __lhPageTransition?: (href: string) => boolean }).__lhPageTransition;
+          if (typeof go === 'function') started = go(href);
+        } catch {}
+        if (!started) location.href = href;
       } else {
         appendLine(`未知目标：${target}`, 'err');
         appendLine('用法：open <1|2|cpp-snake-game|my-blog|github|home|projects|about>', 'dim');

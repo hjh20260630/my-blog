@@ -56,14 +56,17 @@ const resolvedDescription = description ?? SITE.description;
       (function () {
         try {
           var d = document.documentElement, s = sessionStorage, v = s.getItem('lh-pt');
-          if (!v) return;
+          if (!v) { s.removeItem('lh-pt-fx'); return; }
           s.removeItem('lh-pt');
+          var st = s.getItem('lh-pt-fx');
+          s.removeItem('lh-pt-fx');
           if (matchMedia('(prefers-reduced-motion: reduce)').matches || !(Date.now() - +v < 8000)) return;
           s.setItem('lh-curtain', '1');
           var c = document.createElement('div');
           c.className = 'pt-curtain pt-reveal';
           c.setAttribute('aria-hidden', 'true');
           c.innerHTML = '<canvas class="pt-canvas"></canvas><div class="pt-word">' + 'LIUHUANG'.replace(/./g, '<span class="pt-l"><span>$&</span></span>') + '</div><div class="pt-progress">LOADING 100%</div>';
+          if (st) c.setAttribute('data-fx-state', st);
           c.dataset.t0 = String(performance.now());
           d.appendChild(c);
           setTimeout(function () {
